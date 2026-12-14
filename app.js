@@ -756,6 +756,7 @@ function renderEvents() {
 
 /* Einstellungen */
 function renderSettings() {
+  renderPatternPicker();
   renderBackupInfo();
   $('#p-name').value = state.profile?.name || '';
   $('#p-grade').value = state.profile?.grade || '';
@@ -1143,7 +1144,7 @@ $('#backup-file').addEventListener('change', async (e) => {
     const data = normalize(parsed.data || parsed);
     if (!confirm('Sicherung laden? Die aktuellen Daten auf diesem Gerät werden dabei ersetzt.')) return;
     state = data;
-    save(); applyTheme(); render();
+    save(); applyTheme(); applyPattern(); render();
     toast('Sicherung geladen ✓');
   } catch (err) {
     toast('Diese Datei ist keine gültige Sicherung.');
@@ -1536,6 +1537,8 @@ function normalizeRewards(r = {}, settings = {}) {
     ownedAccents: [...owned],
     trees: Array.isArray(r.trees) ? r.trees : [],
     focusMinutes: Number(r.focusMinutes) || 0,
+    quests: r.quests || null,
+    ownedPatterns: Array.isArray(r.ownedPatterns) ? r.ownedPatterns : null,
   };
 }
 
@@ -1618,6 +1621,7 @@ function renderRewards() {
   const s = streak();
   const lv = levelInfo(r.total);
   $('#rewards-quests').replaceChildren(questsCard());
+  renderPatternShop();
   $('#rewards-hero').replaceChildren(
     el('div', { class: 'lv-row' },
       el('div', {}, el('p', { class: 'date' }, 'Deine Münzen'), el('div', { class: 'big-avg' }, `🪙 ${r.coins}`)),
@@ -2183,6 +2187,84 @@ function coinBurst(n) {
     setTimeout(() => c.remove(), 1200 + i * 60);
   }
 }
+
+
+/* ---------- Hintergrund-Muster ---------- */
+// Die Muster sind kleine SVG-Kacheln. Sie werden als Maske benutzt und nehmen so automatisch die App-Farbe an.
+const svgUrl = (w, h, body) => `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' width='${w}' height='${h}' viewBox='0 0 ${w} ${h}'>${body}</svg>`)}")`;
+const S = "fill='none' stroke='#000'";
+const PATTERNS = {
+  keins: { name: 'Keins', price: 0 },
+  orbs: { name: 'Orbs', price: 0 },
+  punkte: { name: 'Punkte', price: 0, w: 22, h: 22, svg: "<circle cx='11' cy='11' r='1.8'/>" },
+  linien: { name: 'Linien', price: 0, w: 24, h: 24, svg: `<path ${S} stroke-width='1.4' d='M0 24L24 0M-6 6L6 -6M18 30L30 18'/>` },
+  karo: { name: 'Karo', price: 0, w: 28, h: 28, svg: `<path ${S} stroke-width='1.2' d='M28 0H0V28'/>` },
+  wellen: { name: 'Wellen', price: 40, w: 60, h: 24, svg: `<path ${S} stroke-width='2' d='M0 12Q15 2 30 12T60 12'/>` },
+  struktur: { name: 'Struktur', price: 40, w: 220, h: 220, svg: "<filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1.6 -0.55'/></filter><rect width='220' height='220' filter='url(%23n)'/>".replace('%23', '#') },
+  blasen: { name: 'Blasen', price: 40, w: 160, h: 160, svg: `<g ${S} stroke-width='1.6'><circle cx='30' cy='34' r='18'/><circle cx='112' cy='26' r='9'/><circle cx='96' cy='104' r='26'/><circle cx='28' cy='128' r='7'/><circle cx='148' cy='150' r='12'/><circle cx='62' cy='82' r='5'/></g>` },
+  waben: { name: 'Waben', price: 50, w: 56, h: 98, svg: `<path ${S} stroke-width='1.4' d='M28 66L0 49.5V16.5L28 0L56 16.5V49.5L28 66V98M0 82.5L-28 66M56 82.5L84 66'/>` },
+  streifen: { name: 'Streifen', price: 50, w: 40, h: 40, svg: "<path d='M0 0H10L0 10ZM0 30L30 0H40V0L0 40V30ZM40 30V40H30Z M0 20L20 0H25L0 25Z M15 40L40 15V20L20 40Z'/>" },
+  tropen: { name: 'Tropen', price: 60, w: 180, h: 180, svg: "<path d='M0 0C12 -16 40 -16 54 0C40 16 12 16 0 0Z' transform='translate(10 30) rotate(-30)'/><path d='M0 0C12 -16 40 -16 54 0C40 16 12 16 0 0Z' transform='translate(70 10) rotate(20)'/><path d='M0 0C12 -16 40 -16 54 0C40 16 12 16 0 0Z' transform='translate(120 60) rotate(-60)'/><path d='M0 0C12 -16 40 -16 54 0C40 16 12 16 0 0Z' transform='translate(30 110) rotate(40)'/><path d='M0 0C12 -16 40 -16 54 0C40 16 12 16 0 0Z' transform='translate(100 130) rotate(-10)'/><path d='M0 0C12 -16 40 -16 54 0C40 16 12 16 0 0Z' transform='translate(150 10) rotate(70)'/><path d='M0 0C12 -16 40 -16 54 0C40 16 12 16 0 0Z' transform='translate(60 70) rotate(110)'/><path d='M0 0C12 -16 40 -16 54 0C40 16 12 16 0 0Z' transform='translate(140 150) rotate(-120)'/>" },
+  leo: { name: 'Leo', price: 60, w: 160, h: 170, svg: "<ellipse cx='20.9' cy='33.5' rx='4.7' ry='2.6' transform='rotate(205 20.9 33.5)'/><ellipse cx='19.4' cy='18.2' rx='6.5' ry='2.6' transform='rotate(321 19.4 18.2)'/><ellipse cx='33.9' cy='23.4' rx='6.1' ry='3.3' transform='rotate(440 33.9 23.4)'/><ellipse cx='85.1' cy='28.5' rx='6.1' ry='3.2' transform='rotate(179 85.1 28.5)'/><ellipse cx='76.7' cy='21.3' rx='5.8' ry='3.2' transform='rotate(248 76.7 21.3)'/><ellipse cx='84.5' cy='7.4' rx='4.7' ry='3.1' transform='rotate(357 84.5 7.4)'/><ellipse cx='94.4' cy='16.7' rx='4.9' ry='3.0' transform='rotate(442 94.4 16.7)'/><ellipse cx='140.6' cy='57.9' rx='6.2' ry='2.6' transform='rotate(439 140.6 57.9)'/><ellipse cx='129.3' cy='70.1' rx='5.1' ry='3.2' transform='rotate(544 129.3 70.1)'/><ellipse cx='122.1' cy='55.2' rx='5.1' ry='3.0' transform='rotate(661 122.1 55.2)'/><ellipse cx='46.1' cy='92.1' rx='4.6' ry='3.1' transform='rotate(209 46.1 92.1)'/><ellipse cx='43.0' cy='78.4' rx='5.4' ry='2.9' transform='rotate(313 43.0 78.4)'/><ellipse cx='58.6' cy='85.6' rx='5.3' ry='2.8' transform='rotate(454 58.6 85.6)'/><ellipse cx='97.0' cy='114.7' rx='5.7' ry='3.1' transform='rotate(240 97.0 114.7)'/><ellipse cx='100.5' cy='102.2' rx='6.2' ry='3.2' transform='rotate(330 100.5 102.2)'/><ellipse cx='113.6' cy='105.5' rx='6.2' ry='2.7' transform='rotate(422 113.6 105.5)'/><ellipse cx='106.4' cy='118.8' rx='4.6' ry='2.9' transform='rotate(531 106.4 118.8)'/><ellipse cx='29.3' cy='130.8' rx='6.4' ry='2.6' transform='rotate(425 29.3 130.8)'/><ellipse cx='22.6' cy='145.6' rx='6.1' ry='2.9' transform='rotate(526 22.6 145.6)'/><ellipse cx='11.9' cy='129.3' rx='6.1' ry='2.8' transform='rotate(665 11.9 129.3)'/><ellipse cx='146.3' cy='133.9' rx='5.7' ry='2.7' transform='rotate(406 146.3 133.9)'/><ellipse cx='141.0' cy='149.0' rx='5.4' ry='2.9' transform='rotate(534 141.0 149.0)'/><ellipse cx='130.5' cy='134.4' rx='5.6' ry='3.0' transform='rotate(660 130.5 134.4)'/><ellipse cx='68.4' cy='154.8' rx='4.6' ry='2.7' transform='rotate(234 68.4 154.8)'/><ellipse cx='76.1' cy='141.6' rx='4.6' ry='3.0' transform='rotate(368 76.1 141.6)'/><ellipse cx='84.9' cy='154.7' rx='4.7' ry='3.0' transform='rotate(475 84.9 154.7)'/>" },
+  terrazzo: { name: 'Terrazzo', price: 60, w: 160, h: 160, svg: "<path d='M12 20l14-6 4 12-12 4z M70 12l10 2-2 9-9-3z M120 30l16 4-6 14-12-6z M40 70l8-10 10 8-8 8z M96 78l18-2 2 12-16 4z M20 120l12 4-4 12-12-6z M70 130l10-8 8 10-10 6z M134 120l10 6-6 10-8-8z M150 70l6 4-4 6-5-4z M60 100l4 2-2 4-4-2z M100 150l6-2 2 6-6 2z M8 90l5 1-1 5-5-1z'/>" },
+};
+const PATTERN_KEYS = Object.keys(PATTERNS);
+function ownedPatterns() {
+  const r = state.rewards;
+  if (!r.ownedPatterns) r.ownedPatterns = PATTERN_KEYS.filter((k) => PATTERNS[k].price === 0);
+  return r.ownedPatterns;
+}
+function patternMask(k) {
+  const p = PATTERNS[k];
+  return p && p.svg ? svgUrl(p.w, p.h, p.svg) : null;
+}
+function applyPattern() {
+  const k = state.settings.pattern || 'orbs';
+  const root = document.documentElement;
+  root.dataset.pattern = k;
+  const m = patternMask(k);
+  if (m) {
+    root.style.setProperty('--pat-img', m);
+    root.style.setProperty('--pat-size', `${PATTERNS[k].w}px ${PATTERNS[k].h}px`);
+  } else root.style.removeProperty('--pat-img');
+}
+function patternTile(k, onclick, extra) {
+  const m = patternMask(k);
+  return el('button', { class: `pat-tile ${extra || ''}`, onclick, 'aria-label': PATTERNS[k].name },
+    el('span', { class: `pat-preview pat-${k}`, style: m ? `-webkit-mask-image:${m};mask-image:${m};-webkit-mask-size:${PATTERNS[k].w / 2}px ${PATTERNS[k].h / 2}px;mask-size:${PATTERNS[k].w / 2}px ${PATTERNS[k].h / 2}px` : '' }),
+    el('span', { class: 'pat-name' }, PATTERNS[k].name));
+}
+function choosePattern(k) {
+  if (!ownedPatterns().includes(k)) { buyPattern(k); return; }
+  state.settings.pattern = k;
+  save(); applyPattern(); render();
+}
+function buyPattern(k) {
+  const p = PATTERNS[k];
+  if (!confirm(`Den Hintergrund „${p.name}“ für ${p.price} Münzen freischalten? Du hast ${state.rewards.coins} 🪙.`)) return;
+  if (!spend(p.price, `Hintergrund ${p.name}`)) return;
+  ownedPatterns().push(k);
+  state.settings.pattern = k;
+  save(); applyPattern(); render();
+}
+function renderPatternPicker() {
+  const cur = state.settings.pattern || 'orbs';
+  $('#pattern-picker').replaceChildren(...PATTERN_KEYS.map((k) => {
+    const owned = ownedPatterns().includes(k);
+    const t = patternTile(k, () => choosePattern(k), `${k === cur ? 'active' : ''} ${owned ? '' : 'locked'}`);
+    if (!owned) t.append(el('span', { class: 'pat-price' }, `🔒 ${PATTERNS[k].price}`));
+    return t;
+  }));
+}
+function renderPatternShop() {
+  $('#shop-patterns').replaceChildren(...PATTERN_KEYS.filter((k) => PATTERNS[k].price > 0).map((k) => {
+    const owned = ownedPatterns().includes(k);
+    const t = patternTile(k, () => choosePattern(k), owned ? 'owned' : '');
+    t.append(el('b', { class: 'pat-cost' }, owned ? ((state.settings.pattern === k) ? 'aktiv' : 'gekauft') : `${PATTERNS[k].price} 🪙`));
+    return t;
+  }));
+}
+applyPattern();
 
 /* ---------- Start ---------- */
 

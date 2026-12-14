@@ -729,3 +729,40 @@ li.lesson > .main { border-left: 4px solid var(--c); padding-left: 10px; }
 .lv-bar { position: relative; z-index: 1; height: 10px; border-radius: 999px; background: rgba(255, 255, 255, .25); margin: 8px 0 10px; overflow: hidden; }
 .lv-bar span { display: block; height: 100%; background: #fff; border-radius: 999px; }
 .fly-coin { position: fixed; z-index: 200; font-size: 22px; pointer-events: none; transition: transform .9s cubic-bezier(.5, -0.3, .7, 1), opacity .9s; }
+
+/* ---------- Hintergrund-Muster ---------- */
+body::before {
+  content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none;
+  background: var(--accent); opacity: .10;
+  -webkit-mask-image: var(--pat-img); mask-image: var(--pat-img);
+  -webkit-mask-size: var(--pat-size); mask-size: var(--pat-size);
+  display: none;
+}
+:root[data-theme="dark"] body::before { opacity: .16; }
+:root:not([data-pattern="orbs"]) body { background-image: none; }
+:root[data-pattern="punkte"] body::before, :root[data-pattern="linien"] body::before, :root[data-pattern="karo"] body::before,
+:root[data-pattern="wellen"] body::before, :root[data-pattern="struktur"] body::before, :root[data-pattern="blasen"] body::before,
+:root[data-pattern="waben"] body::before, :root[data-pattern="streifen"] body::before, :root[data-pattern="tropen"] body::before,
+:root[data-pattern="leo"] body::before, :root[data-pattern="terrazzo"] body::before { display: block; }
+:root[data-pattern="struktur"] body::before { opacity: .18; }
+:root[data-pattern="streifen"] body::before { opacity: .06; }
+:root[data-pattern="tropen"] body::before, :root[data-pattern="leo"] body::before { opacity: .08; }
+
+.pattern-picker { display: grid; grid-template-columns: repeat(auto-fill, minmax(86px, 1fr)); gap: 8px; }
+.pat-tile {
+  position: relative; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 6px 6px 8px;
+  border: 1px solid var(--line); border-radius: 14px; background: var(--card); cursor: pointer; font-size: 13px; color: var(--text);
+}
+.pat-tile.active { outline: 3px solid var(--accent); outline-offset: -1px; }
+.pat-tile.locked .pat-preview { opacity: .5; }
+.pat-preview { width: 100%; aspect-ratio: 1.3; border-radius: 10px; background: var(--accent); opacity: .55; display: block; }
+.pat-preview.pat-keins { background: var(--bg); opacity: 1; border: 1px dashed var(--line); }
+.pat-preview.pat-orbs {
+  opacity: 1;
+  background: radial-gradient(60px 50px at 85% 10%, color-mix(in srgb, var(--glow, #c026d3) 45%, transparent), transparent 70%),
+    radial-gradient(60px 50px at 10% 20%, color-mix(in srgb, var(--accent) 45%, transparent), transparent 70%), var(--bg);
+}
+.pat-price { position: absolute; top: 8px; right: 8px; font-size: 11px; font-weight: 800; background: var(--card); border-radius: 999px; padding: 1px 6px; }
+.pat-name { font-weight: 600; }
+.pat-cost { font-size: 13px; color: var(--warn); }
+#shop-patterns .pat-tile.owned .pat-cost { color: var(--ok); }
