@@ -171,6 +171,10 @@ function nowMinutes() {
   const n = new Date();
   return n.getHours() * 60 + n.getMinutes();
 }
+function fmtMinutes(m) {
+  m = Math.max(0, Math.min(m, 23 * 60 + 59));
+  return `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
+}
 function toMinutes(hhmm) {
   const [h, m] = (hhmm || '0:0').split(':').map(Number);
   return h * 60 + m;
@@ -314,7 +318,8 @@ function renderTimetable() {
   const head = el('tr', {}, el('th', { class: 'period' }, ''),
     ...Array.from({ length: days }, (_, d) => el('th', { class: d === todayWd ? 'today' : '' }, DAY_SHORT[d])));
   const rows = state.periods.map((p, i) => el('tr', {},
-    el('th', { class: 'period' }, el('b', {}, `${i + 1}.`), el('span', {}, `${p.start}–${p.end}`)),
+    el('th', { class: 'period editable', role: 'button', 'aria-label': `Zeit der ${i + 1}. Stunde ändern`, onclick: () => openPeriod(i) },
+      el('b', {}, `${i + 1}.`), el('span', {}, `${p.start}–${p.end}`), el('span', { class: 'edit' }, 'ändern')),
     ...Array.from({ length: days }, (_, d) => {
       const cell = state.timetable[`${d}-${i}`];
       const filled = cell && cell.subject;
@@ -478,22 +483,25 @@ $$('#days-switch button').forEach((b) => b.addEventListener('click', () => {
   state.settings.days = Number(b.dataset.days);
   save(); renderSettings();
 }));
-$('#period-add').addEventListener('click', () => {
+function addPeriod() {
   const last = state.periods[state.periods.length - 1];
   const start = last ? toMinutes(last.end) + 5 : 8 * 60;
-  const fmt = (m) => `${String(Math.floor(m / 60) % 24).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
-  state.periods.push({ start: fmt(start), end: fmt(start + 45) });
-  save(); renderSettings();
-});
-$('#period-remove').addEventListener('click', () => {
+  state.periods.push({ start: fmtMinutes(start), end: fmtMinutes(start + 45) });
+  save(); render();
+}
+function removePeriod() {
   if (state.periods.length <= 1) return;
   const i = state.periods.length - 1;
   const used = Object.keys(state.timetable).some((k) => k.endsWith(`-${i}`));
   if (used && !confirm(`In der ${i + 1}. Stunde ist noch Unterricht eingetragen. Trotzdem entfernen?`)) return;
   for (const k of Object.keys(state.timetable)) if (k.endsWith(`-${i}`)) delete state.timetable[k];
   state.periods.pop();
-  save(); renderSettings();
-});
+  save(); render();
+}
+$('#period-add').addEventListener('click', addPeriod);
+$('#period-remove').addEventListener('click', removePeriod);
+$('#tt-period-add').addEventListener('click', addPeriod);
+$('#tt-period-remove').addEventListener('click', removePeriod);
 $('#reset-all').addEventListener('click', () => {
   if (!confirm('Wirklich alle Daten auf diesem Gerät löschen? Das kann nicht rückgängig gemacht werden. Tipp: Erstelle vorher einen Sicherungscode.')) return;
   state = defaultState();
@@ -553,6 +561,44 @@ setupDialog(dlgLesson, (action, f) => {
   } else if (action === 'clear') {
     delete state.timetable[lessonKey];
   } else return;
+  save(); render();
+});
+
+/* Stundenzeit */
+let periodIndex = 0;
+const dlgPeriod = $('#dlg-period');
+function openPeriod(i) {
+  periodIndex = i;
+  const p = state.periods[i];
+  const f = $('form', dlgPeriod);
+  $('#period-title').textContent = `${i + 1}. Stunde`;
+  f.start.value = p.start;
+  f.end.value = p.end;
+  f.shift.checked = true;
+  f.shift.closest('label').hidden = i === state.periods.length - 1;
+  $('#period-msg').textContent = '';
+  dlgPeriod.showModal();
+}
+setupDialog(dlgPeriod, (action, f) => {
+  if (action !== 'save') return;
+  const start = toMinutes(f.start.value);
+  const end = toMinutes(f.end.value);
+  if (!f.start.value || !f.end.value || end <= start) {
+    $('#period-msg').textContent = 'Das Ende muss nach dem Beginn liegen.';
+    return false;
+  }
+  const p = state.periods[periodIndex];
+  const delta = start - toMinutes(p.start);
+  p.start = f.start.value;
+  p.end = f.end.value;
+  // Folgende Stunden um dieselbe Zeit verschieben (Länge und Pausen bleiben gleich)
+  if (f.shift.checked && delta !== 0) {
+    for (let j = periodIndex + 1; j < state.periods.length; j++) {
+      const q = state.periods[j];
+      q.start = fmtMinutes(toMinutes(q.start) + delta);
+      q.end = fmtMinutes(toMinutes(q.end) + delta);
+    }
+  }
   save(); render();
 });
 

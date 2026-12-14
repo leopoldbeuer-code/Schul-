@@ -41,9 +41,13 @@
 
     <!-- Stundenplan -->
     <section id="view-timetable" class="view" data-title="Stundenplan" hidden>
-      <p class="muted hint">Tippe auf ein Feld, um ein Fach einzutragen.</p>
+      <p class="muted hint">Tippe auf ein Feld, um ein Fach einzutragen. Tippe links auf eine Uhrzeit, um sie zu ändern.</p>
       <div class="table-wrap">
         <table id="timetable" class="timetable"></table>
+      </div>
+      <div class="row gap wrap tt-actions">
+        <button id="tt-period-add" class="btn">＋ Stunde hinzufügen</button>
+        <button id="tt-period-remove" class="btn">Letzte Stunde entfernen</button>
       </div>
     </section>
 
@@ -131,6 +135,24 @@
       <label>Lehrkraft<input name="teacher" autocomplete="off" placeholder="z. B. Fr. Müller"></label>
       <div class="dlg-actions">
         <button value="clear" class="btn danger-text">Leeren</button>
+        <span class="spacer"></span>
+        <button value="cancel" class="btn">Abbrechen</button>
+        <button value="save" class="btn primary">Speichern</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Dialog: Stundenzeit -->
+  <dialog id="dlg-period">
+    <form method="dialog" class="dlg">
+      <h2 id="period-title">Zeit ändern</h2>
+      <div class="row gap">
+        <label style="flex:1">Beginn<input name="start" type="time" required></label>
+        <label style="flex:1">Ende<input name="end" type="time" required></label>
+      </div>
+      <label class="row gap check-label"><input name="shift" type="checkbox" checked style="width:auto"> Folgende Stunden mitverschieben</label>
+      <p class="muted small" id="period-msg"></p>
+      <div class="dlg-actions">
         <span class="spacer"></span>
         <button value="cancel" class="btn">Abbrechen</button>
         <button value="save" class="btn primary">Speichern</button>

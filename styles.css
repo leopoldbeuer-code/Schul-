@@ -146,7 +146,13 @@ li.done .title, li.done .sub { text-decoration: line-through; opacity: .6; }
 .timetable th.today { color: var(--accent); }
 .timetable th.period { width: 64px; text-align: left; font-weight: 500; }
 .timetable th.period b { display: block; color: var(--text); font-size: 15px; }
-.timetable th.period span { font-size: 11px; font-variant-numeric: tabular-nums; }
+.timetable th.period span { font-size: 11px; font-variant-numeric: tabular-nums; display: block; }
+.timetable th.period.editable { cursor: pointer; border-radius: 8px; }
+.timetable th.period.editable:hover { background: var(--accent-soft); }
+.timetable th.period .edit { color: var(--accent); font-size: 11px; font-weight: 600; }
+.tt-actions { margin: 12px 4px; }
+.dlg .check-label { flex-direction: row; color: var(--text); font-size: 15px; }
+.dlg .check-label[hidden] { display: none; }
 .timetable td {
   background: var(--card); border-radius: 10px; height: 58px; padding: 6px 8px;
   vertical-align: top; cursor: pointer; box-shadow: var(--shadow);
