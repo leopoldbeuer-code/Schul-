@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Schulplaner</title>
   <meta name="description" content="Stundenplan und Hausaufgabenheft">
-  <meta name="theme-color" content="#4f46e5">
+  <meta name="theme-color" content="#7c3aed">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="Schulplaner">
@@ -57,7 +57,7 @@
   <main id="app">
     <!-- Heute -->
     <section id="view-today" class="view" data-title="Heute">
-      <p id="today-date" class="muted"></p>
+      <div class="hero" id="today-hero"></div>
       <div class="card">
         <h2 id="today-lessons-title">Unterricht heute</h2>
         <ul id="today-lessons" class="list"></ul>
@@ -74,6 +74,7 @@
 
     <!-- Stundenplan -->
     <section id="view-timetable" class="view" data-title="Stundenplan" hidden>
+      <div class="segmented" id="tt-week" hidden></div>
       <p class="muted hint">Tippe auf ein Feld, um ein Fach einzutragen. Tippe links auf eine Uhrzeit, um sie zu ändern.</p>
       <div class="table-wrap">
         <table id="timetable" class="timetable"></table>
@@ -82,6 +83,37 @@
         <button id="tt-period-add" class="btn">＋ Stunde hinzufügen</button>
         <button id="tt-period-remove" class="btn">Letzte Stunde entfernen</button>
       </div>
+
+      <div class="card">
+        <h2>Schultage</h2>
+        <div class="segmented" id="days-switch">
+          <button data-days="5">Mo – Fr</button>
+          <button data-days="6">Mo – Sa</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>A/B-Wochen</h2>
+        <p class="muted small">Schalte das ein, wenn sich dein Stundenplan jede Woche abwechselt oder du manche Fächer nur jede zweite Woche hast.</p>
+        <div class="segmented" id="ab-switch">
+          <button data-ab="off">Aus</button>
+          <button data-ab="on">An</button>
+        </div>
+        <div id="ab-current" hidden>
+          <p class="small">Diese Woche ist eine:</p>
+          <div class="segmented" id="ab-week-switch">
+            <button data-week="A">A-Woche</button>
+            <button data-week="B">B-Woche</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Fächer und Farben</h2>
+        <p class="muted small">Fächer entstehen automatisch, wenn du sie oben im Stundenplan einträgst. Tippe auf die Farbe, um sie zu ändern.</p>
+        <ul id="subjects-editor" class="list"></ul>
+      </div>
+
     </section>
 
     <!-- Hausaufgaben -->
@@ -107,29 +139,6 @@
           <button data-theme="light">Hell</button>
           <button data-theme="dark">Dunkel</button>
         </div>
-      </div>
-
-      <div class="card">
-        <h2>Schultage</h2>
-        <div class="segmented" id="days-switch">
-          <button data-days="5">Mo – Fr</button>
-          <button data-days="6">Mo – Sa</button>
-        </div>
-      </div>
-
-      <div class="card">
-        <h2>Stundenzeiten</h2>
-        <div id="periods-editor"></div>
-        <div class="row gap">
-          <button id="period-add" class="btn">Stunde hinzufügen</button>
-          <button id="period-remove" class="btn">Letzte entfernen</button>
-        </div>
-      </div>
-
-      <div class="card">
-        <h2>Fächer und Farben</h2>
-        <p class="muted small">Fächer entstehen automatisch, wenn du sie im Stundenplan einträgst.</p>
-        <ul id="subjects-editor" class="list"></ul>
       </div>
 
       <div class="card">
@@ -172,6 +181,19 @@
       <label>Fach<input name="subject" list="subject-options" autocomplete="off" placeholder="z. B. Mathe"></label>
       <label>Raum<input name="room" autocomplete="off" placeholder="z. B. 204"></label>
       <label>Lehrkraft<input name="teacher" autocomplete="off" placeholder="z. B. Fr. Müller"></label>
+      <label>Länge
+        <select name="span">
+          <option value="1">Einzelstunde</option>
+          <option value="2">Block (Doppelstunde)</option>
+        </select>
+      </label>
+      <label>Wann
+        <select name="weeks">
+          <option value="all">Jede Woche</option>
+          <option value="A">Nur in der A-Woche</option>
+          <option value="B">Nur in der B-Woche</option>
+        </select>
+      </label>
       <div class="dlg-actions">
         <button value="clear" class="btn danger-text">Leeren</button>
         <span class="spacer"></span>

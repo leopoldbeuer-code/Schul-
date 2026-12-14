@@ -14,7 +14,7 @@ const EVENT_TYPES = {
   ausflug: 'Ausflug',
   sonstiges: 'Termin',
 };
-const PALETTE = ['#4f46e5', '#0ea5e9', '#10b981', '#f59e0b', '#ef4444', '#ec4899', '#8b5cf6', '#14b8a6', '#84cc16', '#f97316', '#6366f1', '#06b6d4'];
+const PALETTE = ['#7c3aed', '#2563eb', '#059669', '#ea580c', '#e11d48', '#db2777', '#0891b2', '#4f46e5', '#65a30d', '#c026d3', '#0d9488', '#d97706'];
 
 /* ---------- Daten ---------- */
 
@@ -188,12 +188,71 @@ function nextLessonDate(subject) {
     const d = addDays(today, i);
     const wd = weekdayIndex(d);
     if (wd >= state.settings.days) continue;
-    for (let p = 0; p < state.periods.length; p++) {
-      const cell = state.timetable[`${wd}-${p}`];
-      if (cell && cell.subject.toLowerCase() === subject.toLowerCase()) return iso(d);
-    }
+    if (lessonsOfDay(wd, weekOf(d)).some((l) => l.cell.subject.toLowerCase() === subject.toLowerCase())) return iso(d);
   }
   return null;
+}
+
+/* ---------- Stundenplan-Logik: A/B-Wochen und Blöcke ---------- */
+// Schlüssel im Stundenplan: "tag-stunde" (jede Woche) oder "tag-stunde-A" / "tag-stunde-B"
+
+function abSettings() {
+  return state.settings.ab || { enabled: false, refMonday: null, refWeek: 'A' };
+}
+function abEnabled() {
+  return !!abSettings().enabled;
+}
+function mondayOf(d) {
+  return addDays(d, -weekdayIndex(d));
+}
+// Ist dieses Datum in einer A- oder B-Woche? (null, wenn A/B aus ist)
+function weekOf(date) {
+  if (!abEnabled()) return null;
+  const ab = abSettings();
+  const ref = ab.refMonday || iso(mondayOf(new Date()));
+  const weeks = Math.round(daysBetween(ref, iso(mondayOf(date))) / 7);
+  const same = ((weeks % 2) + 2) % 2 === 0;
+  return same ? ab.refWeek : (ab.refWeek === 'A' ? 'B' : 'A');
+}
+// Eintrag, der genau in dieser Stunde beginnt
+function entryAt(d, i, week) {
+  if (week) {
+    const k = `${d}-${i}-${week}`;
+    if (state.timetable[k]) return { key: k, cell: state.timetable[k] };
+  }
+  const k = `${d}-${i}`;
+  if (state.timetable[k]) return { key: k, cell: state.timetable[k] };
+  return null;
+}
+function spanOf(cell, i) {
+  return cell.span === 2 && i + 1 < state.periods.length ? 2 : 1;
+}
+// Welcher Unterricht läuft in Stunde i? (auch die 2. Hälfte eines Blocks)
+function lessonAt(d, i, week) {
+  if (i > 0) {
+    const prev = entryAt(d, i - 1, week);
+    if (prev && spanOf(prev.cell, i - 1) === 2) return { ...prev, start: i - 1, span: 2 };
+  }
+  const e = entryAt(d, i, week);
+  return e ? { ...e, start: i, span: spanOf(e.cell, i) } : null;
+}
+// Alle Stunden eines Tages, Blöcke zusammengefasst
+function lessonsOfDay(d, week) {
+  const out = [];
+  for (let i = 0; i < state.periods.length; i++) {
+    const l = lessonAt(d, i, week);
+    if (l && l.start === i && l.cell.subject) {
+      out.push(l);
+      i += l.span - 1;
+    }
+  }
+  return out;
+}
+function lessonTimes(l) {
+  return { start: state.periods[l.start].start, end: state.periods[l.start + l.span - 1].end };
+}
+function lessonLabel(l) {
+  return l.span === 2 ? `${l.start + 1}./${l.start + 2}.` : `${l.start + 1}.`;
 }
 
 /* ---------- Design (hell/dunkel) ---------- */
@@ -203,7 +262,7 @@ function applyTheme() {
   const t = state.settings.theme;
   const dark = t === 'dark' || (t === 'auto' && darkQuery.matches);
   document.documentElement.dataset.theme = dark ? 'dark' : 'light';
-  $('meta[name="theme-color"]').setAttribute('content', dark ? '#111216' : '#f4f5f9');
+  $('meta[name="theme-color"]').setAttribute('content', dark ? '#0e0b16' : '#f5f3ff');
 }
 darkQuery.addEventListener('change', applyTheme);
 
@@ -252,12 +311,12 @@ function emptyItem(text) {
 /* Heute */
 function renderToday() {
   const now = new Date();
-  $('#today-date').textContent = now.toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+  renderHero(now);
 
   // Welcher Schultag wird gezeigt? Nach Schulschluss oder am Wochenende: der nächste.
   let day = new Date(now);
   let label = 'Unterricht heute';
-  const lastEnd = lastLessonEnd(weekdayIndex(day));
+  const lastEnd = lastLessonEnd(weekdayIndex(day), weekOf(day));
   if (weekdayIndex(day) >= state.settings.days || (lastEnd !== null && nowMinutes() > lastEnd)) {
     do { day = addDays(day, 1); } while (weekdayIndex(day) >= state.settings.days);
     const diff = daysBetween(iso(now), iso(day));
@@ -268,18 +327,21 @@ function renderToday() {
   const wd = weekdayIndex(day);
   const mins = nowMinutes();
 
+  const week = weekOf(day);
+  if (week) label += ` · ${week}-Woche`;
+  $('#today-lessons-title').textContent = label;
   const lessons = [];
-  state.periods.forEach((p, i) => {
-    const cell = state.timetable[`${wd}-${i}`];
-    if (!cell || !cell.subject) return;
+  lessonsOfDay(wd, week).forEach((l) => {
+    const cell = l.cell;
+    const p = lessonTimes(l);
     const isNow = isToday && mins >= toMinutes(p.start) && mins <= toMinutes(p.end);
     const due = state.homework.filter((h) => !h.done && h.due === iso(day) && h.subject.toLowerCase() === cell.subject.toLowerCase());
     lessons.push(el('li', { class: isNow ? 'now' : '' },
       el('span', { class: 'time' }, p.start),
       el('span', { class: 'dot', style: `background:${subjectColor(cell.subject)}` }),
       el('div', { class: 'main' },
-        el('div', { class: 'title' }, `${i + 1}. ${cell.subject}`),
-        (cell.room || cell.teacher) && el('div', { class: 'sub' }, [cell.room && `Raum ${cell.room}`, cell.teacher].filter(Boolean).join(' · ')),
+        el('div', { class: 'title' }, `${lessonLabel(l)} ${cell.subject}`),
+        el('div', { class: 'sub' }, [`${p.start}–${p.end}`, cell.room && `Raum ${cell.room}`, cell.teacher].filter(Boolean).join(' · ')),
       ),
       isNow && el('span', { class: 'pill' }, 'Jetzt'),
       due.length > 0 && el('span', { class: 'pill test' }, due.length === 1 ? '1 Aufgabe' : `${due.length} Aufgaben`),
@@ -302,38 +364,90 @@ function renderToday() {
   $('#today-events').replaceChildren(...(ev.length ? ev.map(eventItem) : [emptyItem('Keine Termine in den nächsten zwei Wochen.')]));
 }
 
-function lastLessonEnd(wd) {
-  let end = null;
-  state.periods.forEach((p, i) => {
-    if (state.timetable[`${wd}-${i}`]?.subject) end = toMinutes(p.end);
-  });
-  return end;
+function renderHero(now) {
+  const h = now.getHours();
+  const greet = h < 11 ? 'Guten Morgen!' : h < 17 ? 'Hallo!' : 'Guten Abend!';
+  const wd = weekdayIndex(now);
+  const mins = nowMinutes();
+  const lessons = wd < state.settings.days ? lessonsOfDay(wd, weekOf(now)) : [];
+  let k = '', v = '', d = '';
+  const cur = lessons.find((l) => { const t = lessonTimes(l); return mins >= toMinutes(t.start) && mins <= toMinutes(t.end); });
+  const next = lessons.find((l) => toMinutes(lessonTimes(l).start) > mins);
+  if (cur) {
+    const t = lessonTimes(cur);
+    k = 'Jetzt'; v = cur.cell.subject;
+    d = [cur.cell.room && `Raum ${cur.cell.room}`, `bis ${t.end}`, `noch ${toMinutes(t.end) - mins} Min.`].filter(Boolean).join(' · ');
+  } else if (next) {
+    const t = lessonTimes(next);
+    k = 'Als Nächstes'; v = next.cell.subject;
+    d = [`um ${t.start}`, next.cell.room && `Raum ${next.cell.room}`].filter(Boolean).join(' · ');
+  } else if (lessons.length) {
+    k = 'Schluss für heute'; v = 'Kein Unterricht mehr'; d = 'Zeit für Hausaufgaben oder Freizeit.';
+  } else {
+    k = 'Heute'; v = 'Schulfrei'; d = 'Genieß den Tag!';
+  }
+  const open = state.homework.filter((x) => !x.done).length;
+  const weekEnd = iso(addDays(now, 7));
+  const ev = state.events.filter((e) => e.date >= iso(now) && e.date <= weekEnd).length;
+  const week = weekOf(now);
+  $('#today-hero').replaceChildren(
+    el('p', { class: 'date' }, now.toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'long' }) + (week ? ` · ${week}-Woche` : '')),
+    el('div', { class: 'greet' }, greet),
+    el('div', { class: 'now' }, el('div', { class: 'k' }, k), el('div', { class: 'v' }, v), el('div', { class: 'd' }, d)),
+    el('div', { class: 'chips' },
+      el('span', { class: 'chip' }, open === 1 ? '1 offene Aufgabe' : `${open} offene Aufgaben`),
+      el('span', { class: 'chip' }, ev === 1 ? '1 Termin in 7 Tagen' : `${ev} Termine in 7 Tagen`)),
+  );
+}
+
+function lastLessonEnd(wd, week) {
+  const ls = lessonsOfDay(wd, week);
+  return ls.length ? toMinutes(lessonTimes(ls[ls.length - 1]).end) : null;
 }
 
 /* Stundenplan */
+let ttWeek = null; // welche Woche im Stundenplan angezeigt wird (A/B)
 function renderTimetable() {
   const table = $('#timetable');
   const days = state.settings.days;
   const todayWd = weekdayIndex(new Date());
+  const current = weekOf(new Date());
+  if (!abEnabled()) ttWeek = null;
+  else if (!ttWeek) ttWeek = current;
+  $('#tt-week').hidden = !abEnabled();
+  if (abEnabled()) {
+    $('#tt-week').replaceChildren(...['A', 'B'].map((w) => el('button', {
+      class: w === ttWeek ? 'active' : '',
+      onclick: () => { ttWeek = w; renderTimetable(); },
+    }, `${w}-Woche${w === current ? ' (jetzt)' : ''}`)));
+  }
   const head = el('tr', {}, el('th', { class: 'period' }, ''),
     ...Array.from({ length: days }, (_, d) => el('th', { class: d === todayWd ? 'today' : '' }, DAY_SHORT[d])));
   const rows = state.periods.map((p, i) => el('tr', {},
     el('th', { class: 'period editable', role: 'button', 'aria-label': `Zeit der ${i + 1}. Stunde ändern`, onclick: () => openPeriod(i) },
       el('b', {}, `${i + 1}.`), el('span', {}, `${p.start}–${p.end}`), el('span', { class: 'edit' }, 'ändern')),
     ...Array.from({ length: days }, (_, d) => {
-      const cell = state.timetable[`${d}-${i}`];
+      const l = lessonAt(d, i, ttWeek);
+      if (l && l.start < i) return null; // gehört zum Block darüber
+      const cell = l && l.cell;
       const filled = cell && cell.subject;
+      const only = l && /-[AB]$/.test(l.key) ? l.key.slice(-1) : null;
       return el('td', {
-        class: [filled ? 'filled' : '', d === todayWd ? 'today-col' : ''].join(' '),
+        class: [filled ? 'filled' : '', l && l.span === 2 ? 'block' : '', d === todayWd ? 'today-col' : ''].join(' '),
+        rowspan: l && l.span === 2 ? 2 : null,
         style: filled ? `--c:${subjectColor(cell.subject)}` : null,
         onclick: () => openLesson(d, i),
         role: 'button',
         'aria-label': `${DAY_NAMES[d]}, ${i + 1}. Stunde${filled ? ': ' + cell.subject : ''}`,
       },
       filled && el('span', { class: 's' }, cell.subject),
-      filled && cell.room && el('span', { class: 'r' }, cell.room));
+      filled && cell.room && el('span', { class: 'r' }, cell.room),
+      filled && (only || l.span === 2) && el('span', { class: 'tags' },
+        l.span === 2 && el('span', { class: 'tag' }, 'Block'),
+        only && el('span', { class: 'tag' }, `nur ${only}`)));
     })));
   table.replaceChildren(el('thead', {}, head), el('tbody', {}, rows));
+  renderTimetableSettings();
 }
 
 /* Hausaufgaben */
@@ -453,14 +567,15 @@ function renderSettings() {
     ? `Angemeldet mit ${METHOD_NAMES[auth.method] || auth.method}${auth.email ? ` (${auth.email})` : ''}. Hinweis: Die Anmeldung ist noch eine Vorschau, deine Daten bleiben weiterhin nur auf diesem Gerät.`
     : '';
   $$('#theme-switch button').forEach((b) => b.classList.toggle('active', b.dataset.theme === state.settings.theme));
-  $$('#days-switch button').forEach((b) => b.classList.toggle('active', Number(b.dataset.days) === state.settings.days));
+}
 
-  $('#periods-editor').replaceChildren(...state.periods.map((p, i) => el('div', { class: 'period-row' },
-    el('span', { class: 'n' }, `${i + 1}. Std.`),
-    el('input', { type: 'time', value: p.start, 'aria-label': `Beginn ${i + 1}. Stunde`, onchange: (e) => { p.start = e.target.value; save(); } }),
-    el('span', { class: 'muted' }, '–'),
-    el('input', { type: 'time', value: p.end, 'aria-label': `Ende ${i + 1}. Stunde`, onchange: (e) => { p.end = e.target.value; save(); } }),
-  )));
+function renderTimetableSettings() {
+  $$('#days-switch button').forEach((b) => b.classList.toggle('active', Number(b.dataset.days) === state.settings.days));
+  $$('#ab-switch button').forEach((b) => b.classList.toggle('active', (b.dataset.ab === 'on') === abEnabled()));
+  $('#ab-current').hidden = !abEnabled();
+  const cw = weekOf(new Date());
+  $$('#ab-week-switch button').forEach((b) => b.classList.toggle('active', b.dataset.week === cw));
+
 
   const names = Object.keys(state.subjects).sort((a, b) => a.localeCompare(b, 'de'));
   $('#subjects-editor').replaceChildren(...(names.length ? names.map((n) => el('li', {},
@@ -485,7 +600,7 @@ $$('#theme-switch button').forEach((b) => b.addEventListener('click', () => {
 }));
 $$('#days-switch button').forEach((b) => b.addEventListener('click', () => {
   state.settings.days = Number(b.dataset.days);
-  save(); renderSettings();
+  save(); render();
 }));
 function addPeriod() {
   const last = state.periods[state.periods.length - 1];
@@ -496,14 +611,24 @@ function addPeriod() {
 function removePeriod() {
   if (state.periods.length <= 1) return;
   const i = state.periods.length - 1;
-  const used = Object.keys(state.timetable).some((k) => k.endsWith(`-${i}`));
+  const inPeriod = (k) => Number(k.split('-')[1]) === i;
+  const used = Object.keys(state.timetable).some(inPeriod);
   if (used && !confirm(`In der ${i + 1}. Stunde ist noch Unterricht eingetragen. Trotzdem entfernen?`)) return;
-  for (const k of Object.keys(state.timetable)) if (k.endsWith(`-${i}`)) delete state.timetable[k];
+  for (const k of Object.keys(state.timetable)) if (inPeriod(k)) delete state.timetable[k];
   state.periods.pop();
   save(); render();
 }
-$('#period-add').addEventListener('click', addPeriod);
-$('#period-remove').addEventListener('click', removePeriod);
+$$('#ab-switch button').forEach((b) => b.addEventListener('click', () => {
+  const ab = abSettings();
+  state.settings.ab = { ...ab, enabled: b.dataset.ab === 'on', refMonday: ab.refMonday || iso(mondayOf(new Date())) };
+  ttWeek = null;
+  save(); render();
+}));
+$$('#ab-week-switch button').forEach((b) => b.addEventListener('click', () => {
+  state.settings.ab = { ...abSettings(), refMonday: iso(mondayOf(new Date())), refWeek: b.dataset.week };
+  ttWeek = null;
+  save(); render();
+}));
 $('#tt-period-add').addEventListener('click', addPeriod);
 $('#tt-period-remove').addEventListener('click', removePeriod);
 $('#reset-all').addEventListener('click', () => {
@@ -538,32 +663,54 @@ function setupDialog(dlg, onAction) {
 }
 
 /* Stundenplan-Feld */
-let lessonKey = null;
+let lessonCtx = null;
 const dlgLesson = $('#dlg-lesson');
 function openLesson(day, period) {
-  lessonKey = `${day}-${period}`;
-  const cell = state.timetable[lessonKey] || {};
-  const p = state.periods[period];
-  $('#lesson-title').textContent = `${DAY_NAMES[day]}, ${period + 1}. Stunde (${p.start}–${p.end})`;
+  const l = lessonAt(day, period, ttWeek);
+  const start = l ? l.start : period;
+  lessonCtx = { day, period: start, key: l ? l.key : null };
+  const cell = l ? l.cell : {};
+  const p = state.periods[start];
+  $('#lesson-title').textContent = `${DAY_NAMES[day]}, ${start + 1}. Stunde (${p.start}–${p.end})`;
   const f = $('form', dlgLesson);
   f.subject.value = cell.subject || '';
   f.room.value = cell.room || '';
   f.teacher.value = cell.teacher || '';
+  f.span.value = l && l.span === 2 ? '2' : '1';
+  f.span.closest('label').hidden = start + 1 >= state.periods.length;
+  f.weeks.value = l && /-[AB]$/.test(l.key) ? l.key.slice(-1) : (l ? 'all' : (ttWeek && hasOtherWeek(day, start) ? ttWeek : 'all'));
+  f.weeks.closest('label').hidden = !abEnabled();
   dlgLesson.showModal();
 }
+// Gibt es in der anderen Woche schon etwas Eigenes in diesem Feld?
+function hasOtherWeek(day, i) {
+  const other = ttWeek === 'A' ? 'B' : 'A';
+  return !!state.timetable[`${day}-${i}-${other}`];
+}
+function deleteSlot(day, i, weeks) {
+  if (weeks === 'all') ['', '-A', '-B'].forEach((x) => delete state.timetable[`${day}-${i}${x}`]);
+  else delete state.timetable[`${day}-${i}-${weeks}`];
+}
 setupDialog(dlgLesson, (action, f) => {
+  const { day, period, key } = lessonCtx;
   if (action === 'save') {
     const subject = f.subject.value.trim();
-    if (!subject) { delete state.timetable[lessonKey]; }
-    else {
+    if (key) delete state.timetable[key];
+    if (subject) {
       // gleiche Schreibweise wie ein schon vorhandenes Fach verwenden
       const existing = Object.keys(state.subjects).find((s) => s.toLowerCase() === subject.toLowerCase());
       const name = existing || subject;
       ensureSubject(name);
-      state.timetable[lessonKey] = { subject: name, room: f.room.value.trim(), teacher: f.teacher.value.trim() };
+      const weeks = abEnabled() ? f.weeks.value : 'all';
+      const span = f.span.value === '2' && period + 1 < state.periods.length ? 2 : 1;
+      deleteSlot(day, period, weeks);
+      if (span === 2) deleteSlot(day, period + 1, weeks); // Platz für den Block
+      const entry = { subject: name, room: f.room.value.trim(), teacher: f.teacher.value.trim() };
+      if (span === 2) entry.span = 2;
+      state.timetable[weeks === 'all' ? `${day}-${period}` : `${day}-${period}-${weeks}`] = entry;
     }
   } else if (action === 'clear') {
-    delete state.timetable[lessonKey];
+    if (key) delete state.timetable[key];
   } else return;
   save(); render();
 });

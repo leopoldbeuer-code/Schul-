@@ -1,12 +1,13 @@
 /* ---------- Farben (hell / dunkel) ---------- */
 :root {
-  --bg: #f4f5f9;
+  --bg: #f5f3ff;
   --card: #ffffff;
-  --text: #1c1d22;
-  --muted: #6b6f7b;
-  --line: #e3e5ec;
-  --accent: #4f46e5;
-  --accent-soft: #eceafe;
+  --text: #1e1633;
+  --muted: #6e6787;
+  --line: #e7e2f5;
+  --accent: #7c3aed;
+  --accent-soft: #efe7ff;
+  --grad: linear-gradient(135deg, #7c3aed 0%, #c026d3 55%, #f43f5e 100%);
   --danger: #dc2626;
   --ok: #16a34a;
   --warn: #d97706;
@@ -14,13 +15,14 @@
   color-scheme: light;
 }
 :root[data-theme="dark"] {
-  --bg: #111216;
-  --card: #1c1d23;
-  --text: #ececf1;
-  --muted: #9a9daa;
-  --line: #2c2e37;
-  --accent: #8b85ff;
-  --accent-soft: #2a2850;
+  --bg: #0e0b16;
+  --card: #1a1527;
+  --text: #f1edfb;
+  --muted: #a59dbd;
+  --line: #2d2540;
+  --accent: #a78bfa;
+  --accent-soft: #2c2148;
+  --grad: linear-gradient(135deg, #6d28d9 0%, #a21caf 55%, #e11d48 100%);
   --danger: #f87171;
   --ok: #4ade80;
   --warn: #fbbf24;
@@ -33,6 +35,9 @@ html, body { margin: 0; }
 body {
   font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
   background: var(--bg);
+  background-image: radial-gradient(1200px 500px at 100% -10%, color-mix(in srgb, #c026d3 14%, transparent), transparent 60%),
+    radial-gradient(900px 500px at -10% 0%, color-mix(in srgb, #7c3aed 14%, transparent), transparent 60%);
+  background-attachment: fixed;
   color: var(--text);
   font-size: 16px;
   line-height: 1.4;
@@ -50,7 +55,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
 }
-.topbar h1 { margin: 0; font-size: 28px; font-weight: 700; }
+.topbar h1 { margin: 0; font-size: 30px; font-weight: 800; letter-spacing: -.02em; }
 
 main { max-width: 980px; margin: 0 auto; padding: 0 16px 24px; }
 .view[hidden] { display: none; }
@@ -58,9 +63,9 @@ main { max-width: 980px; margin: 0 auto; padding: 0 16px 24px; }
 /* ---------- Bausteine ---------- */
 .card {
   background: var(--card);
-  border-radius: 16px;
-  padding: 16px;
-  margin: 12px 0;
+  border-radius: 20px;
+  padding: 18px;
+  margin: 14px 0;
   box-shadow: var(--shadow);
 }
 .card h2 { margin: 0 0 10px; font-size: 17px; }
@@ -83,7 +88,7 @@ h3.group.overdue { color: var(--danger); }
   padding: 9px 14px;
   cursor: pointer;
 }
-.btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+.btn.primary { background: var(--grad); border-color: transparent; color: #fff; font-weight: 600; }
 .btn.danger { background: var(--danger); border-color: var(--danger); color: #fff; }
 .btn.danger-text { color: var(--danger); border-color: transparent; background: transparent; padding-left: 4px; }
 .icon-btn:focus { outline: none; }
@@ -91,7 +96,7 @@ h3.group.overdue { color: var(--danger); }
   width: 40px; height: 40px; border-radius: 50%;
   border: none; font-size: 24px; line-height: 1; cursor: pointer;
 }
-.icon-btn.primary { background: var(--accent); color: #fff; }
+.icon-btn.primary { background: var(--grad); color: #fff; box-shadow: 0 6px 18px color-mix(in srgb, #c026d3 35%, transparent); }
 
 .segmented {
   display: flex; background: var(--line); border-radius: 10px; padding: 3px; gap: 3px; margin: 8px 0;
@@ -158,7 +163,16 @@ li.done .title, li.done .sub { text-decoration: line-through; opacity: .6; }
   vertical-align: top; cursor: pointer; box-shadow: var(--shadow);
   border-left: 4px solid transparent; overflow: hidden;
 }
-.timetable td.filled { border-left-color: var(--c); background: color-mix(in srgb, var(--c) 14%, var(--card)); }
+.timetable td.filled {
+  border-left-color: transparent; color: #fff;
+  background: linear-gradient(160deg, color-mix(in srgb, var(--c) 82%, #fff) 0%, var(--c) 100%);
+  box-shadow: 0 4px 12px color-mix(in srgb, var(--c) 30%, transparent);
+}
+.timetable td.filled .r { color: rgba(255, 255, 255, .85); }
+.timetable td .tags { display: flex; gap: 4px; margin-top: 4px; flex-wrap: wrap; }
+.timetable td .tag { font-size: 10px; font-weight: 700; padding: 1px 6px; border-radius: 999px; background: rgba(255, 255, 255, .25); }
+#tt-week { margin-bottom: 4px; }
+#tt-week[hidden] { display: none; }
 .timetable td.today-col { outline: 2px solid color-mix(in srgb, var(--accent) 35%, transparent); }
 .timetable td .s { font-weight: 600; font-size: 14px; display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .timetable td .r { font-size: 12px; color: var(--muted); display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -187,7 +201,8 @@ li.done .title, li.done .sub { text-decoration: line-through; opacity: .6; }
   padding: 8px 4px 10px; font-size: 11px;
 }
 .tabbar .ti { font-size: 21px; line-height: 1.1; }
-.tabbar button.active { color: var(--accent); font-weight: 600; }
+.tabbar button.active { color: var(--accent); font-weight: 700; }
+.tabbar button.active .ti { background: var(--accent-soft); border-radius: 999px; padding: 0 14px; }
 
 /* ---------- Dialoge ---------- */
 dialog {
@@ -198,6 +213,7 @@ dialog {
 dialog::backdrop { background: rgba(10, 10, 20, .45); }
 .dlg { padding: 20px; display: flex; flex-direction: column; gap: 12px; }
 .dlg h2 { margin: 0; font-size: 20px; }
+.dlg label[hidden] { display: none; }
 .dlg label { display: flex; flex-direction: column; gap: 4px; font-size: 14px; color: var(--muted); }
 .dlg input, .dlg select, .dlg textarea {
   border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px;
@@ -264,8 +280,9 @@ body.logged-out .topbar, body.logged-out main, body.logged-out .tabbar { display
 .login-btn.apple { background: #000; color: #fff; border-color: #000; }
 :root[data-theme="dark"] .login-btn.apple { background: #fff; color: #000; border-color: #fff; }
 .login-btn.email { border-color: transparent; background: transparent; color: var(--muted); height: 46px; font-weight: 500; font-size: 16px; }
-.login-btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+.login-btn.primary { background: var(--grad); border-color: transparent; color: #fff; }
 .login-badge {
+  background: var(--grad) !important;
   position: absolute; top: -9px; right: 12px;
   font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 999px;
   background: var(--accent); color: #fff; letter-spacing: .02em;
@@ -277,3 +294,22 @@ body.logged-out .topbar, body.logged-out main, body.logged-out .tabbar { display
 .login-back { border: none; background: none; color: var(--muted); padding: 8px; cursor: pointer; }
 .login-legal { margin: 0; text-align: center; font-size: 13px; color: var(--muted); }
 .login-legal a { color: var(--muted); }
+
+/* ---------- Heute: Kopfkarte ---------- */
+.hero {
+  background: var(--grad); color: #fff; border-radius: 24px; padding: 20px 20px 18px; margin: 8px 0 14px;
+  box-shadow: 0 12px 30px color-mix(in srgb, #c026d3 30%, transparent);
+  position: relative; overflow: hidden;
+}
+.hero::after {
+  content: ""; position: absolute; right: -40px; top: -40px; width: 180px; height: 180px; border-radius: 50%;
+  background: rgba(255, 255, 255, .12);
+}
+.hero .date { font-size: 14px; opacity: .85; margin: 0; }
+.hero .greet { font-size: 24px; font-weight: 800; margin: 2px 0 12px; letter-spacing: -.01em; }
+.hero .now { background: rgba(255, 255, 255, .16); border-radius: 16px; padding: 12px 14px; position: relative; z-index: 1; }
+.hero .now .k { font-size: 12px; text-transform: uppercase; letter-spacing: .06em; opacity: .85; font-weight: 700; }
+.hero .now .v { font-size: 20px; font-weight: 700; }
+.hero .now .d { font-size: 14px; opacity: .9; }
+.hero .chips { display: flex; gap: 8px; margin-top: 12px; flex-wrap: wrap; position: relative; z-index: 1; }
+.hero .chip { background: rgba(255, 255, 255, .2); border-radius: 999px; padding: 5px 12px; font-size: 13px; font-weight: 600; }
