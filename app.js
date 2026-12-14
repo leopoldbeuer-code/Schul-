@@ -1832,37 +1832,54 @@ const capEnd = () => { if (capDrawing) { capDrawing = false; storeCapture(); } }
 capCanvas.addEventListener('pointerup', capEnd);
 capCanvas.addEventListener('pointercancel', capEnd);
 
+// Jedes Zeichen wird zweimal geschrieben: "strokes" (1. Mal) und "alt" (2. Mal)
+let capVariant = 0;
+function variantsOf(g) {
+  if (!g) return [];
+  return [g.strokes, g.alt].filter((v) => v && v.length);
+}
+function capProgressText() {
+  const total = GLYPH_CHARS.length * 2;
+  const done = GLYPH_CHARS.reduce((n, c) => n + variantsOf(glyphs()[c]).length, 0);
+  return `${done} von ${total} Feldern geschrieben`;
+}
 function storeCapture() {
   const ch = GLYPH_CHARS[capIndex];
-  if (capStrokes.length) state.font.glyphs[ch] = { strokes: capStrokes };
-  else delete state.font.glyphs[ch];
+  const g = { ...(glyphs()[ch] || {}) };
+  const key = capVariant === 0 ? 'strokes' : 'alt';
+  if (capStrokes.length) g[key] = capStrokes; else delete g[key];
+  // war nur die 2. Version da, rückt sie nach vorn
+  if (!g.strokes && g.alt) { g.strokes = g.alt; delete g.alt; if (capVariant === 1) capVariant = 0; }
+  if (g.strokes) state.font.glyphs[ch] = g; else delete state.font.glyphs[ch];
   save();
   renderGlyphGrid();
-  $('#cap-progress').textContent = `${GLYPH_CHARS.filter((c) => glyphs()[c]).length} von ${GLYPH_CHARS.length} Zeichen geschrieben`;
+  $('#cap-progress').textContent = capProgressText();
 }
-function selectGlyph(i) {
+function selectGlyph(i, v = 0) {
   capIndex = (i + GLYPH_CHARS.length) % GLYPH_CHARS.length;
+  capVariant = v;
   const g = glyphs()[GLYPH_CHARS[capIndex]];
-  capStrokes = g ? g.strokes.map((s) => s.slice()) : [];
+  const src = g && (v === 0 ? g.strokes : g.alt);
+  capStrokes = src ? src.map((s) => s.slice()) : [];
   $('#cap-char').textContent = GLYPH_CHARS[capIndex];
-  const done = GLYPH_CHARS.filter((c) => glyphs()[c]).length;
-  $('#cap-progress').textContent = `${done} von ${GLYPH_CHARS.length} Zeichen geschrieben`;
+  $('#cap-variant').textContent = v === 0 ? '1. Mal' : '2. Mal – schreib es ruhig etwas anders';
+  $('#cap-progress').textContent = capProgressText();
   redrawCapture();
   renderGlyphGrid();
 }
-$('#cap-next').addEventListener('click', () => selectGlyph(capIndex + 1));
-$('#cap-prev').addEventListener('click', () => selectGlyph(capIndex - 1));
+$('#cap-next').addEventListener('click', () => (capVariant === 0 ? selectGlyph(capIndex, 1) : selectGlyph(capIndex + 1, 0)));
+$('#cap-prev').addEventListener('click', () => (capVariant === 1 ? selectGlyph(capIndex, 0) : selectGlyph(capIndex - 1, 1)));
 $('#cap-clear').addEventListener('click', () => { capStrokes = []; storeCapture(); redrawCapture(); });
 
 function renderGlyphGrid() {
   $('#glyph-grid').replaceChildren(...GLYPH_CHARS.map((ch, i) => {
-    const has = !!glyphs()[ch];
-    const b = el('button', { class: `glyph-cell ${has ? 'has' : ''} ${i === capIndex ? 'active' : ''}`, onclick: () => selectGlyph(i), 'aria-label': `Zeichen ${ch}` });
-    if (has) {
+    const vs = variantsOf(glyphs()[ch]);
+    const b = el('button', { class: `glyph-cell ${vs.length ? 'has' : ''} ${vs.length === 2 ? 'both' : ''} ${i === capIndex ? 'active' : ''}`, onclick: () => selectGlyph(i, vs.length === 1 ? 1 : 0), 'aria-label': `Zeichen ${ch}` });
+    if (vs.length) {
       const c = document.createElement('canvas');
       c.width = 80; c.height = 80;
-      drawStrokes(c.getContext('2d'), glyphs()[ch].strokes, ([x, y]) => [x * 80, y * 80], 2.4, '#111');
-      b.append(c);
+      drawStrokes(c.getContext('2d'), vs[0], ([x, y]) => [x * 80, y * 80], 2.4, '#111');
+      b.append(c, el('span', { class: 'v-count' }, `${vs.length}/2`));
     } else b.append(el('span', {}, ch));
     return b;
   }));
@@ -1870,9 +1887,9 @@ function renderGlyphGrid() {
 
 /* --- Text setzen --- */
 // Breite eines Zeichens aus seinen Strichen
-function glyphBox(g) {
+function glyphBox(strokes) {
   let min = 1, max = 0;
-  for (const s of g.strokes) for (const [x] of s) { if (x < min) min = x; if (x > max) max = x; }
+  for (const s of strokes) for (const [x] of s) { if (x < min) min = x; if (x > max) max = x; }
   if (max < min) { min = 0.4; max = 0.6; }
   return { min, max, w: max - min };
 }
@@ -1885,13 +1902,20 @@ function layoutText(text, size, maxWidth, ctxFallback) {
   // size = Höhe eines Feldes in Pixeln
   const gap = size * 0.06, space = size * 0.32;
   const lines = [];
+  let k = 0; // Zähler für die Auswahl der Variante
   for (const para of text.split('\n')) {
     let line = [], lineW = 0;
     const words = para.split(/ +/);
     for (const word of words) {
       const chars = [...word].map((ch) => {
-        const g = glyphs()[ch] || glyphs()[ch.toLowerCase()];
-        if (g) { const b = glyphBox(g); return { ch, g, b, w: b.w * size + gap }; }
+        const vs = variantsOf(glyphs()[ch] || glyphs()[ch.toLowerCase()]);
+        k++;
+        if (vs.length) {
+          // abwechselnd die 1. oder 2. Version nehmen, damit es natürlich aussieht
+          const strokes = vs[Math.floor(seeded(k * 3 + 1) * vs.length) % vs.length];
+          const b = glyphBox(strokes);
+          return { ch, g: { strokes }, b, w: b.w * size + gap };
+        }
         ctxFallback.font = `${size * 0.5}px "Segoe Print", "Bradley Hand", "Noteworthy", cursive`;
         return { ch, w: ctxFallback.measureText(ch).width + gap };
       });

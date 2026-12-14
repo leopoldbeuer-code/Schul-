@@ -13,7 +13,7 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icons/icon-192.png" type="image/png">
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-  <link rel="stylesheet" href="styles.css?v=0.5">
+  <link rel="stylesheet" href="styles.css?v=0.6">
 </head>
 <body>
   <!-- Anmeldung -->
@@ -245,10 +245,12 @@
 
       <div id="font-letters" hidden>
         <div class="card">
-          <p class="muted small">Schreib jeden Buchstaben einmal in das Feld, am besten mit dem Apple Pencil. Die blaue Linie ist die Grundlinie, die gestrichelte die Höhe von kleinen Buchstaben wie „a“.</p>
+          <p class="muted small">Schreib jeden Buchstaben zweimal, am besten mit dem Apple Pencil. So wechselt die Schrift später zwischen beiden Versionen und wirkt echter. Die blaue Linie ist die Grundlinie, die gestrichelte die Höhe von kleinen Buchstaben wie „a“.</p>
           <div class="capture">
             <div class="capture-head">
               <span class="capture-char" id="cap-char">a</span>
+              <span class="cap-variant" id="cap-variant"></span>
+              <span class="spacer"></span>
               <span class="muted small" id="cap-progress"></span>
             </div>
             <canvas id="cap-canvas" class="cap-canvas" width="600" height="600"></canvas>
@@ -379,7 +381,7 @@
         <button id="reset-all" class="btn danger">Alle Daten löschen</button>
       </div>
 
-      <p class="muted small center">Schulplaner · Version 0.5</p>
+      <p class="muted small center">Schulplaner · Version 0.6</p>
     </section>
   </main>
 
@@ -581,6 +583,6 @@
   <datalist id="subject-options"></datalist>
   <div id="toast" role="status" aria-live="polite"></div>
 
-  <script src="app.js?v=0.5"></script>
+  <script src="app.js?v=0.6"></script>
 </body>
 </html>
