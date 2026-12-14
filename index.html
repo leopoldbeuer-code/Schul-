@@ -13,7 +13,7 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icons/icon-192.png" type="image/png">
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-  <link rel="stylesheet" href="styles.css?v=1.0">
+  <link rel="stylesheet" href="styles.css?v=1.1">
 </head>
 <body>
   <!-- Anmeldung -->
@@ -46,18 +46,8 @@
       <form id="login-profile" class="login-email" hidden>
         <h2 class="profile-q">Fast geschafft! Erzähl kurz von dir.</h2>
         <input name="name" placeholder="Dein Vorname" autocomplete="given-name" required>
-        <select name="grade" required>
-            <option value="">Klasse wählen</option>
-            <option value="5">5. Klasse</option>
-            <option value="6">6. Klasse</option>
-            <option value="7">7. Klasse</option>
-            <option value="8">8. Klasse</option>
-            <option value="9">9. Klasse</option>
-            <option value="10">10. Klasse</option>
-            <option value="11">11. Klasse</option>
-            <option value="12">12. Klasse</option>
-            <option value="13">13. Klasse</option>
-        </select>
+        <select name="school" required><option value="">Schulart wählen</option><option>Grundschule</option><option>Hauptschule</option><option>Realschule</option><option>Gesamtschule</option><option>Gymnasium</option><option>Berufsschule</option><option>Uni / Hochschule</option><option>Andere Schule</option></select>
+        <select name="grade" required><option value="">Klasse wählen</option></select>
         <select name="land" required>
             <option value="">Bundesland wählen</option>
             <option>Baden-Württemberg</option>
@@ -85,11 +75,25 @@
     </div>
   </div>
 
+  <div id="tutorial" class="tutorial" hidden>
+    <div class="tut-card">
+      <div class="tut-art" id="tut-art"></div>
+      <h2 id="tut-title"></h2>
+      <p id="tut-text"></p>
+      <div class="tut-dots" id="tut-dots"></div>
+      <div class="tut-actions">
+        <button class="btn" id="tut-skip">Überspringen</button>
+        <button class="btn primary big" id="tut-next">Weiter</button>
+      </div>
+    </div>
+  </div>
+
   <header class="topbar">
     <h1 id="view-title">Heute</h1>
     <div class="row gap">
       <button id="coin-btn" class="coin-btn" aria-label="Belohnungen"><span class="coin">🪙</span><b id="coin-count">0</b><span id="streak-mini" class="streak-mini"></span></button>
       <button id="add-btn" class="icon-btn primary" aria-label="Neu" hidden>＋</button>
+      <button id="settings-btn" class="icon-btn" aria-label="Einstellungen" title="Einstellungen">⚙︎</button>
     </div>
   </header>
 
@@ -169,7 +173,8 @@
     </section>
 
     <!-- Hausaufgaben -->
-    <section id="view-homework" class="view" data-title="Hausaufgabenheft" hidden>
+    <section id="view-homework" class="view" data-title="Hausaufgaben" hidden>
+      <div class="focus-card" id="hw-focus"></div>
       <div class="segmented" role="tablist">
         <button data-filter="week" class="active">Woche</button>
         <button data-filter="open">Alle offenen</button>
@@ -185,7 +190,12 @@
 
     <!-- Noten -->
     <section id="view-grades" class="view" data-title="Noten" hidden>
-      <div class="hero grades-hero" id="grades-hero"></div>
+      <div class="hero grades-hero ring-hero" id="grades-hero"></div>
+      <div class="card" id="grades-radar-card">
+        <h2>Dein Fächer-Netz</h2>
+        <p class="muted small">Je weiter außen, desto besser.</p>
+        <div id="grades-radar"></div>
+      </div>
       <div class="card" id="grades-chart-card">
         <h2>Deine Fächer im Vergleich</h2>
         <div id="grades-bars"></div>
@@ -292,17 +302,17 @@
       </div>
       <div class="card">
         <h2>Shop</h2>
-        <h3 class="mini">Bäume pflanzen</h3>
-        <div class="shop-grid" id="shop-trees"></div>
         <h3 class="mini">Hintergründe</h3>
         <div class="shop-grid" id="shop-patterns"></div>
         <h3 class="mini">App-Farben</h3>
         <div class="shop-grid" id="shop-colors"></div>
       </div>
-      <div class="card">
-        <h2>Dein Garten</h2>
-        <div id="garden" class="garden"></div>
-      </div>
+    </section>
+
+    <!-- Karteikarten -->
+    <section id="view-cards" class="view" data-title="Karteikarten" hidden>
+      <div class="hero cards-hero" id="cards-hero"></div>
+      <div id="cards-main"></div>
     </section>
 
     <!-- Einstellungen -->
@@ -311,18 +321,8 @@
         <h2>Profil</h2>
         <div class="profile-grid">
           <label>Vorname<input id="p-name" autocomplete="given-name"></label>
-          <label>Klasse<select id="p-grade">
-            <option value="">–</option>
-            <option value="5">5. Klasse</option>
-            <option value="6">6. Klasse</option>
-            <option value="7">7. Klasse</option>
-            <option value="8">8. Klasse</option>
-            <option value="9">9. Klasse</option>
-            <option value="10">10. Klasse</option>
-            <option value="11">11. Klasse</option>
-            <option value="12">12. Klasse</option>
-            <option value="13">13. Klasse</option>
-          </select></label>
+          <label>Schulart<select id="p-school"><option value="">–</option><option>Grundschule</option><option>Hauptschule</option><option>Realschule</option><option>Gesamtschule</option><option>Gymnasium</option><option>Berufsschule</option><option>Uni / Hochschule</option><option>Andere Schule</option></select></label>
+          <label><span id="p-grade-label">Klasse</span><select id="p-grade"><option value="">–</option></select></label>
           <label>Bundesland<select id="p-land">
             <option value="">–</option>
             <option>Baden-Württemberg</option>
@@ -404,7 +404,8 @@
         <button id="reset-all" class="btn danger">Alle Daten löschen</button>
       </div>
 
-      <p class="muted small center">Schulplaner · Version 1.0</p>
+      <button class="btn wide-btn" id="tutorial-again">Kurze Einführung nochmal ansehen</button>
+      <p class="muted small center">Schulplaner · Version 1.1</p>
     </section>
   </main>
 
@@ -412,9 +413,10 @@
     <button data-view="today" class="active"><span class="ti">☀︎</span><span>Heute</span></button>
     <button data-view="timetable"><span class="ti">▦</span><span>Stundenplan</span></button>
     <button data-view="homework"><span class="ti">✎</span><span>Hausaufgaben</span></button>
+    <button data-view="cards"><span class="ti">❏</span><span>Lernen</span></button>
     <button data-view="font"><span class="ti">✍︎</span><span>Schrift</span></button>
     <button data-view="grades"><span class="ti">★</span><span>Noten</span></button>
-    <button data-view="settings"><span class="ti">⚙︎</span><span>Einstellungen</span></button>
+    
   </nav>
 
   <!-- Dialog: Stundenplan-Feld -->
@@ -497,6 +499,16 @@
         <div class="g-values" id="g-values"></div>
         <input name="label" placeholder="Wofür? z. B. Klassenarbeit 1 (optional)" autocomplete="off">
       </div>
+      <details class="g-calc" id="g-calc">
+        <summary>🎯 Welche Note brauche ich?</summary>
+        <div class="calc-row">
+          <label>Mein Ziel-Schnitt<input type="number" id="calc-target" step="0.1" inputmode="decimal"></label>
+          <label>Nächste Note ist
+            <select id="calc-kind"><option value="schriftlich">schriftlich</option><option value="muendlich">mündlich</option></select>
+          </label>
+        </div>
+        <div class="calc-result" id="calc-result"></div>
+      </details>
       <details class="g-weight">
         <summary>Gewichtung für dieses Fach</summary>
         <div class="weight-row">
@@ -587,6 +599,114 @@
     </form>
   </dialog>
 
+  <!-- Dialog: Kartenstapel -->
+  <dialog id="dlg-deck">
+    <form method="dialog" class="dlg">
+      <h2 id="deck-dlg-title">Neuer Stapel</h2>
+      <label>Name<input name="name" autocomplete="off" placeholder="z. B. Englisch Unit 3"></label>
+      <label>Fach<input name="subject" list="subject-options" autocomplete="off" placeholder="z. B. Englisch"></label>
+      <div class="row gap">
+        <label class="grow">Vorderseite<input name="front" autocomplete="off" placeholder="Englisch"></label>
+        <label class="grow">Rückseite<input name="back" autocomplete="off" placeholder="Deutsch"></label>
+      </div>
+      <div class="dlg-actions">
+        <button value="delete" class="btn danger-text" id="deck-delete">Löschen</button>
+        <span class="spacer"></span>
+        <button value="cancel" class="btn">Abbrechen</button>
+        <button value="save" class="btn primary">Speichern</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Dialog: Karten hinzufügen (Foto, Liste, prüfen) -->
+  <dialog id="dlg-import" class="wide">
+    <form method="dialog" class="dlg">
+      <h2 id="imp-title">Karten hinzufügen</h2>
+      <div id="imp-start">
+        <div class="imp-choices">
+          <button type="button" class="imp-choice" id="imp-photo-btn"><span class="ic">📷</span><b>Foto einer Vokabelseite</b><span class="small muted">Gedruckte Listen klappen am besten</span></button>
+          <button type="button" class="imp-choice" id="imp-paste-btn"><span class="ic">📋</span><b>Liste einfügen</b><span class="small muted">z. B. aus einer Nachricht kopiert</span></button>
+          <button type="button" class="imp-choice" id="imp-one-btn"><span class="ic">✎</span><b>Einzeln eintippen</b><span class="small muted">Karte für Karte</span></button>
+        </div>
+        <label class="imp-lang">Sprache der Vokabeln
+          <select id="imp-lang">
+            <option value="eng">Englisch</option>
+            <option value="fra">Französisch</option>
+            <option value="lat">Latein</option>
+            <option value="spa">Spanisch</option>
+            <option value="deu">nur Deutsch</option>
+          </select>
+        </label>
+        <input type="file" id="imp-file" accept="image/*" hidden>
+      </div>
+      <div id="imp-paste" hidden>
+        <p class="muted small">Eine Vokabel pro Zeile. Trenne die Seiten mit Bindestrich, Gleichheitszeichen, Doppelpunkt oder Tab, z. B. <b>apple - Apfel</b>.</p>
+        <textarea id="imp-text" rows="8" placeholder="apple - Apfel&#10;house = Haus&#10;to run: rennen"></textarea>
+      </div>
+      <div id="imp-progress" hidden>
+        <img id="imp-preview" class="imp-preview" alt="">
+        <p id="imp-status" class="center">Lese Foto …</p>
+        <div class="q-bar"><span id="imp-bar" style="width:0%"></span></div>
+        <p class="muted small center">Beim ersten Mal lädt die Texterkennung kurz (einige MB).</p>
+      </div>
+      <div id="imp-review" hidden>
+        <p class="muted small" id="imp-hint"></p>
+        <div class="imp-head"><span id="imp-front-h">Vorderseite</span><span id="imp-back-h">Rückseite</span><span></span></div>
+        <div id="imp-rows" class="imp-rows"></div>
+        <div class="row gap wrap">
+          <button type="button" class="btn" id="imp-add-row">＋ Zeile</button>
+          <button type="button" class="btn" id="imp-swap">⇄ Seiten tauschen</button>
+        </div>
+      </div>
+      <div class="dlg-actions">
+        <button value="back" class="btn" id="imp-back" hidden>Zurück</button>
+        <span class="spacer"></span>
+        <button value="cancel" class="btn">Abbrechen</button>
+        <button value="next" class="btn primary" id="imp-next" hidden>Weiter</button>
+        <button value="import" class="btn primary" id="imp-save" hidden>Speichern</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Dialog: Lernen -->
+  <dialog id="dlg-learn" class="learn-dlg">
+    <form method="dialog" class="dlg">
+      <div class="row gap">
+        <b id="learn-deck"></b><span class="spacer"></span>
+        <span class="muted small" id="learn-count"></span>
+        <button value="cancel" class="btn" aria-label="Beenden">✕</button>
+      </div>
+      <div class="q-bar"><span id="learn-bar" style="width:0%"></span></div>
+      <div id="learn-stage"></div>
+    </form>
+  </dialog>
+
+  <!-- Dialog: Ausfall / Vertretung -->
+  <dialog id="dlg-change">
+    <form method="dialog" class="dlg">
+      <h2 id="chg-title">Stunde ändern</h2>
+      <p class="muted small" id="chg-sub"></p>
+      <div class="segmented" id="chg-type">
+        <button type="button" data-type="">Normal</button>
+        <button type="button" data-type="ausfall">Fällt aus</button>
+        <button type="button" data-type="vertretung">Vertretung</button>
+      </div>
+      <div id="chg-fields">
+        <label>Fach (falls anders)<input name="subject" list="subject-options" autocomplete="off"></label>
+        <div class="row gap">
+          <label class="grow">Lehrer/in<input name="teacher" autocomplete="off"></label>
+          <label class="grow">Raum<input name="room" autocomplete="off"></label>
+        </div>
+      </div>
+      <label>Notiz (optional)<input name="note" autocomplete="off" placeholder="z. B. Aufgaben in der Bibliothek"></label>
+      <div class="dlg-actions">
+        <span class="spacer"></span>
+        <button value="cancel" class="btn">Abbrechen</button>
+        <button value="save" class="btn primary">Speichern</button>
+      </div>
+    </form>
+  </dialog>
+
   <!-- Dialog: Sicherungscode -->
   <dialog id="dlg-backup">
     <form method="dialog" class="dlg">
@@ -606,6 +726,6 @@
   <datalist id="subject-options"></datalist>
   <div id="toast" role="status" aria-live="polite"></div>
 
-  <script src="app.js?v=1.0"></script>
+  <script src="app.js?v=1.1"></script>
 </body>
 </html>

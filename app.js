@@ -15,7 +15,8 @@ const EVENT_TYPES = {
   ausflug: 'Ausflug',
   sonstiges: 'Termin',
 };
-const PALETTE = ['#7c3aed', '#2563eb', '#059669', '#ea580c', '#e11d48', '#db2777', '#0891b2', '#4f46e5', '#65a30d', '#c026d3', '#0d9488', '#d97706'];
+const OLD_PALETTE = ['#7c3aed', '#2563eb', '#059669', '#ea580c', '#e11d48', '#db2777', '#0891b2', '#4f46e5', '#65a30d', '#c026d3', '#0d9488', '#d97706'];
+const PALETTE = ['#7a5af8', '#3b82f6', '#12a383', '#f0883e', '#e5566f', '#d55db0', '#1fa2c4', '#5b6ee1', '#74b23f', '#a463d8', '#15a39a', '#dba12a'];
 
 /* ---------- Daten ---------- */
 
@@ -43,6 +44,9 @@ function defaultState() {
     rewards: normalizeRewards(),
     dayTimes: {},   // "tag-stunde" -> { start, end }: abweichende Zeiten an einzelnen Tagen
     font: { glyphs: {} }, // eigene Handschrift: Zeichen -> Striche
+    decks: [],      // Karteikarten-Stapel
+    changes: {},    // "datum|stunde" -> Ausfall/Vertretung
+    cardStats: {},
   };
 }
 
@@ -57,6 +61,14 @@ function loadState() {
   }
 }
 
+// alte, sehr knallige Fachfarben auf die abgestimmte Palette umstellen
+function harmonizeSubjects(subjects) {
+  for (const k of Object.keys(subjects)) {
+    const i = OLD_PALETTE.indexOf((subjects[k]?.color || '').toLowerCase());
+    if (i >= 0) subjects[k] = { ...subjects[k], color: PALETTE[i] };
+  }
+  return subjects;
+}
 function normalize(data) {
   const base = defaultState();
   if (!data || typeof data !== 'object') throw new Error('Ungültige Daten');
@@ -64,7 +76,7 @@ function normalize(data) {
     version: 1,
     settings: { ...base.settings, ...(data.settings || {}) },
     periods: Array.isArray(data.periods) && data.periods.length ? data.periods : base.periods,
-    subjects: data.subjects && typeof data.subjects === 'object' ? data.subjects : {},
+    subjects: data.subjects && typeof data.subjects === 'object' ? harmonizeSubjects(data.subjects) : {},
     timetable: data.timetable && typeof data.timetable === 'object' ? data.timetable : {},
     homework: Array.isArray(data.homework) ? data.homework : [],
     events: Array.isArray(data.events) ? data.events : [],
@@ -74,6 +86,9 @@ function normalize(data) {
     rewards: normalizeRewards(data.rewards, data.settings),
     dayTimes: data.dayTimes && typeof data.dayTimes === 'object' ? data.dayTimes : {},
     font: data.font && typeof data.font === 'object' ? data.font : { glyphs: {} },
+    decks: Array.isArray(data.decks) ? data.decks : [],
+    changes: data.changes && typeof data.changes === 'object' ? data.changes : {},
+    cardStats: data.cardStats && typeof data.cardStats === 'object' ? data.cardStats : {},
   };
 }
 
@@ -299,16 +314,22 @@ function showView(name) {
   $$('.view').forEach((v) => (v.hidden = v.id !== `view-${name}`));
   $$('.tabbar button').forEach((b) => b.classList.toggle('active', b.dataset.view === name));
   $('#view-title').textContent = $(`#view-${name}`).dataset.title;
-  $('#add-btn').hidden = !(name === 'homework' || name === 'events' || name === 'today');
+  $('#add-btn').hidden = !(name === 'homework' || name === 'events' || name === 'today' || name === 'cards');
+  $('#settings-btn').classList.toggle('active', name === 'settings');
   try { history.replaceState(null, '', `#${name}`); } catch (e) { /* egal */ }
   render();
   window.scrollTo(0, 0);
 }
 
-$$('.tabbar button').forEach((b) => b.addEventListener('click', () => showView(b.dataset.view)));
+$$('.tabbar button').forEach((b) => b.addEventListener('click', () => {
+  if (b.dataset.view === 'cards' && currentView === 'cards') openDeckId = null;
+  showView(b.dataset.view);
+}));
+$('#settings-btn').addEventListener('click', () => showView('settings'));
 
 $('#add-btn').addEventListener('click', () => {
   if (currentView === 'events') openEvent();
+  else if (currentView === 'cards') { const d = openDeckId && deckById(openDeckId); if (d) openImport(d); else openDeck(); }
   else openHomework();
 });
 
@@ -318,12 +339,13 @@ function render() {
   renderSubjectOptions();
   if (currentView === 'today') renderToday();
   if (currentView === 'timetable') renderTimetable();
-  if (currentView === 'homework') renderHomework();
+  if (currentView === 'homework') { renderHomework(); renderHwFocus(); }
   if (currentView === 'events') renderEvents();
   if (currentView === 'settings') renderSettings();
   if (currentView === 'grades') renderGrades();
   if (currentView === 'rewards') renderRewards();
   if (currentView === 'font') renderFont();
+  if (currentView === 'cards') renderCards();
   renderCoins();
 }
 
@@ -376,16 +398,24 @@ function lessonWithHomework(l, date, { isNow = false, addFor = 'next' } = {}) {
     const due = addFor === 'same' ? date : (nextLessonDate(subject, parseIso(date)) || iso(addDays(parseIso(date), 1)));
     openHomework(null, { subject, due });
   };
-  return el('li', { class: `lesson ${isNow ? 'now' : ''}`, style: `--c:${subjectColor(subject)}` },
+  const ch = changeOf(date, l);
+  const newSubj = ch?.type === 'vertretung' && ch.subject && !sameSubject(ch.subject, subject) ? ch.subject : null;
+  const room = (ch?.type === 'vertretung' && ch.room) || l.cell.room;
+  return el('li', { class: `lesson ${isNow && ch?.type !== 'ausfall' ? 'now' : ''} ${ch ? 'chg-' + ch.type : ''}`, style: `--c:${subjectColor(newSubj || subject)}` },
     el('div', { class: 'lesson-time' }, el('b', {}, t.start), el('span', {}, t.end)),
     el('div', { class: 'main' },
       el('div', { class: 'lesson-head' },
-        el('span', { class: 'title' }, subject),
-        el('span', { class: 'sub' }, [lessonLabel(l) + ' Std.', l.cell.room && `Raum ${l.cell.room}`].filter(Boolean).join(' · ')),
-        isNow && el('span', { class: 'pill' }, 'Jetzt')),
+        newSubj ? el('span', { class: 'title' }, newSubj, ' ', el('s', { class: 'muted small' }, subject)) : el('span', { class: 'title' }, subject),
+        el('span', { class: 'sub' }, [lessonLabel(l) + ' Std.', room && `Raum ${room}`, ch?.type === 'vertretung' && ch.teacher && `bei ${ch.teacher}`].filter(Boolean).join(' · ')),
+        ch?.type === 'ausfall' && el('span', { class: 'pill chg ausfall' }, 'Fällt aus'),
+        ch?.type === 'vertretung' && el('span', { class: 'pill chg vertretung' }, 'Vertretung'),
+        isNow && !ch && el('span', { class: 'pill' }, 'Jetzt')),
+      ch?.note && el('div', { class: 'chg-note small' }, ch.note),
       dueHere.length > 0 && el('ul', { class: 'hw-under' }, dueHere.map((h) => miniHomework(h))),
     ),
-    el('button', { class: 'add-mini', 'aria-label': `Hausaufgabe für ${subject} eintragen`, title: 'Hausaufgabe eintragen', onclick: addPreset }, '＋'),
+    el('div', { class: 'lesson-btns' },
+      el('button', { class: 'add-mini chg-btn', 'aria-label': `Ausfall oder Vertretung für ${subject}`, title: 'Ausfall / Vertretung', onclick: () => openChange(l, date) }, '⇄'),
+      el('button', { class: 'add-mini', 'aria-label': `Hausaufgabe für ${subject} eintragen`, title: 'Hausaufgabe eintragen', onclick: addPreset }, '＋')),
   );
 }
 
@@ -420,7 +450,7 @@ function renderToday() {
   const w2 = weekOf(day2);
   $('#tomorrow-title').textContent = dayName(day2) + (w2 ? ` · ${w2}-Woche` : '');
   const lessons2 = lessonsOfDay(weekdayIndex(day2), w2);
-  const subjects2 = [...new Set(lessons2.map((l) => l.cell.subject))];
+  const subjects2 = effectiveSubjects(lessons2, d2);
   const hasPlan = Object.keys(state.timetable).length > 0;
   $('#tomorrow-bag').replaceChildren(...(subjects2.length
     ? subjects2.map((s) => el('span', { class: 'bag-chip', style: `--c:${subjectColor(s)}` }, s))
@@ -627,42 +657,33 @@ function renderHeftWeek(box) {
     const ds = iso(date);
     const lessons = lessonsOfDay(d, week);
     const evs = state.events.filter((e) => e.date === ds);
-    const isToday = ds === todayIso();
+      const isToday = ds === todayIso();
+    // alle Aufgaben, die an diesem Tag fällig sind (nach Reihenfolge der Stunden)
     const order = (h) => { const i = lessons.findIndex((l) => sameSubject(l.cell.subject, h.subject)); return i < 0 ? 99 : i; };
-    const dueHw = state.homework.filter((h) => h.due === ds).sort((a, b) => order(a) - order(b));
+    const dueHw = state.homework.filter((h) => h.due === ds).sort((a, b) => order(a) - order(b) || Number(a.done) - Number(b.done));
     const subjects = [...new Set(lessons.map((l) => l.cell.subject))];
-    // eine leere Zeile zum Eintragen: Fächer des Tages als "Stift-Knöpfe"
-    const emptyLine = el('div', { class: 'hl-row hl-empty' },
-      el('span', { class: 'hl-subj' }, ''),
-      el('span', { class: 'hl-add' },
-        subjects.map((sub) => el('button', { class: 'ink-add', style: `--c:${subjectColor(sub)}`, onclick: () => openHomework(null, { subject: sub, due: ds }) }, `+ ${sub}`)),
-        el('button', { class: 'ink-add test', onclick: () => openEvent(null, { date: ds }) }, '+ Test'),
-        !subjects.length && el('button', { class: 'ink-add', onclick: () => openHomework(null, { due: ds }) }, '+ Aufgabe')));
-    days.push(el('section', { class: `hl-day ${isToday ? 'today' : ''}` },
-      el('div', { class: 'hl-date' },
-        el('span', { class: 'hl-dayname' }, DAY_NAMES[d]),
-        el('span', { class: 'hl-datenum' }, date.toLocaleDateString('de-DE', { day: 'numeric', month: 'numeric' })),
-        isToday && el('span', { class: 'hl-today' }, 'heute')),
-      evs.map((e) => el('div', { class: 'hl-row hl-test', onclick: () => viewTest(e) },
-        el('span', { class: 'hl-subj' }, e.subject || ''),
-        el('span', { class: 'hl-text' }, `${EVENT_TYPES[e.type] || 'Test'}!`, topicsOf(e).length ? ` (${topicsOf(e).join(', ')})` : ''))),
-      dueHw.map((h) => el('div', { class: `hl-row ${h.done ? 'done' : ''}`, onclick: () => openHomework(h) },
-        el('span', { class: 'hl-subj', style: `--c:${subjectColor(h.subject)}` }, h.subject || ''),
-        el('span', { class: 'hl-text' }, h.text || ''),
-        el('button', {
-          class: `hl-check ${h.done ? 'on' : ''}`,
-          'aria-label': h.done ? 'Als offen markieren' : 'Als erledigt markieren',
-          onclick: (e) => { e.stopPropagation(); toggleHomework(h.id); },
-        }, h.done ? '✓' : ''))),
-      emptyLine,
+    const openCount = dueHw.filter((h) => !h.done).length;
+    days.push(el('div', { class: `card heft-day ${isToday ? 'is-today' : ''}` },
+      el('div', { class: 'heft-head' },
+        el('h2', {}, DAY_NAMES[d]),
+        el('span', { class: 'muted small' }, date.toLocaleDateString('de-DE', { day: 'numeric', month: 'long' })),
+        isToday && el('span', { class: 'pill' }, 'Heute'),
+        el('span', { class: 'spacer' }),
+        dueHw.length > 0 && el('span', { class: `count ${openCount ? '' : 'ok'}` }, openCount ? `${openCount} offen` : 'alles erledigt ✓')),
+      evs.length > 0 && el('div', { class: 'test-list' }, evs.map((e) => testItem(e))),
+      dueHw.length
+        ? el('ul', { class: 'heft-hw' }, dueHw.map((h) => heftHomework(h)))
+        : el('p', { class: 'muted small heft-none' }, 'Keine Hausaufgaben'),
+      el('div', { class: 'heft-subjects' },
+        subjects.map((s) => el('button', {
+          class: 'subj-add', style: `--c:${subjectColor(s)}`,
+          'aria-label': `Hausaufgabe für ${s} eintragen`,
+          onclick: () => openHomework(null, { subject: s, due: ds }),
+        }, el('span', { class: 'plus' }, '＋'), s)),
+        el('button', { class: 'subj-add test-add', onclick: () => openEvent(null, { date: ds }) }, el('span', { class: 'plus' }, '＋'), 'Test')),
     ));
   }
-  // Wie ein echtes Heft: zwei Seiten mit Spirale in der Mitte (auf dem Handy eine Seite)
-  // Eine Seite, alle Tage untereinander über die volle Breite
-  const book = el('div', { class: 'hl-book single' },
-    el('div', { class: 'hl-spiral top', 'aria-hidden': 'true' }),
-    el('div', { class: 'hl-page' }, el('div', { class: 'hl-head' }, el('span', {}, 'Fach'), el('span', {}, 'Aufgabe'), el('span', {}, '✓')), days));
-  box.replaceChildren(nav, book);
+  box.replaceChildren(nav, el('div', { class: 'heft-grid' }, days));
 }
 
 // Eine Hausaufgabe im Heft: Fach als farbige Marke, Text gut lesbar
@@ -760,7 +781,8 @@ function renderSettings() {
   renderPatternPicker();
   renderBackupInfo();
   $('#p-name').value = state.profile?.name || '';
-  $('#p-grade').value = state.profile?.grade || '';
+  $('#p-school').value = state.profile?.school || '';
+  $('#p-grade-label').textContent = fillGradeSelect($('#p-grade'), state.profile?.school, state.profile?.grade, '–').label;
   $('#p-land').value = state.profile?.land || '';
   $$('#accent-picker button').forEach((b) => {
     b.classList.toggle('active', b.dataset.accent === (state.settings.accent || 'lila'));
@@ -1214,19 +1236,22 @@ function enterApp() {
   document.body.classList.remove('logged-out');
   $('#login').hidden = true;
   showView('today');
+  maybeTutorial();
 }
 // Nach der Anmeldung: Name, Klasse, Bundesland
 function showProfileStep() {
+  fillGradeSelect($('#login-profile').grade, $('#login-profile').school.value, '');
   $('#login-buttons').hidden = true;
   $('#login-email').hidden = true;
   $('#login-profile').hidden = false;
   $('.login-legal').hidden = true;
   $('#login-profile').name.focus();
 }
+$('#login-profile').school.addEventListener('change', (e) => fillGradeSelect($('#login-profile').grade, e.target.value, $('#login-profile').grade.value));
 $('#login-profile').addEventListener('submit', (e) => {
   e.preventDefault();
   const f = e.target;
-  state.profile = { name: f.name.value.trim(), grade: Number(f.grade.value), land: f.land.value };
+  state.profile = { name: f.name.value.trim(), school: f.school.value, grade: Number(f.grade.value), land: f.land.value };
   save();
   loadHolidays();
   $('.login-legal').hidden = false;
@@ -1257,8 +1282,30 @@ $('#logout').addEventListener('click', () => {
 });
 
 
+
+/* ---------- Schulart und Klasse ---------- */
+// Welche Stufen es je nach Schulart gibt
+function gradeLevels(school) {
+  const r = (a, b) => Array.from({ length: b - a + 1 }, (_, i) => a + i);
+  switch (school) {
+    case 'Grundschule': return { label: 'Klasse', unit: (n) => `${n}. Klasse`, list: r(1, 4) };
+    case 'Hauptschule': return { label: 'Klasse', unit: (n) => `${n}. Klasse`, list: r(5, 10) };
+    case 'Realschule': return { label: 'Klasse', unit: (n) => `${n}. Klasse`, list: r(5, 10) };
+    case 'Berufsschule': return { label: 'Lehrjahr', unit: (n) => `${n}. Lehrjahr`, list: r(1, 4) };
+    case 'Uni / Hochschule': return { label: 'Semester', unit: (n) => `${n}. Semester`, list: r(1, 14) };
+    default: return { label: 'Klasse', unit: (n) => `${n}. Klasse`, list: r(1, 13) };
+  }
+}
+function fillGradeSelect(select, school, current, emptyText) {
+  const g = gradeLevels(school);
+  select.replaceChildren(el('option', { value: '' }, emptyText || `${g.label} wählen`), ...g.list.map((n) => el('option', { value: n }, g.unit(n))));
+  select.value = g.list.includes(Number(current)) ? String(current) : '';
+  return g;
+}
+
 /* ---------- Profil und App-Farbe ---------- */
 $('#p-name').addEventListener('change', (e) => { state.profile = { ...state.profile, name: e.target.value.trim() }; save(); });
+$('#p-school').addEventListener('change', (e) => { state.profile = { ...state.profile, school: e.target.value }; save(); renderSettings(); });
 $('#p-grade').addEventListener('change', (e) => { state.profile = { ...state.profile, grade: Number(e.target.value) || null }; save(); });
 $('#p-land').addEventListener('change', (e) => { state.profile = { ...state.profile, land: e.target.value }; save(); loadHolidays(); });
 $$('#accent-picker button').forEach((b) => b.addEventListener('click', () => {
@@ -1272,7 +1319,9 @@ $$('#accent-picker button').forEach((b) => b.addEventListener('click', () => {
 // Notensystem: ab Klasse 11 (Oberstufe) Punkte, sonst Noten – kann man umstellen
 function gradeScale() {
   if (state.gradeSettings.scale) return state.gradeSettings.scale;
-  return (state.profile?.grade || 0) >= 11 ? 'punkte' : 'noten';
+  const school = state.profile?.school;
+  const upper = !school || school === 'Gymnasium' || school === 'Gesamtschule';
+  return upper && (state.profile?.grade || 0) >= 11 ? 'punkte' : 'noten';
 }
 const NOTEN_VALUES = ['1+', '1', '1-', '2+', '2', '2-', '3+', '3', '3-', '4+', '4', '4-', '5+', '5', '5-', '6'];
 function notenToNumber(v) {
@@ -1333,10 +1382,15 @@ function renderGrades() {
   const total = mean(withAvg.map((a) => a.avg));
   const allGrades = state.grades.filter((g) => (g.scale || 'noten') === scale);
   $('#grades-bars').innerHTML = gradeBars(avgs, scale);
+  $('#grades-radar').innerHTML = gradeRadar(avgs, scale);
+  const best = withAvg.slice().sort((a, b) => goodness(b.avg, scale) - goodness(a.avg, scale))[0];
   $('#grades-hero').replaceChildren(
-    el('p', { class: 'date' }, scale === 'punkte' ? 'Punkteschnitt' : 'Notendurchschnitt'),
-    el('div', { class: 'big-avg' }, fmtAvg(total, scale)),
-    el('p', { class: 'hero-motivate' }, motivation(allGrades, total, scale)),
+    el('div', { class: 'ring-row' },
+      gradeRing(total, scale),
+      el('div', { class: 'ring-side' },
+        el('p', { class: 'date' }, scale === 'punkte' ? 'Punkteschnitt' : 'Notendurchschnitt'),
+        best && el('p', { class: 'ring-best' }, `Stärkstes Fach: ${best.name}`),
+        el('p', { class: 'hero-motivate' }, motivation(allGrades, total, scale)))),
     el('div', { class: 'chips' },
       el('span', { class: 'chip' }, `${state.grades.filter((g) => (g.scale || 'noten') === scale).length} Noten`),
       el('span', { class: 'chip' }, `${withAvg.length} von ${subjects.length} Fächern bewertet`)),
@@ -1351,7 +1405,9 @@ function renderGrades() {
   el('div', { class: 'gc-head' },
     el('span', { class: 'subj-tag' }, a.name),
     el('span', { class: 'spacer' }),
+    a.grades.length > 1 && trendBadge(gradeTrend(a.grades, scale)),
     el('b', { class: `g-avg ${avgClass(a.avg, scale)}` }, fmtAvg(a.avg, scale))),
+  a.grades.length > 1 && (() => { const d = el('div', { class: 'gc-spark' }); d.innerHTML = sparkline(a.grades, scale, subjectColor(a.name)); return d; })(),
   el('div', { class: 'gc-sub muted small' }, a.count
     ? `Schriftlich ${fmtAvg(a.s, scale)} · Mündlich ${fmtAvg(a.m, scale)}`
     : 'Noch keine Noten · tippen zum Eintragen'),
@@ -1405,6 +1461,7 @@ function renderGradeDialog() {
   $('#gw-s').textContent = `${w} %`;
   $('#gw-m').textContent = `${100 - w} %`;
   $('#g-weight-reset').hidden = state.gradeSettings.perSubject?.[gradeSubject] == null;
+  setupCalc();
 }
 function addGrade(v) {
   const f = $('form', dlgGrades);
@@ -1635,8 +1692,6 @@ function renderRewards() {
       r.focusMinutes > 0 && el('span', { class: 'chip' }, `⏱ ${r.focusMinutes} Min. Fokus`)),
   );
   $('#focus-start').replaceChildren(...FOCUS_OPTIONS.map((o) => el('button', { class: 'btn primary', onclick: () => startFocus(o.min) }, `${o.min} Min. (+${o.coins} 🪙)`)));
-  $('#shop-trees').replaceChildren(...TREES.map((t) => el('button', { class: 'shop-item', onclick: () => buyTree(t) },
-    el('span', { class: 'shop-icon' }, t.icon), el('span', {}, t.name), el('b', {}, `${t.price} 🪙`))));
   $('#shop-colors').replaceChildren(...Object.keys(ACCENT_NAMES).map((a) => {
     const owned = r.ownedAccents.includes(a);
     return el('button', { class: `shop-item ${owned ? 'owned' : ''}`, onclick: () => {
@@ -1645,9 +1700,6 @@ function renderRewards() {
     el('span', { class: 'shop-swatch', 'data-accent-swatch': a }), el('span', {}, ACCENT_NAMES[a]),
     el('b', {}, owned ? (state.settings.accent === a ? 'aktiv' : 'gekauft') : `${ACCENT_PRICE} 🪙`));
   }));
-  $('#garden').replaceChildren(...(r.trees.length
-    ? r.trees.map((t) => el('span', { class: 'tree', title: t.date }, (TREES.find((x) => x.kind === t.kind) || TREES[0]).icon))
-    : [el('p', { class: 'muted small' }, 'Noch leer. Kauf dir im Shop deinen ersten Baum!')]));
 }
 
 /* ---------- Fokus-Timer ---------- */
@@ -1782,7 +1834,12 @@ function gradeLineChart(grades, scale, color) {
     svg += `<text x="${L - 8}" y="${y(t) + 4}" class="axis" text-anchor="end">${t}</text>`;
   }
   const line = pts.map((g, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)},${y(gradeNumber(g)).toFixed(1)}`).join(' ');
-  if (pts.length > 1) svg += `<path d="${line}" fill="none" stroke="${color}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>`;
+  if (pts.length > 1) {
+    const gid = 'lg' + uid();
+    svg += `<defs><linearGradient id="${gid}" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="${color}" stop-opacity=".32"/><stop offset="100%" stop-color="${color}" stop-opacity="0"/></linearGradient></defs>`;
+    svg += `<path class="g-area" d="${line} L${x(pts.length - 1).toFixed(1)},${H - B} L${x(0).toFixed(1)},${H - B} Z" fill="url(#${gid})"/>`;
+    svg += `<path class="g-line" pathLength="1" d="${line}" fill="none" stroke="${color}" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>`;
+  }
   pts.forEach((g, i) => {
     const cx = x(i), cy = y(gradeNumber(g));
     const tip = `${g.value} · ${g.kind === 'schriftlich' ? 'schriftlich' : 'mündlich'}${g.label ? ' · ' + g.label : ''} · ${formatDate(g.date, false)}`;
@@ -2340,13 +2397,756 @@ async function dailyReminder() {
 document.addEventListener('visibilitychange', () => { if (!document.hidden) { updateBadge(); dailyReminder(); } });
 setTimeout(() => { updateBadge(); dailyReminder(); }, 1500);
 
+/* ---------- Karteikarten (Lernkartei) ---------- */
+// Leitner-System: jede Karte liegt in einem Fach 0–5. Gewusst = ein Fach weiter,
+// nicht gewusst = zurück auf 0. Je höher das Fach, desto später kommt die Karte wieder.
+const CARD_INTERVALS = [0, 1, 3, 7, 14, 30];
+const BOX_NAMES = ['Neu', '1 Tag', '3 Tage', '1 Woche', '2 Wochen', 'Sitzt'];
+let openDeckId = null;
+
+function decks() { return state.decks; }
+function deckById(id) { return state.decks.find((d) => d.id === id); }
+function isDue(c) { return !c.due || c.due <= todayIso(); }
+function dueCards(deck) { return deck.cards.filter(isDue); }
+function deckStats(deck) {
+  const boxes = [0, 0, 0, 0, 0, 0];
+  deck.cards.forEach((c) => boxes[Math.min(5, c.box || 0)]++);
+  return { boxes, total: deck.cards.length, due: dueCards(deck).length, known: boxes[4] + boxes[5] };
+}
+function boxBar(deck) {
+  const s = deckStats(deck);
+  if (!s.total) return el('div', { class: 'box-bar empty' });
+  return el('div', { class: 'box-bar', title: BOX_NAMES.map((n, i) => `${n}: ${s.boxes[i]}`).join(' · ') },
+    s.boxes.map((n, i) => n ? el('span', { class: `b${i}`, style: `flex:${n}` }) : null));
+}
+
+function renderCards() {
+  const all = decks();
+  const dueTotal = all.reduce((n, d) => n + dueCards(d).length, 0);
+  const deck = openDeckId && deckById(openDeckId);
+  if (!deck) openDeckId = null;
+  $('#view-cards').dataset.title = deck ? deck.name : 'Karteikarten';
+  $('#view-title').textContent = $('#view-cards').dataset.title;
+
+  // Kopfkarte
+  const hero = $('#cards-hero');
+  if (deck) {
+    const s = deckStats(deck);
+    hero.replaceChildren(
+      el('button', { class: 'hero-back', onclick: () => { openDeckId = null; renderCards(); } }, '‹ Alle Stapel'),
+      el('p', { class: 'date' }, [deck.subject, `${deck.front || 'Vorderseite'} → ${deck.back || 'Rückseite'}`].filter(Boolean).join(' · ')),
+      el('div', { class: 'cards-big' }, el('b', {}, s.due), el('span', {}, s.due === 1 ? 'Karte fällig' : 'Karten fällig')),
+      el('div', { class: 'hero-actions' },
+        el('button', { class: 'hero-btn', disabled: !s.due, onclick: () => startLearn([deck], false) }, s.due ? '▶ Jetzt lernen' : 'Heute alles gelernt ✓'),
+        s.total > 0 && el('button', { class: 'hero-btn ghost', onclick: () => startLearn([deck], true) }, 'Alle üben')),
+    );
+  } else if (!all.length) {
+    hero.replaceChildren(
+      el('p', { class: 'date' }, 'Karteikarten'),
+      el('p', { class: 'greet' }, 'Vokabeln lernen, ohne abzuschreiben'),
+      el('p', { class: 'hero-motivate' }, 'Fotografier deine Vokabelliste, die App macht daraus Karten. Was du schon weißt, kommt seltener dran.'),
+      el('div', { class: 'hero-actions' }, el('button', { class: 'hero-btn', onclick: () => openDeck() }, '＋ Ersten Stapel anlegen')),
+    );
+  } else {
+    hero.replaceChildren(
+      el('p', { class: 'date' }, 'Heute zu lernen'),
+      el('div', { class: 'cards-big' }, el('b', {}, dueTotal), el('span', {}, dueTotal === 1 ? 'Karte fällig' : 'Karten fällig')),
+      el('div', { class: 'hero-actions' },
+        el('button', { class: 'hero-btn', disabled: !dueTotal, onclick: () => startLearn(all, false) }, dueTotal ? '▶ Alles Fällige lernen' : 'Für heute alles gelernt 🎉')),
+    );
+  }
+
+  const main = $('#cards-main');
+  if (deck) { main.replaceChildren(...deckDetail(deck)); return; }
+  main.replaceChildren(
+    el('div', { class: 'deck-grid' },
+      all.map((d) => {
+        const s = deckStats(d);
+        return el('button', { class: 'card deck-card', style: `--c:${subjectColor(d.subject)}`, onclick: () => { openDeckId = d.id; renderCards(); window.scrollTo(0, 0); } },
+          el('div', { class: 'gc-head' },
+            el('span', { class: 'deck-name' }, d.name),
+            el('span', { class: 'spacer' }),
+            s.due > 0 && el('span', { class: 'due-pill' }, `${s.due} fällig`)),
+          el('div', { class: 'muted small' }, [d.subject, `${s.total} ${s.total === 1 ? 'Karte' : 'Karten'}`, s.total ? `${s.known} sitzen` : null].filter(Boolean).join(' · ')),
+          boxBar(d));
+      }),
+      el('button', { class: 'card deck-card add', onclick: () => openDeck() }, el('span', { class: 'plus' }, '＋'), 'Neuer Stapel')),
+    el('div', { class: 'card how-card' },
+      el('h2', {}, 'So funktioniert’s'),
+      el('div', { class: 'boxes-explain' }, BOX_NAMES.map((n, i) => el('span', { class: `bx b${i}` }, n))),
+      el('p', { class: 'muted small' }, 'Weißt du eine Karte, rutscht sie ein Fach weiter und kommt erst später wieder (nach 1, 3, 7, 14 und 30 Tagen). Weißt du sie nicht, fängt sie wieder vorne an. So übst du genau das, was noch nicht sitzt.')),
+  );
+}
+
+function deckDetail(deck) {
+  const s = deckStats(deck);
+  const rows = deck.cards.map((c) => el('li', { class: 'card-row' },
+    el('span', { class: `box-dot b${Math.min(5, c.box || 0)}`, title: BOX_NAMES[Math.min(5, c.box || 0)] }),
+    el('input', { value: c.q, 'aria-label': deck.front || 'Vorderseite', onchange: (e) => { c.q = e.target.value.trim(); save(); } }),
+    el('input', { value: c.a, 'aria-label': deck.back || 'Rückseite', onchange: (e) => { c.a = e.target.value.trim(); save(); } }),
+    el('button', { class: 'row-del', 'aria-label': 'Karte löschen', onclick: () => { deck.cards = deck.cards.filter((x) => x !== c); save(); renderCards(); } }, '×')));
+  return [
+    el('div', { class: 'row gap wrap deck-tools' },
+      el('button', { class: 'btn primary', onclick: () => openImport(deck) }, '📷 Karten hinzufügen'),
+      el('span', { class: 'spacer' }),
+      el('button', { class: 'btn dir-btn', title: 'Abfrage-Richtung umdrehen', onclick: () => { deck.dir = deck.dir === 'ba' ? 'ab' : 'ba'; save(); renderCards(); toast('Abfrage-Richtung gewechselt'); } },
+        'Abfrage: ', el('b', {}, deck.dir === 'ba' ? `${deck.back} → ${deck.front}` : `${deck.front} → ${deck.back}`), ' ⇄'),
+      el('button', { class: 'btn', onclick: () => openDeck(deck) }, '✎ Stapel')),
+    el('div', { class: 'card' },
+      el('div', { class: 'deck-stats' },
+        el('div', {}, el('b', {}, s.boxes[0]), el('span', {}, 'neu')),
+        el('div', {}, el('b', {}, s.boxes[1] + s.boxes[2] + s.boxes[3]), el('span', {}, 'am Lernen')),
+        el('div', {}, el('b', {}, s.known), el('span', {}, 'sitzen'))),
+      boxBar(deck)),
+    el('div', { class: 'card' },
+      el('h2', {}, `${s.total} ${s.total === 1 ? 'Karte' : 'Karten'}`),
+      s.total
+        ? el('ul', { class: 'card-list' }, el('li', { class: 'card-row head' }, el('span'), el('span', {}, deck.front || 'Vorderseite'), el('span', {}, deck.back || 'Rückseite'), el('span')), rows)
+        : el('div', { class: 'empty-state' }, 'Noch keine Karten. Tippe auf „Karten hinzufügen“ und fotografiere deine Vokabelliste.')),
+  ];
+}
+
+/* Stapel anlegen / bearbeiten */
+const dlgDeck = $('#dlg-deck');
+let editingDeck = null;
+function guessSides(subject) {
+  const s = (subject || '').toLowerCase();
+  if (s.startsWith('engl')) return ['Englisch', 'Deutsch'];
+  if (s.startsWith('franz')) return ['Französisch', 'Deutsch'];
+  if (s.startsWith('latein')) return ['Latein', 'Deutsch'];
+  if (s.startsWith('span')) return ['Spanisch', 'Deutsch'];
+  return ['Frage', 'Antwort'];
+}
+function openDeck(deck = null) {
+  editingDeck = deck;
+  const f = $('form', dlgDeck);
+  $('#deck-dlg-title').textContent = deck ? 'Stapel bearbeiten' : 'Neuer Stapel';
+  $('#deck-delete').hidden = !deck;
+  f.name.value = deck?.name || '';
+  f.subject.value = deck?.subject || '';
+  f.front.value = deck?.front || '';
+  f.back.value = deck?.back || '';
+  dlgDeck.showModal();
+}
+$('form', dlgDeck).subject.addEventListener('input', (e) => {
+  const f = $('form', dlgDeck);
+  const [a, b] = guessSides(e.target.value);
+  f.front.placeholder = a; f.back.placeholder = b;
+});
+setupDialog(dlgDeck, (action, f) => {
+  if (action === 'delete' && editingDeck) {
+    if (!confirm(`Stapel „${editingDeck.name}“ mit allen Karten löschen?`)) return false;
+    state.decks = state.decks.filter((d) => d !== editingDeck);
+    openDeckId = null; save(); render(); toast('Stapel gelöscht');
+    return;
+  }
+  if (action !== 'save') return;
+  const subject = f.subject.value.trim();
+  const [ga, gb] = guessSides(subject);
+  const name = f.name.value.trim() || (subject ? `${subject} Vokabeln` : 'Neuer Stapel');
+  const front = f.front.value.trim() || ga;
+  const back = f.back.value.trim() || gb;
+  if (editingDeck) Object.assign(editingDeck, { name, subject, front, back });
+  else {
+    const d = { id: uid(), name, subject, front, back, dir: 'ab', created: todayIso(), cards: [] };
+    state.decks.push(d);
+    openDeckId = d.id;
+    setTimeout(() => openImport(d), 50);
+  }
+  save(); render();
+});
+
+/* Lernen */
+const dlgLearn = $('#dlg-learn');
+let learn = null;
+function shuffle(a) {
+  for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
+  return a;
+}
+function startLearn(deckList, practice) {
+  const queue = [];
+  deckList.forEach((d) => (practice ? d.cards : dueCards(d)).forEach((c) => { if (c.q && c.a) queue.push({ deck: d, card: c, tries: 0 }); }));
+  if (!queue.length) { toast('Keine Karten zum Lernen'); return; }
+  shuffle(queue);
+  learn = { queue, practice, total: queue.length, done: 0, right: 0, wrong: new Set(), flipped: false, title: deckList.length === 1 ? deckList[0].name : 'Alle Stapel' };
+  $('#learn-deck').textContent = learn.title + (practice ? ' · Üben' : '');
+  dlgLearn.showModal();
+  renderLearn();
+}
+function renderLearn() {
+  const stage = $('#learn-stage');
+  $('#learn-bar').style.width = `${(learn.done / learn.total) * 100}%`;
+  if (!learn.queue.length) return finishLearn();
+  $('#learn-count').textContent = `${learn.done} / ${learn.total}`;
+  const { deck, card } = learn.queue[0];
+  const rev = deck.dir === 'ba';
+  const [qSide, aSide] = rev ? [deck.back, deck.front] : [deck.front, deck.back];
+  const [q, a] = rev ? [card.a, card.q] : [card.q, card.a];
+  const flip = () => {
+    if (learn.flipped) return;
+    learn.flipped = true;
+    $('.flash', stage).classList.add('flipped');
+    $('.learn-answer', stage).hidden = false;
+    $('.learn-tap', stage).hidden = true;
+  };
+  learn.flipped = false;
+  stage.replaceChildren(
+    el('div', { class: 'flash-wrap', onclick: flip },
+      el('div', { class: 'flash', style: `--c:${subjectColor(deck.subject)}` },
+        el('div', { class: 'face front' }, el('span', { class: 'side' }, qSide || 'Frage'), el('div', { class: 'word' }, q)),
+        el('div', { class: 'face back' }, el('span', { class: 'side' }, aSide || 'Antwort'), el('div', { class: 'word' }, a), el('div', { class: 'small muted' }, q)))),
+    el('p', { class: 'learn-tap muted center small' }, 'Tippe auf die Karte zum Umdrehen'),
+    el('div', { class: 'learn-answer', hidden: true },
+      el('button', { type: 'button', class: 'ans no', onclick: () => answer(false) }, '✗ Nicht gewusst'),
+      el('button', { type: 'button', class: 'ans yes', onclick: () => answer(true) }, '✓ Gewusst')),
+  );
+}
+function answer(knew) {
+  const item = learn.queue.shift();
+  const c = item.card;
+  if (knew) {
+    learn.done++;
+    if (!learn.wrong.has(c)) learn.right++;
+    if (!learn.practice) {
+      c.box = Math.min(5, (c.box || 0) + 1);
+      c.due = iso(addDays(new Date(), CARD_INTERVALS[c.box]));
+    }
+  } else {
+    learn.wrong.add(c);
+    if (!learn.practice) { c.box = 0; c.due = todayIso(); }
+    item.tries++;
+    // kommt gleich noch einmal dran (nach ein paar anderen Karten)
+    learn.queue.splice(Math.min(learn.queue.length, 3), 0, item);
+  }
+  c.seen = (c.seen || 0) + 1;
+  save();
+  renderLearn();
+}
+function finishLearn() {
+  $('#learn-count').textContent = `${learn.total} / ${learn.total}`;
+  const pct = Math.round((learn.right / learn.total) * 100);
+  const stats = state.cardStats.date === todayIso() ? state.cardStats : (state.cardStats = { date: todayIso(), sessions: 0 });
+  let coins = 0;
+  if (learn.total >= 5 && stats.sessions < 3) { stats.sessions++; coins = 5; }
+  $('#learn-stage').replaceChildren(
+    el('div', { class: 'learn-done' },
+      el('div', { class: 'done-emoji' }, pct >= 90 ? '🏆' : pct >= 60 ? '💪' : '🌱'),
+      el('h2', {}, pct >= 90 ? 'Super gemacht!' : pct >= 60 ? 'Gut geübt!' : 'Dranbleiben lohnt sich!'),
+      el('p', {}, `Beim ersten Versuch gewusst: ${learn.right} von ${learn.total} (${pct} %)`),
+      !learn.practice && el('p', { class: 'muted small' }, 'Was du gewusst hast, kommt erst in ein paar Tagen wieder.'),
+      el('button', { type: 'button', class: 'btn primary', onclick: () => dlgLearn.close() }, 'Fertig')),
+  );
+  save();
+  if (coins) setTimeout(() => earn(coins, 'Karteikarten gelernt', 'cards'), 300);
+}
+setupDialog(dlgLearn, () => {});
+dlgLearn.addEventListener('close', () => { learn = null; if (currentView === 'cards') renderCards(); });
+document.addEventListener('keydown', (e) => {
+  if (!learn || !dlgLearn.open || !learn.queue.length) return;
+  if ((e.key === ' ' || e.key === 'Enter') && !learn.flipped) { e.preventDefault(); $('.flash-wrap').click(); }
+  else if (learn.flipped && (e.key === 'ArrowRight' || e.key === 'j')) answer(true);
+  else if (learn.flipped && (e.key === 'ArrowLeft' || e.key === 'n')) answer(false);
+});
+
+/* Karten hinzufügen: Foto, Liste oder einzeln, danach prüfen */
+const dlgImport = $('#dlg-import');
+let importDeck = null;
+function importStep(step) {
+  $('#imp-start').hidden = step !== 'start';
+  $('#imp-paste').hidden = step !== 'paste';
+  $('#imp-progress').hidden = step !== 'progress';
+  $('#imp-review').hidden = step !== 'review';
+  $('#imp-back').hidden = step === 'start' || step === 'progress';
+  $('#imp-next').hidden = step !== 'paste';
+  $('#imp-save').hidden = step !== 'review';
+  $('#imp-title').textContent = { start: 'Karten hinzufügen', paste: 'Liste einfügen', progress: 'Foto wird gelesen', review: 'Prüfen und korrigieren' }[step];
+}
+function langForDeck(deck) {
+  const s = `${deck.front} ${deck.subject}`.toLowerCase();
+  if (s.includes('franz')) return 'fra';
+  if (s.includes('latein')) return 'lat';
+  if (s.includes('span')) return 'spa';
+  if (s.includes('engl')) return 'eng';
+  return localStorage.getItem('schulplaner.ocrLang') || 'eng';
+}
+function openImport(deck) {
+  importDeck = deck;
+  $('#imp-lang').value = langForDeck(deck);
+  $('#imp-text').value = '';
+  $('#imp-front-h').textContent = deck.front || 'Vorderseite';
+  $('#imp-back-h').textContent = deck.back || 'Rückseite';
+  importStep('start');
+  dlgImport.showModal();
+}
+function reviewRow(q = '', a = '') {
+  const row = el('div', { class: 'imp-row' },
+    el('input', { value: q, class: 'q', autocomplete: 'off', autocapitalize: 'off' }),
+    el('input', { value: a, class: 'a', autocomplete: 'off', autocapitalize: 'off' }),
+    el('button', { type: 'button', class: 'row-del', 'aria-label': 'Zeile löschen', onclick: () => { row.remove(); updateImportCount(); } }, '×'));
+  row.addEventListener('input', updateImportCount);
+  return row;
+}
+function updateImportCount() {
+  const n = importPairs().length;
+  $('#imp-save').textContent = n ? `${n} ${n === 1 ? 'Karte' : 'Karten'} speichern` : 'Speichern';
+  $$('#imp-rows .imp-row').forEach((r) => {
+    const q = $('.q', r).value.trim(), a = $('.a', r).value.trim();
+    r.classList.toggle('incomplete', !!(q || a) && !(q && a));
+  });
+}
+function showReview(pairs, hint) {
+  $('#imp-rows').replaceChildren(...(pairs.length ? pairs : [['', ''], ['', ''], ['', '']]).map(([q, a]) => reviewRow(q, a)));
+  $('#imp-hint').textContent = hint;
+  importStep('review');
+  updateImportCount();
+}
+function importPairs() {
+  return $$('#imp-rows .imp-row').map((r) => [$('.q', r).value.trim(), $('.a', r).value.trim()]).filter(([q, a]) => q && a);
+}
+$('#imp-photo-btn').addEventListener('click', () => { $('#imp-file').value = ''; $('#imp-file').click(); });
+$('#imp-paste-btn').addEventListener('click', () => { importStep('paste'); setTimeout(() => $('#imp-text').focus(), 50); });
+$('#imp-one-btn').addEventListener('click', () => { showReview([], 'Tippe die Vorderseite links und die Rückseite rechts ein. Enter springt weiter.'); setTimeout(() => $('#imp-rows .q').focus(), 50); });
+$('#imp-lang').addEventListener('change', (e) => localStorage.setItem('schulplaner.ocrLang', e.target.value));
+$('#imp-add-row').addEventListener('click', () => { const r = reviewRow(); $('#imp-rows').append(r); $('.q', r).focus(); });
+$('#imp-swap').addEventListener('click', () => {
+  $$('#imp-rows .imp-row').forEach((r) => { const q = $('.q', r), a = $('.a', r); [q.value, a.value] = [a.value, q.value]; });
+});
+// Enter in der Prüfliste: ins nächste Feld springen statt speichern
+$('#imp-rows').addEventListener('keydown', (e) => {
+  if (e.key !== 'Enter' || e.isComposing) return;
+  e.preventDefault(); e.stopPropagation();
+  const inputs = $$('#imp-rows input');
+  const i = inputs.indexOf(e.target);
+  if (i === inputs.length - 1) $('#imp-add-row').click();
+  else inputs[i + 1].focus();
+});
+$('#imp-file').addEventListener('change', async (e) => {
+  const file = e.target.files[0];
+  if (!file) return;
+  importStep('progress');
+  const url = URL.createObjectURL(file);
+  $('#imp-preview').src = url;
+  try {
+    const pairs = await ocrVocab(file, $('#imp-lang').value, (text, p) => {
+      $('#imp-status').textContent = text;
+      $('#imp-bar').style.width = `${Math.round(p * 100)}%`;
+    });
+    if (!dlgImport.open) return;
+    showReview(pairs, pairs.length
+      ? `${pairs.length} Zeilen erkannt. Schau kurz drüber: Tippfehler korrigieren, falsche Zeilen mit × löschen. Rot = eine Seite fehlt noch.`
+      : 'Ich konnte leider keinen Text erkennen. Versuch ein schärferes Foto mit gutem Licht, oder tippe die Karten ein.');
+  } catch (err) {
+    console.error(err);
+    showReview([], 'Die Texterkennung hat nicht geklappt. Prüf deine Internetverbindung und versuch es nochmal, oder tippe die Karten ein.');
+  } finally {
+    URL.revokeObjectURL(url);
+  }
+});
+setupDialog(dlgImport, (action) => {
+  if (action === 'back') { importStep('start'); return false; }
+  if (action === 'next') {
+    const pairs = parseVocabText($('#imp-text').value);
+    showReview(pairs, pairs.length ? `${pairs.length} Karten erkannt. Prüf kurz, ob alles stimmt.` : 'Keine Zeilen gefunden. Tippe die Karten hier ein.');
+    return false;
+  }
+  if (action !== 'import') return;
+  const pairs = importPairs();
+  const deck = importDeck;
+  if (!pairs.length) { toast('Keine vollständigen Karten'); return false; }
+  pairs.forEach(([q, a]) => deck.cards.push({ id: uid(), q, a, box: 0, due: todayIso() }));
+  save(); render();
+  toast(`${pairs.length} ${pairs.length === 1 ? 'Karte' : 'Karten'} gespeichert`);
+});
+
+/* Texterkennung (läuft komplett auf dem Gerät, das Foto wird nicht hochgeladen) */
+const OCR_VERSION = '7.0.0';
+let ocrWorker = null, ocrWorkerLangs = '', ocrLog = null;
+function loadScript(src) {
+  return new Promise((resolve, reject) => {
+    const s = document.createElement('script');
+    s.src = src; s.onload = resolve; s.onerror = () => reject(new Error('Script nicht geladen: ' + src));
+    document.head.append(s);
+  });
+}
+async function getOcrWorker(lang) {
+  if (!window.Tesseract) await loadScript(`vendor/tesseract/tesseract.min.js?v=${OCR_VERSION}`);
+  const langs = lang === 'deu' ? ['deu'] : [lang, 'deu'];
+  if (ocrWorker && ocrWorkerLangs === langs.join('+')) return ocrWorker;
+  if (ocrWorker) { await ocrWorker.terminate(); ocrWorker = null; }
+  const base = new URL('vendor/tesseract/', location.href).href;
+  ocrWorker = await window.Tesseract.createWorker(langs, 1, {
+    workerPath: base + 'worker.min.js',
+    corePath: base + 'core/',
+    langPath: base + 'lang',
+    logger: (m) => ocrLog && ocrLog(m),
+  });
+  await ocrWorker.setParameters({ tessedit_pageseg_mode: '6', preserve_interword_spaces: '1' });
+  ocrWorkerLangs = langs.join('+');
+  return ocrWorker;
+}
+// Foto verkleinern/vergrößern, damit die Schrift gut lesbar ist
+async function prepareImage(file) {
+  const img = new Image();
+  const url = URL.createObjectURL(file);
+  try {
+    img.src = url;
+    await img.decode();
+  } finally { URL.revokeObjectURL(url); }
+  const long = Math.max(img.naturalWidth, img.naturalHeight);
+  const scale = long > 2400 ? 2400 / long : long < 1400 ? 1400 / long : 1;
+  const c = document.createElement('canvas');
+  c.width = Math.round(img.naturalWidth * scale);
+  c.height = Math.round(img.naturalHeight * scale);
+  const ctx = c.getContext('2d');
+  ctx.filter = 'grayscale(1) contrast(1.25)';
+  ctx.drawImage(img, 0, 0, c.width, c.height);
+  return c;
+}
+async function ocrVocab(file, lang, onStatus) {
+  const STATUS = {
+    'loading tesseract core': 'Texterkennung wird geladen …',
+    'initializing tesseract': 'Texterkennung startet …',
+    'loading language traineddata': 'Sprache wird geladen …',
+    'initializing api': 'Fast bereit …',
+    'recognizing text': 'Lese die Vokabeln …',
+  };
+  ocrLog = (m) => onStatus(STATUS[m.status] || 'Einen Moment …', m.status === 'recognizing text' ? 0.3 + 0.7 * (m.progress || 0) : 0.3 * (m.progress || 0));
+  onStatus('Foto wird vorbereitet …', 0.02);
+  const canvas = await prepareImage(file);
+  const worker = await getOcrWorker(lang);
+  const { data } = await worker.recognize(canvas, {}, { text: true, blocks: true });
+  ocrLog = null;
+  return pairsFromOcr(data);
+}
+
+// Trennzeichen zwischen Vokabel und Übersetzung
+const VOCAB_SEP = /\s*(?:\t|=|;|\|| [-–—]+ |:\s|\s[–—]|[–—]\s| {3,})\s*/;
+function cleanSide(t) {
+  return t.replace(/^[\s|_~•·*»«>\-–—.,]+|[\s|_~•·*»«<\-–—,]+$/g, '').replace(/^\d{1,3}[.)]\s*/, '').replace(/\s{2,}/g, ' ').trim();
+}
+function splitVocabLine(line) {
+  const m = line.match(VOCAB_SEP);
+  if (!m || m.index === 0) return null;
+  return [line.slice(0, m.index), line.slice(m.index + m[0].length)];
+}
+function parseVocabText(text) {
+  return text.split(/\r?\n/).map((line) => {
+    const parts = splitVocabLine(line.trim());
+    return parts ? [cleanSide(parts[0]), cleanSide(parts[1])] : [cleanSide(line), ''];
+  }).filter(([q, a]) => q.length > 0 || a.length > 0);
+}
+// Aus den erkannten Wörtern (mit Position) Paare machen: links = Vokabel, rechts = Übersetzung
+function pairsFromOcr(data) {
+  const lines = [];
+  for (const b of data.blocks || []) for (const p of b.paragraphs || []) for (const l of p.lines || []) {
+    const words = (l.words || []).filter((w) => w.text.trim() && w.confidence > 15)
+      .map((w) => ({ t: w.text.trim(), x0: w.bbox.x0, x1: w.bbox.x1, c: w.confidence }));
+    if (!words.length) continue;
+    // Zeilen, bei denen sich die Erkennung sehr unsicher ist (z. B. Ränder), weglassen
+    if (mean(words.map((w) => w.c)) < 50) continue;
+    lines.push({ words, h: Math.max(8, l.bbox.y1 - l.bbox.y0), text: words.map((w) => w.t).join(' ') });
+  }
+  // 1. Lücken messen: die größte Lücke in einer Zeile trennt meist die Spalten
+  const splits = [];
+  lines.forEach((ln) => {
+    let best = -1, gap = 0;
+    for (let i = 1; i < ln.words.length; i++) {
+      const g = ln.words[i].x0 - ln.words[i - 1].x1;
+      if (g > gap) { gap = g; best = i; }
+    }
+    ln.gapAt = gap > ln.h * 1.1 ? best : -1;
+    if (ln.gapAt > 0) splits.push((ln.words[best - 1].x1 + ln.words[best].x0) / 2);
+  });
+  splits.sort((a, b) => a - b);
+  const colX = splits.length >= 2 ? splits[Math.floor(splits.length / 2)] : null;
+  const out = [];
+  lines.forEach((ln) => {
+    const words = ln.words.map((w) => w.t);
+    let q, a;
+    const textSplit = splitVocabLine(words.join(' ').replace(/ ([=;|]) /g, '$1'));
+    const sepWord = ln.words.findIndex((w, i) => i > 0 && i < ln.words.length - 1 && /^[-–—=:;|]+$/.test(w.t));
+    if (sepWord > 0) { q = words.slice(0, sepWord).join(' '); a = words.slice(sepWord + 1).join(' '); }
+    else if (ln.gapAt > 0) { q = words.slice(0, ln.gapAt).join(' '); a = words.slice(ln.gapAt).join(' '); }
+    else if (textSplit) { [q, a] = textSplit; }
+    else if (colX != null) {
+      const i = ln.words.findIndex((w) => w.x0 >= colX - ln.h * 0.5);
+      if (i > 0) { q = words.slice(0, i).join(' '); a = words.slice(i).join(' '); }
+      else if (i === 0) { q = ''; a = words.join(' '); }
+      else { q = words.join(' '); a = ''; }
+    } else { q = words.join(' '); a = ''; }
+    q = cleanSide(q); a = cleanSide(a);
+    // reine Störzeichen weglassen
+    if (!/[\p{L}\d]{2,}/u.test(q + ' ' + a)) return;
+    out.push([q, a]);
+  });
+  // Zeilen, bei denen nur rechts etwas steht, gehören oft zur Zeile darüber
+  const merged = [];
+  out.forEach(([q, a]) => {
+    const prev = merged[merged.length - 1];
+    if (!q && prev && prev[1]) prev[1] += ' ' + a;
+    else if (!q && prev && !prev[1]) prev[1] = a;
+    else merged.push([q, a]);
+  });
+  return merged;
+}
+
+
+/* ---------- Notenrechner: Welche Note brauche ich? ---------- */
+function neededGrade(subject, target, kind) {
+  const scale = gradeScale();
+  const a = subjectAverage(subject);
+  const own = a.grades.filter((g) => g.kind === kind).map(gradeNumber);
+  const other = a.grades.filter((g) => g.kind !== kind).map(gradeNumber);
+  const w = weightFor(subject) / 100;
+  let ow = kind === 'schriftlich' ? w : 1 - w;
+  const O = mean(other);
+  if (O == null) ow = 1;
+  if (ow <= 0) return { scale, noEffect: true };
+  const sumOwn = own.reduce((x, y) => x + y, 0);
+  const xx = O == null ? target * (own.length + 1) - sumOwn : ((target - (1 - ow) * O) / ow) * (own.length + 1) - sumOwn;
+  return { scale, x: xx, avg: a.avg };
+}
+function calcResult() {
+  if (!gradeSubject) return;
+  const scale = gradeScale();
+  const target = parseFloat(String($('#calc-target').value).replace(',', '.'));
+  const box = $('#calc-result');
+  if (Number.isNaN(target)) { box.replaceChildren(el('p', { class: 'muted small' }, 'Trag deinen Ziel-Schnitt ein.')); return; }
+  const r = neededGrade(gradeSubject, target, $('#calc-kind').value);
+  const fmtT = fmtAvg(target, scale);
+  if (r.noEffect) { box.replaceChildren(el('p', {}, 'Diese Notenart zählt in diesem Fach gerade gar nicht (Gewichtung 0 %).')); return; }
+  let big, text, cls = 'ok';
+  if (scale === 'punkte') {
+    const need = Math.max(0, Math.ceil(r.x - 1e-9));
+    if (r.x > 15) { big = '✗'; text = `Mit einer einzigen Note schaffst du ${fmtT} Punkte nicht mehr. Aber jede gute Note bringt dich näher ran!`; cls = 'hard'; }
+    else if (r.x <= 0) { big = '✓'; text = `Du liegst sicher über ${fmtT} Punkten, egal was kommt. 😎`; cls = 'easy'; }
+    else { big = String(need); text = `Du brauchst mindestens ${need} ${need === 1 ? 'Punkt' : 'Punkte'}, damit dein Schnitt ${fmtT} oder besser ist.`; cls = need >= 13 ? 'hard' : need <= 5 ? 'easy' : 'ok'; }
+  } else {
+    const ok = NOTEN_VALUES.slice().reverse().find((v) => notenToNumber(v) <= r.x + 1e-9);
+    if (r.x >= 6) { big = '✓'; text = `Du schaffst ${fmtT} sicher, selbst mit einer 6. 😎`; cls = 'easy'; }
+    else if (!ok) { big = '✗'; text = `Mit einer einzigen Note schaffst du ${fmtT} nicht mehr. Aber jede gute Note bringt dich näher ran!`; cls = 'hard'; }
+    else { big = ok; text = `Du brauchst mindestens eine ${ok}, damit dein Schnitt ${fmtT} oder besser ist.`; cls = notenToNumber(ok) <= 1.7 ? 'hard' : notenToNumber(ok) >= 4 ? 'easy' : 'ok'; }
+  }
+  box.replaceChildren(el('div', { class: `calc-big ${cls}` }, big), el('p', {}, text));
+}
+function setupCalc() {
+  const scale = gradeScale();
+  const a = subjectAverage(gradeSubject);
+  const t = $('#calc-target');
+  if (scale === 'punkte') {
+    t.min = 0; t.max = 15; t.step = 1;
+    t.value = a.avg == null ? 10 : Math.min(15, Math.floor(a.avg) + 1);
+  } else {
+    t.min = 1; t.max = 6; t.step = 0.1;
+    t.value = a.avg == null ? '2.0' : Math.max(1, Math.ceil(a.avg * 2) / 2 - 0.5).toFixed(1);
+  }
+  $('#calc-kind').value = gradeKind;
+  calcResult();
+}
+$('#calc-target').addEventListener('input', calcResult);
+$('#calc-kind').addEventListener('change', calcResult);
+
+
+/* ---------- Ausfall und Vertretung ---------- */
+function changeKey(date, l) { return `${date}|${l.start}`; }
+function changeOf(date, l) { return state.changes[changeKey(date, l)] || null; }
+const dlgChange = $('#dlg-change');
+let changeCtx = null;
+let changeType = '';
+function openChange(l, date) {
+  changeCtx = { key: changeKey(date, l), l, date };
+  const ch = changeOf(date, l) || {};
+  changeType = ch.type || '';
+  const f = $('form', dlgChange);
+  $('#chg-title').textContent = `${l.cell.subject} · ${lessonLabel(l)} Std.`;
+  $('#chg-sub').textContent = `${formatDate(date)} · nur an diesem Tag`;
+  f.subject.value = ch.subject || '';
+  f.teacher.value = ch.teacher || '';
+  f.room.value = ch.room || '';
+  f.note.value = ch.note || '';
+  f.subject.placeholder = l.cell.subject;
+  f.room.placeholder = l.cell.room || '';
+  f.teacher.placeholder = l.cell.teacher || '';
+  renderChangeType();
+  dlgChange.showModal();
+}
+function renderChangeType() {
+  $$('#chg-type button').forEach((b) => b.classList.toggle('active', b.dataset.type === changeType));
+  $('#chg-fields').hidden = changeType !== 'vertretung';
+}
+$$('#chg-type button').forEach((b) => b.addEventListener('click', () => { changeType = b.dataset.type; renderChangeType(); }));
+setupDialog(dlgChange, (action, f) => {
+  if (action !== 'save' || !changeCtx) return;
+  if (!changeType) delete state.changes[changeCtx.key];
+  else {
+    state.changes[changeCtx.key] = {
+      type: changeType,
+      subject: changeType === 'vertretung' ? f.subject.value.trim() : '',
+      teacher: changeType === 'vertretung' ? f.teacher.value.trim() : '',
+      room: changeType === 'vertretung' ? f.room.value.trim() : '',
+      note: f.note.value.trim(),
+    };
+  }
+  // alte Einträge aufräumen
+  const limit = iso(addDays(new Date(), -30));
+  Object.keys(state.changes).forEach((k) => { if (k.split('|')[0] < limit) delete state.changes[k]; });
+  save(); render();
+  toast(changeType === 'ausfall' ? 'Als Ausfall markiert' : changeType === 'vertretung' ? 'Vertretung eingetragen' : 'Stunde wieder normal');
+});
+// Fächer, die an einem Tag wirklich stattfinden (Ausfall weg, Vertretungsfach dazu)
+function effectiveSubjects(lessons, date) {
+  const out = [];
+  lessons.forEach((l) => {
+    const ch = changeOf(date, l);
+    if (ch?.type === 'ausfall') return;
+    out.push(ch?.type === 'vertretung' && ch.subject ? ch.subject : l.cell.subject);
+  });
+  return [...new Set(out)];
+}
+
+
+/* ---------- Noten-Grafiken: Ring, Netz, Trend ---------- */
+// Trend: letzte Note gegenüber dem Schnitt davor
+function gradeTrend(grades, scale) {
+  if (grades.length < 2) return 0;
+  const sorted = grades.slice().sort((a, b) => (a.date || '').localeCompare(b.date || ''));
+  const last = goodness(gradeNumber(sorted[sorted.length - 1]), scale);
+  const prev = goodness(mean(sorted.slice(0, -1).map(gradeNumber)), scale);
+  if (last > prev + 0.04) return 1;
+  if (last < prev - 0.04) return -1;
+  return 0;
+}
+function trendBadge(t) {
+  if (!t) return el('span', { class: 'trend flat', title: 'Gleichbleibend' }, '→');
+  return el('span', { class: `trend ${t > 0 ? 'up' : 'down'}`, title: t > 0 ? 'Wird besser' : 'Wird schlechter' }, t > 0 ? '↗' : '↘');
+}
+// großer Ring für den Gesamtschnitt
+function gradeRing(avg, scale) {
+  const g = avg == null ? 0 : Math.max(0.02, goodness(avg, scale));
+  const R = 54, C = 2 * Math.PI * R;
+  const wrap = el('div', { class: 'ring' });
+  wrap.innerHTML = `<svg viewBox="0 0 140 140" aria-hidden="true">
+    <circle cx="70" cy="70" r="${R}" class="ring-track"/>
+    <circle cx="70" cy="70" r="${R}" class="ring-val" stroke-dasharray="${C.toFixed(1)}" stroke-dashoffset="${C.toFixed(1)}" transform="rotate(-90 70 70)"/>
+  </svg>`;
+  wrap.append(el('div', { class: 'ring-text' }, el('b', {}, fmtAvg(avg, scale)), el('span', {}, scale === 'punkte' ? 'Punkte' : 'Schnitt')));
+  requestAnimationFrame(() => requestAnimationFrame(() => {
+    const v = $('.ring-val', wrap);
+    if (v) v.style.strokeDashoffset = (C * (1 - g)).toFixed(1);
+  }));
+  return wrap;
+}
+// Netzdiagramm über alle Fächer (außen = besser)
+function gradeRadar(avgs, scale) {
+  const rows = avgs.filter((a) => a.avg != null);
+  if (rows.length < 3) {
+    return `<p class="muted small">Sobald du in mindestens drei Fächern Noten hast, entsteht hier dein persönliches Fächer-Netz. (${rows.length} von 3)</p>`;
+  }
+  const W = 520, H = 330, cx = W / 2, cy = H / 2 + 4, R = 112;
+  const n = rows.length;
+  const ang = (i) => -Math.PI / 2 + (i * 2 * Math.PI) / n;
+  const pt = (i, r) => [cx + Math.cos(ang(i)) * r, cy + Math.sin(ang(i)) * r];
+  const id = 'rg' + uid();
+  let svg = `<svg viewBox="0 0 ${W} ${H}" class="radar" role="img" aria-label="Fächer-Netz">
+    <defs><radialGradient id="${id}"><stop offset="0%" stop-color="var(--accent)" stop-opacity=".15"/><stop offset="100%" stop-color="var(--accent)" stop-opacity=".45"/></radialGradient></defs>`;
+  [0.25, 0.5, 0.75, 1].forEach((f) => {
+    svg += `<polygon class="r-grid" points="${rows.map((_, i) => pt(i, R * f).map((v) => v.toFixed(1)).join(',')).join(' ')}"/>`;
+  });
+  rows.forEach((_, i) => { const [x, y] = pt(i, R); svg += `<line class="r-grid" x1="${cx}" y1="${cy}" x2="${x.toFixed(1)}" y2="${y.toFixed(1)}"/>`; });
+  const poly = rows.map((a, i) => pt(i, R * Math.max(0.05, goodness(a.avg, scale))).map((v) => v.toFixed(1)).join(',')).join(' ');
+  svg += `<g class="r-shape" style="transform-origin:${cx}px ${cy}px"><polygon points="${poly}" fill="url(#${id})" stroke="var(--accent)" stroke-width="2" stroke-linejoin="round"/>`;
+  rows.forEach((a, i) => {
+    const [x, y] = pt(i, R * Math.max(0.05, goodness(a.avg, scale)));
+    svg += `<g><title>${escapeHtml(a.name)}: ${fmtAvg(a.avg, scale)}</title><circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="12" fill="transparent"/><circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="5" fill="${subjectColor(a.name)}" stroke="var(--card)" stroke-width="2"/></g>`;
+  });
+  svg += '</g>';
+  rows.forEach((a, i) => {
+    const [x, y] = pt(i, R + 22);
+    const anchor = Math.abs(x - cx) < 8 ? 'middle' : x > cx ? 'start' : 'end';
+    const name = a.name.length > 11 ? a.name.slice(0, 10) + '…' : a.name;
+    svg += `<text x="${x.toFixed(1)}" y="${(y + 4).toFixed(1)}" text-anchor="${anchor}" class="r-label">${escapeHtml(name)}<tspan class="r-val" dx="4">${fmtAvg(a.avg, scale)}</tspan></text>`;
+  });
+  return svg + '</svg>';
+}
+// kleine Verlaufslinie für die Fach-Kacheln
+function sparkline(grades, scale, color) {
+  if (grades.length < 2) return '';
+  const W = 120, H = 34, P = 4;
+  const pts = grades.slice().sort((a, b) => (a.date || '').localeCompare(b.date || ''));
+  const x = (i) => P + (i * (W - 2 * P)) / (pts.length - 1);
+  const y = (g) => P + (1 - goodness(gradeNumber(g), scale)) * (H - 2 * P);
+  const d = pts.map((g, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)},${y(g).toFixed(1)}`).join(' ');
+  const id = 'sp' + uid();
+  return `<svg viewBox="0 0 ${W} ${H}" class="spark" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="${color}" stop-opacity=".35"/><stop offset="100%" stop-color="${color}" stop-opacity="0"/></linearGradient></defs>
+    <path d="${d} L${x(pts.length - 1).toFixed(1)},${H} L${x(0).toFixed(1)},${H} Z" fill="url(#${id})"/>
+    <path d="${d}" fill="none" stroke="${color}" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke"/></svg>`;
+}
+
+
+
+/* ---------- Fokus-Karte bei den Hausaufgaben ---------- */
+function renderHwFocus() {
+  const r = state.rewards;
+  const open = state.homework.filter((h) => !h.done && h.due >= todayIso()).length;
+  $('#hw-focus').replaceChildren(
+    el('div', { class: 'fc-text' },
+      el('b', {}, '⏱ Fokus-Zeit'),
+      el('span', {}, open ? `${open} ${open === 1 ? 'Aufgabe wartet' : 'Aufgaben warten'}. Handy weg, Timer an.` : 'Ungestört lernen und Münzen sammeln.'),
+      r.focusMinutes > 0 && el('span', { class: 'fc-total' }, `Schon ${fmtMinutes(r.focusMinutes)} fokussiert`)),
+    el('div', { class: 'fc-btns' }, FOCUS_OPTIONS.map((o) => el('button', { class: 'fc-btn', onclick: () => startFocus(o.min) },
+      el('b', {}, o.min), el('span', {}, 'Min.'), el('i', {}, `+${o.coins} 🪙`)))),
+  );
+}
+
+/* ---------- Einführung (Tutorial) ---------- */
+const TUTORIAL_KEY = 'schulplaner.tutorial';
+const TUT_STEPS = [
+  { art: '👋', title: 'Willkommen!', text: 'In zwei Minuten kennst du alles. Du kannst die Einführung jederzeit in den Einstellungen nochmal ansehen.' },
+  { art: '▦', view: 'timetable', title: 'Zuerst: dein Stundenplan', text: 'Tippe auf ein leeres Feld und trag dein Fach ein. Alles andere (Heute, Hausaufgaben, Noten, Schulranzen) baut darauf auf.' },
+  { art: '☀︎', view: 'today', title: 'Heute', text: 'Hier siehst du deine Stunden, was fällig ist und was morgen in den Ranzen muss. Mit ⇄ markierst du Ausfall oder Vertretung.' },
+  { art: '✎', view: 'homework', title: 'Hausaufgaben', text: 'Trag Aufgaben mit ＋ ein und hak sie ab. Mit dem Fokus-Timer arbeitest du ungestört und sammelst Münzen.' },
+  { art: '❏', view: 'cards', title: 'Karteikarten', text: 'Fotografier deine Vokabelliste, die App macht Karten daraus. Was du schon kannst, kommt seltener dran.' },
+  { art: '★', view: 'grades', title: 'Noten', text: 'Trag Noten ein und sieh deinen Schnitt. Der Notenrechner sagt dir, welche Note du für dein Ziel brauchst.' },
+  { art: '🪙', title: 'Münzen und Serien', text: 'Für Hausaufgaben, gepackten Ranzen, Fokus und Lernen gibt es Münzen. Damit schaltest du Farben und Hintergründe frei.' },
+];
+let tutStep = 0;
+function showTutorial(fromStart = true) {
+  if (fromStart) tutStep = 0;
+  const s = TUT_STEPS[tutStep];
+  if (s.view && currentView !== s.view) showView(s.view);
+  const card = $('.tut-card');
+  card.classList.remove('in'); void card.offsetWidth; card.classList.add('in');
+  $('#tut-art').textContent = s.art;
+  $('#tut-title').textContent = s.title;
+  $('#tut-text').textContent = s.text;
+  $('#tut-dots').replaceChildren(...TUT_STEPS.map((_, i) => el('span', { class: i === tutStep ? 'on' : '' })));
+  $('#tut-next').textContent = tutStep === TUT_STEPS.length - 1 ? 'Los geht’s' : 'Weiter';
+  $('#tut-skip').hidden = tutStep === TUT_STEPS.length - 1;
+  $('#tutorial').hidden = false;
+}
+function endTutorial() {
+  $('#tutorial').hidden = true;
+  localStorage.setItem(TUTORIAL_KEY, '1');
+  showView(Object.keys(state.timetable).length ? 'today' : 'timetable');
+}
+$('#tut-next').addEventListener('click', () => {
+  if (tutStep >= TUT_STEPS.length - 1) endTutorial();
+  else { tutStep++; showTutorial(false); }
+});
+$('#tut-skip').addEventListener('click', endTutorial);
+$('#tutorial-again').addEventListener('click', () => showTutorial(true));
+function maybeTutorial() {
+  if (!localStorage.getItem(TUTORIAL_KEY) && !document.body.classList.contains('logged-out')) setTimeout(() => showTutorial(true), 400);
+}
+
 /* ---------- Start ---------- */
 
 applyTheme();
 if (!getAuth()) showLogin();
 loadHolidays();
 const startView = location.hash.slice(1);
-showView(['today', 'timetable', 'homework', 'events', 'font', 'grades', 'rewards', 'settings'].includes(startView) ? startView : 'today');
+showView(['today', 'timetable', 'homework', 'events', 'font', 'grades', 'rewards', 'settings', 'cards'].includes(startView) ? startView : 'today');
+maybeTutorial();
 
 // Jede Minute aktualisieren (z. B. "Jetzt"-Markierung)
 setInterval(() => { if (currentView === 'today' && !document.querySelector('dialog[open]')) renderToday(); }, 60000);
