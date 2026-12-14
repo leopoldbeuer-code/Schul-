@@ -43,6 +43,42 @@
         <button class="login-btn primary" type="submit"><span>Weiter</span></button>
         <button class="login-back" type="button" id="login-email-back">Zurück</button>
       </form>
+      <form id="login-profile" class="login-email" hidden>
+        <h2 class="profile-q">Fast geschafft! Erzähl kurz von dir.</h2>
+        <input name="name" placeholder="Dein Vorname" autocomplete="given-name" required>
+        <select name="grade" required>
+            <option value="">Klasse wählen</option>
+            <option value="5">5. Klasse</option>
+            <option value="6">6. Klasse</option>
+            <option value="7">7. Klasse</option>
+            <option value="8">8. Klasse</option>
+            <option value="9">9. Klasse</option>
+            <option value="10">10. Klasse</option>
+            <option value="11">11. Klasse</option>
+            <option value="12">12. Klasse</option>
+            <option value="13">13. Klasse</option>
+        </select>
+        <select name="land" required>
+            <option value="">Bundesland wählen</option>
+            <option>Baden-Württemberg</option>
+            <option>Bayern</option>
+            <option>Berlin</option>
+            <option>Brandenburg</option>
+            <option>Bremen</option>
+            <option>Hamburg</option>
+            <option>Hessen</option>
+            <option>Mecklenburg-Vorpommern</option>
+            <option>Niedersachsen</option>
+            <option>Nordrhein-Westfalen</option>
+            <option>Rheinland-Pfalz</option>
+            <option>Saarland</option>
+            <option>Sachsen</option>
+            <option>Sachsen-Anhalt</option>
+            <option>Schleswig-Holstein</option>
+            <option>Thüringen</option>
+        </select>
+        <button class="login-btn primary" type="submit"><span>Los geht's</span></button>
+      </form>
       <p class="login-legal">
         <a href="#" id="link-privacy">Datenschutz</a> · <a href="#" id="link-terms">AGB</a>
       </p>
@@ -142,8 +178,78 @@
       <div id="events-list"></div>
     </section>
 
+    <!-- Noten -->
+    <section id="view-grades" class="view" data-title="Noten" hidden>
+      <div class="hero grades-hero" id="grades-hero"></div>
+      <div id="grades-list" class="grades-grid"></div>
+      <div class="card">
+        <h2>Notensystem</h2>
+        <div class="segmented" id="scale-switch">
+          <button data-scale="noten">Noten 1–6</button>
+          <button data-scale="punkte">Punkte 0–15</button>
+        </div>
+        <h2 style="margin-top:14px">Gewichtung (für alle Fächer)</h2>
+        <div class="weight-row">
+          <span>Schriftlich <b id="w-s">50 %</b></span>
+          <input type="range" id="weight-default" min="0" max="100" step="5">
+          <span>Mündlich <b id="w-m">50 %</b></span>
+        </div>
+        <p class="muted small">Einzelne Fächer kannst du anders gewichten: Tippe dazu auf das Fach.</p>
+      </div>
+    </section>
+
     <!-- Einstellungen -->
     <section id="view-settings" class="view" data-title="Einstellungen" hidden>
+      <div class="card">
+        <h2>Profil</h2>
+        <div class="profile-grid">
+          <label>Vorname<input id="p-name" autocomplete="given-name"></label>
+          <label>Klasse<select id="p-grade">
+            <option value="">–</option>
+            <option value="5">5. Klasse</option>
+            <option value="6">6. Klasse</option>
+            <option value="7">7. Klasse</option>
+            <option value="8">8. Klasse</option>
+            <option value="9">9. Klasse</option>
+            <option value="10">10. Klasse</option>
+            <option value="11">11. Klasse</option>
+            <option value="12">12. Klasse</option>
+            <option value="13">13. Klasse</option>
+          </select></label>
+          <label>Bundesland<select id="p-land">
+            <option value="">–</option>
+            <option>Baden-Württemberg</option>
+            <option>Bayern</option>
+            <option>Berlin</option>
+            <option>Brandenburg</option>
+            <option>Bremen</option>
+            <option>Hamburg</option>
+            <option>Hessen</option>
+            <option>Mecklenburg-Vorpommern</option>
+            <option>Niedersachsen</option>
+            <option>Nordrhein-Westfalen</option>
+            <option>Rheinland-Pfalz</option>
+            <option>Saarland</option>
+            <option>Sachsen</option>
+            <option>Sachsen-Anhalt</option>
+            <option>Schleswig-Holstein</option>
+            <option>Thüringen</option>
+          </select></label>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>App-Farbe</h2>
+        <div class="accent-picker" id="accent-picker">
+          <button data-accent="lila" aria-label="Lila"></button>
+          <button data-accent="blau" aria-label="Blau"></button>
+          <button data-accent="gruen" aria-label="Grün"></button>
+          <button data-accent="gelb" aria-label="Gelb"></button>
+          <button data-accent="pink" aria-label="Pink"></button>
+          <button data-accent="rot" aria-label="Rot"></button>
+        </div>
+      </div>
+
       <div class="card">
         <h2>Aussehen</h2>
         <div class="segmented" id="theme-switch">
@@ -182,6 +288,7 @@
     <button data-view="today" class="active"><span class="ti">☀︎</span><span>Heute</span></button>
     <button data-view="timetable"><span class="ti">▦</span><span>Stundenplan</span></button>
     <button data-view="homework"><span class="ti">✎</span><span>Hausaufgaben</span></button>
+    <button data-view="grades"><span class="ti">★</span><span>Noten</span></button>
     <button data-view="settings"><span class="ti">⚙︎</span><span>Einstellungen</span></button>
   </nav>
 
@@ -228,6 +335,35 @@
         <span class="spacer"></span>
         <button value="cancel" class="btn">Abbrechen</button>
         <button value="save" class="btn primary">Speichern</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Dialog: Fach-Noten -->
+  <dialog id="dlg-grades">
+    <form method="dialog" class="dlg">
+      <div class="row gap"><span class="subj-tag" id="g-tag"></span><h2 id="g-title">Fach</h2><span class="spacer"></span><b id="g-avg" class="g-avg"></b></div>
+      <ul id="g-list" class="g-list"></ul>
+      <div class="g-add">
+        <div class="segmented" id="g-kind">
+          <button type="button" data-kind="schriftlich" class="active">Schriftlich</button>
+          <button type="button" data-kind="muendlich">Mündlich</button>
+        </div>
+        <div class="g-values" id="g-values"></div>
+        <input name="label" placeholder="Wofür? z. B. Klassenarbeit 1 (optional)" autocomplete="off">
+      </div>
+      <details class="g-weight">
+        <summary>Gewichtung für dieses Fach</summary>
+        <div class="weight-row">
+          <span>Schriftlich <b id="gw-s"></b></span>
+          <input type="range" id="g-weight" min="0" max="100" step="5">
+          <span>Mündlich <b id="gw-m"></b></span>
+        </div>
+        <button type="button" class="btn danger-text" id="g-weight-reset">Wie bei allen Fächern</button>
+      </details>
+      <div class="dlg-actions">
+        <span class="spacer"></span>
+        <button value="cancel" class="btn primary">Fertig</button>
       </div>
     </form>
   </dialog>

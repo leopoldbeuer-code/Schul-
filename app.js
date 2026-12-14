@@ -36,6 +36,9 @@ function defaultState() {
     timetable: {},  // "tag-stunde" -> { subject, room, teacher }
     homework: [],   // { id, subject, text, due, done, created }
     events: [],     // { id, type, title, subject, date, note }
+    profile: {},    // { name, grade, land }
+    grades: [],     // { id, subject, value, kind: 'schriftlich'|'muendlich', label, date }
+    gradeSettings: { scale: null, weight: 50, perSubject: {} },
   };
 }
 
@@ -61,6 +64,9 @@ function normalize(data) {
     timetable: data.timetable && typeof data.timetable === 'object' ? data.timetable : {},
     homework: Array.isArray(data.homework) ? data.homework : [],
     events: Array.isArray(data.events) ? data.events : [],
+    profile: data.profile && typeof data.profile === 'object' ? data.profile : {},
+    grades: Array.isArray(data.grades) ? data.grades : [],
+    gradeSettings: { scale: null, weight: 50, perSubject: {}, ...(data.gradeSettings || {}) },
   };
 }
 
@@ -262,6 +268,7 @@ function applyTheme() {
   const t = state.settings.theme;
   const dark = t === 'dark' || (t === 'auto' && darkQuery.matches);
   document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+  document.documentElement.dataset.accent = state.settings.accent || 'lila';
   $('meta[name="theme-color"]').setAttribute('content', dark ? '#0e0b16' : '#f5f3ff');
 }
 darkQuery.addEventListener('change', applyTheme);
@@ -297,6 +304,7 @@ function render() {
   if (currentView === 'homework') renderHomework();
   if (currentView === 'events') renderEvents();
   if (currentView === 'settings') renderSettings();
+  if (currentView === 'grades') renderGrades();
 }
 
 function renderSubjectOptions() {
@@ -418,7 +426,8 @@ function renderToday() {
 
 function renderHero(now) {
   const h = now.getHours();
-  const greet = h < 11 ? 'Guten Morgen!' : h < 17 ? 'Hallo!' : 'Guten Abend!';
+  const name = state.profile?.name;
+  const greet = (h < 11 ? 'Guten Morgen' : h < 17 ? 'Hallo' : 'Guten Abend') + (name ? `, ${name}!` : '!');
   const wd = weekdayIndex(now);
   const mins = nowMinutes();
   const lessons = wd < state.settings.days ? lessonsOfDay(wd, weekOf(now)) : [];
@@ -677,6 +686,10 @@ function renderEvents() {
 
 /* Einstellungen */
 function renderSettings() {
+  $('#p-name').value = state.profile?.name || '';
+  $('#p-grade').value = state.profile?.grade || '';
+  $('#p-land').value = state.profile?.land || '';
+  $$('#accent-picker button').forEach((b) => b.classList.toggle('active', b.dataset.accent === (state.settings.accent || 'lila')));
   const auth = getAuth();
   $('#account-info').textContent = auth
     ? `Angemeldet mit ${METHOD_NAMES[auth.method] || auth.method}${auth.email ? ` (${auth.email})` : ''}. Hinweis: Die Anmeldung ist noch eine Vorschau, deine Daten bleiben weiterhin nur auf diesem Gerät.`
@@ -1069,6 +1082,8 @@ function showLogin() {
   $('#login').hidden = false;
   $('#login-buttons').hidden = false;
   $('#login-email').hidden = true;
+  $('#login-profile').hidden = true;
+  $('.login-legal').hidden = false;
   // Badge "Zuletzt verwendet"
   $$('.login-badge').forEach((b) => b.remove());
   const last = localStorage.getItem(LAST_METHOD_KEY);
@@ -1078,10 +1093,31 @@ function showLogin() {
 function finishLogin(method, email = '') {
   localStorage.setItem(AUTH_KEY, JSON.stringify({ method, email, at: new Date().toISOString() }));
   localStorage.setItem(LAST_METHOD_KEY, method);
+  if (!state.profile?.name) { showProfileStep(); return; }
+  enterApp();
+}
+function enterApp() {
   document.body.classList.remove('logged-out');
   $('#login').hidden = true;
   showView('today');
 }
+// Nach der Anmeldung: Name, Klasse, Bundesland
+function showProfileStep() {
+  $('#login-buttons').hidden = true;
+  $('#login-email').hidden = true;
+  $('#login-profile').hidden = false;
+  $('.login-legal').hidden = true;
+  $('#login-profile').name.focus();
+}
+$('#login-profile').addEventListener('submit', (e) => {
+  e.preventDefault();
+  const f = e.target;
+  state.profile = { name: f.name.value.trim(), grade: Number(f.grade.value), land: f.land.value };
+  save();
+  $('.login-legal').hidden = false;
+  $('#login-profile').hidden = true;
+  enterApp();
+});
 $$('.login-btn[data-method]').forEach((b) => b.addEventListener('click', () => {
   const m = b.dataset.method;
   if (m === 'email') {
@@ -1105,12 +1141,173 @@ $('#logout').addEventListener('click', () => {
   showLogin();
 });
 
+
+/* ---------- Profil und App-Farbe ---------- */
+$('#p-name').addEventListener('change', (e) => { state.profile = { ...state.profile, name: e.target.value.trim() }; save(); });
+$('#p-grade').addEventListener('change', (e) => { state.profile = { ...state.profile, grade: Number(e.target.value) || null }; save(); });
+$('#p-land').addEventListener('change', (e) => { state.profile = { ...state.profile, land: e.target.value }; save(); });
+$$('#accent-picker button').forEach((b) => b.addEventListener('click', () => {
+  state.settings.accent = b.dataset.accent;
+  save(); applyTheme(); renderSettings();
+}));
+
+/* ---------- Noten ---------- */
+// Notensystem: ab Klasse 11 (Oberstufe) Punkte, sonst Noten – kann man umstellen
+function gradeScale() {
+  if (state.gradeSettings.scale) return state.gradeSettings.scale;
+  return (state.profile?.grade || 0) >= 11 ? 'punkte' : 'noten';
+}
+const NOTEN_VALUES = ['1+', '1', '1-', '2+', '2', '2-', '3+', '3', '3-', '4+', '4', '4-', '5+', '5', '5-', '6'];
+function notenToNumber(v) {
+  const base = parseInt(v, 10);
+  if (v.endsWith('+')) return base - 0.3;
+  if (v.endsWith('-')) return base + 0.3;
+  return base;
+}
+function gradeNumber(g) {
+  return g.scale === 'punkte' ? Number(g.value) : notenToNumber(String(g.value));
+}
+function fmtAvg(n, scale) {
+  if (n == null || Number.isNaN(n)) return '–';
+  return n.toLocaleString('de-DE', { minimumFractionDigits: scale === 'punkte' ? 1 : 2, maximumFractionDigits: scale === 'punkte' ? 1 : 2 });
+}
+function weightFor(subject) {
+  const w = state.gradeSettings.perSubject?.[subject];
+  return w == null ? state.gradeSettings.weight : w;
+}
+function mean(arr) {
+  return arr.length ? arr.reduce((a, b) => a + b, 0) / arr.length : null;
+}
+// Durchschnitt eines Fachs: schriftlich und mündlich getrennt, dann gewichtet
+function subjectAverage(subject) {
+  const scale = gradeScale();
+  const gs = state.grades.filter((g) => sameSubject(g.subject, subject) && (g.scale || 'noten') === scale);
+  const s = mean(gs.filter((g) => g.kind === 'schriftlich').map(gradeNumber));
+  const m = mean(gs.filter((g) => g.kind === 'muendlich').map(gradeNumber));
+  const w = weightFor(subject) / 100;
+  let avg = null;
+  if (s != null && m != null) avg = w * s + (1 - w) * m;
+  else avg = s != null ? s : m;
+  return { avg, s, m, count: gs.length, grades: gs };
+}
+// Fächer kommen automatisch aus dem Stundenplan
+function gradeSubjects() {
+  const fromPlan = new Set(Object.values(state.timetable).map((c) => c.subject).filter(Boolean));
+  state.grades.forEach((g) => fromPlan.add(g.subject));
+  return [...fromPlan].sort((a, b) => a.localeCompare(b, 'de'));
+}
+function avgClass(n, scale) {
+  if (n == null) return '';
+  const good = scale === 'punkte' ? n >= 10 : n <= 2.5;
+  const bad = scale === 'punkte' ? n < 5 : n > 4;
+  return good ? 'good' : bad ? 'bad' : 'mid';
+}
+
+function renderGrades() {
+  const scale = gradeScale();
+  $$('#scale-switch button').forEach((b) => b.classList.toggle('active', b.dataset.scale === scale));
+  $('#weight-default').value = state.gradeSettings.weight;
+  $('#w-s').textContent = `${state.gradeSettings.weight} %`;
+  $('#w-m').textContent = `${100 - state.gradeSettings.weight} %`;
+
+  const subjects = gradeSubjects();
+  const avgs = subjects.map((name) => ({ ...subjectAverage(name), name }));
+  const withAvg = avgs.filter((a) => a.avg != null);
+  const total = mean(withAvg.map((a) => a.avg));
+  $('#grades-hero').replaceChildren(
+    el('p', { class: 'date' }, scale === 'punkte' ? 'Punkteschnitt' : 'Notendurchschnitt'),
+    el('div', { class: 'big-avg' }, fmtAvg(total, scale)),
+    el('div', { class: 'chips' },
+      el('span', { class: 'chip' }, `${state.grades.filter((g) => (g.scale || 'noten') === scale).length} Noten`),
+      el('span', { class: 'chip' }, `${withAvg.length} von ${subjects.length} Fächern bewertet`)),
+  );
+  if (!subjects.length) {
+    $('#grades-list').replaceChildren(el('div', { class: 'empty-state' }, 'Trag zuerst deinen Stundenplan ein. Die Fächer erscheinen dann automatisch hier.'));
+    return;
+  }
+  $('#grades-list').replaceChildren(...avgs.map((a) => el('button', {
+    class: 'card grade-card', style: `--c:${subjectColor(a.name)}`, onclick: () => openGrades(a.name),
+  },
+  el('div', { class: 'gc-head' },
+    el('span', { class: 'subj-tag' }, a.name),
+    el('span', { class: 'spacer' }),
+    el('b', { class: `g-avg ${avgClass(a.avg, scale)}` }, fmtAvg(a.avg, scale))),
+  el('div', { class: 'gc-sub muted small' }, a.count
+    ? `Schriftlich ${fmtAvg(a.s, scale)} · Mündlich ${fmtAvg(a.m, scale)}`
+    : 'Noch keine Noten · tippen zum Eintragen'),
+  a.count > 0 && el('div', { class: 'gc-chips' }, a.grades.map((g) => el('span', { class: `g-chip ${g.kind}` }, String(g.value)))),
+  )));
+}
+
+$$('#scale-switch button').forEach((b) => b.addEventListener('click', () => {
+  state.gradeSettings.scale = b.dataset.scale;
+  save(); renderGrades();
+}));
+$('#weight-default').addEventListener('input', (e) => {
+  state.gradeSettings.weight = Number(e.target.value);
+  save(); renderGrades();
+});
+
+let gradeSubject = null;
+let gradeKind = 'schriftlich';
+const dlgGrades = $('#dlg-grades');
+function openGrades(subject) {
+  gradeSubject = subject;
+  $('#g-title').textContent = subject;
+  $('#g-tag').style.setProperty('--c', subjectColor(subject));
+  $('#g-tag').textContent = '';
+  $('form', dlgGrades).label.value = '';
+  renderGradeDialog();
+  dlgGrades.showModal();
+}
+function renderGradeDialog() {
+  const scale = gradeScale();
+  const a = subjectAverage(gradeSubject);
+  $('#g-avg').textContent = fmtAvg(a.avg, scale);
+  $('#g-avg').className = `g-avg ${avgClass(a.avg, scale)}`;
+  $('#g-list').replaceChildren(...(a.grades.length ? a.grades.map((g) => el('li', {},
+    el('span', { class: `g-chip ${g.kind}` }, String(g.value)),
+    el('span', { class: 'main' }, el('b', {}, g.kind === 'schriftlich' ? 'Schriftlich' : 'Mündlich'), g.label ? ` · ${g.label}` : '',
+      el('span', { class: 'muted small' }, ` · ${formatDate(g.date, false)}`)),
+    el('button', { type: 'button', class: 'btn danger-text', onclick: () => {
+      state.grades = state.grades.filter((x) => x.id !== g.id); save(); renderGradeDialog(); renderGrades();
+    } }, 'Löschen'),
+  )) : [el('li', { class: 'muted' }, 'Noch keine Noten. Wähle unten eine Note aus.')]));
+  $$('#g-kind button').forEach((b) => b.classList.toggle('active', b.dataset.kind === gradeKind));
+  const values = scale === 'punkte' ? Array.from({ length: 16 }, (_, i) => String(15 - i)) : NOTEN_VALUES;
+  $('#g-values').replaceChildren(...values.map((v) => el('button', {
+    type: 'button', class: 'g-value', onclick: () => addGrade(v),
+  }, v)));
+  const w = weightFor(gradeSubject);
+  $('#g-weight').value = w;
+  $('#gw-s').textContent = `${w} %`;
+  $('#gw-m').textContent = `${100 - w} %`;
+  $('#g-weight-reset').hidden = state.gradeSettings.perSubject?.[gradeSubject] == null;
+}
+function addGrade(v) {
+  const f = $('form', dlgGrades);
+  state.grades.push({ id: uid(), subject: gradeSubject, value: v, scale: gradeScale(), kind: gradeKind, label: f.label.value.trim(), date: todayIso() });
+  f.label.value = '';
+  save(); renderGradeDialog(); renderGrades();
+  toast(`Note ${v} eingetragen`);
+}
+$$('#g-kind button').forEach((b) => b.addEventListener('click', () => { gradeKind = b.dataset.kind; renderGradeDialog(); }));
+$('#g-weight').addEventListener('input', (e) => {
+  state.gradeSettings.perSubject = { ...state.gradeSettings.perSubject, [gradeSubject]: Number(e.target.value) };
+  save(); renderGradeDialog(); renderGrades();
+});
+$('#g-weight-reset').addEventListener('click', () => {
+  delete state.gradeSettings.perSubject[gradeSubject];
+  save(); renderGradeDialog(); renderGrades();
+});
+setupDialog(dlgGrades, () => {});
+
 /* ---------- Start ---------- */
 
 applyTheme();
 if (!getAuth()) showLogin();
 const startView = location.hash.slice(1);
-showView(['today', 'timetable', 'homework', 'events', 'settings'].includes(startView) ? startView : 'today');
+showView(['today', 'timetable', 'homework', 'events', 'grades', 'settings'].includes(startView) ? startView : 'today');
 
 // Jede Minute aktualisieren (z. B. "Jetzt"-Markierung)
 setInterval(() => { if (currentView === 'today' && !document.querySelector('dialog[open]')) renderToday(); }, 60000);

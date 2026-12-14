@@ -1,6 +1,6 @@
 /* ---------- Farben (hell / dunkel) ---------- */
 :root {
-  --bg: #f5f3ff;
+  --bg: color-mix(in srgb, var(--accent) 6%, #fbfbfd);
   --card: #ffffff;
   --text: #1e1633;
   --muted: #6e6787;
@@ -15,7 +15,7 @@
   color-scheme: light;
 }
 :root[data-theme="dark"] {
-  --bg: #0e0b16;
+  --bg: color-mix(in srgb, var(--accent) 7%, #0b0b0f);
   --card: #1a1527;
   --text: #f1edfb;
   --muted: #a59dbd;
@@ -35,8 +35,8 @@ html, body { margin: 0; }
 body {
   font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
   background: var(--bg);
-  background-image: radial-gradient(1200px 500px at 100% -10%, color-mix(in srgb, #c026d3 14%, transparent), transparent 60%),
-    radial-gradient(900px 500px at -10% 0%, color-mix(in srgb, #7c3aed 14%, transparent), transparent 60%);
+  background-image: radial-gradient(1200px 500px at 100% -10%, color-mix(in srgb, var(--glow, #c026d3) 14%, transparent), transparent 60%),
+    radial-gradient(900px 500px at -10% 0%, color-mix(in srgb, var(--accent) 14%, transparent), transparent 60%);
   background-attachment: fixed;
   color: var(--text);
   font-size: 16px;
@@ -96,7 +96,7 @@ h3.group.overdue { color: var(--danger); }
   width: 40px; height: 40px; border-radius: 50%;
   border: none; font-size: 24px; line-height: 1; cursor: pointer;
 }
-.icon-btn.primary { background: var(--grad); color: #fff; box-shadow: 0 6px 18px color-mix(in srgb, #c026d3 35%, transparent); }
+.icon-btn.primary { background: var(--grad); color: #fff; box-shadow: 0 6px 18px color-mix(in srgb, var(--glow, #c026d3) 35%, transparent); }
 
 .segmented {
   display: flex; background: var(--line); border-radius: 10px; padding: 3px; gap: 3px; margin: 8px 0;
@@ -301,7 +301,7 @@ body.logged-out .topbar, body.logged-out main, body.logged-out .tabbar { display
 /* ---------- Heute: Kopfkarte ---------- */
 .hero {
   background: var(--grad); color: #fff; border-radius: 24px; padding: 20px 20px 18px; margin: 8px 0 14px;
-  box-shadow: 0 12px 30px color-mix(in srgb, #c026d3 30%, transparent);
+  box-shadow: 0 12px 30px color-mix(in srgb, var(--glow, #c026d3) 30%, transparent);
   position: relative; overflow: hidden;
 }
 .hero::after {
@@ -400,3 +400,66 @@ li.lesson > .main { border-left: 4px solid var(--c); padding-left: 10px; }
 }
 :root[data-theme="dark"] .subj-add { color: color-mix(in srgb, var(--c) 60%, #fff); }
 .subj-add .plus { font-size: 12px; }
+
+/* ---------- App-Farben ---------- */
+:root[data-accent="lila"] { --accent: #7c3aed; --accent-soft: #efe7ff; --grad: linear-gradient(135deg, #7c3aed 0%, #c026d3 55%, #f43f5e 100%); --glow: #c026d3; }
+:root[data-accent="lila"][data-theme="dark"] { --accent: #a78bfa; --accent-soft: #2c2148; --grad: linear-gradient(135deg, #6d28d9 0%, #a21caf 55%, #e11d48 100%); }
+.accent-picker [data-accent="lila"] { background: linear-gradient(135deg, #7c3aed 0%, #c026d3 55%, #f43f5e 100%); }
+:root[data-accent="blau"] { --accent: #2563eb; --accent-soft: #e3ecff; --grad: linear-gradient(135deg, #1d4ed8 0%, #2563eb 45%, #06b6d4 100%); --glow: #2563eb; }
+:root[data-accent="blau"][data-theme="dark"] { --accent: #60a5fa; --accent-soft: #172a4d; --grad: linear-gradient(135deg, #1e3a8a 0%, #1d4ed8 50%, #0891b2 100%); }
+.accent-picker [data-accent="blau"] { background: linear-gradient(135deg, #1d4ed8 0%, #2563eb 45%, #06b6d4 100%); }
+:root[data-accent="gruen"] { --accent: #059669; --accent-soft: #dcf7ec; --grad: linear-gradient(135deg, #047857 0%, #059669 45%, #84cc16 100%); --glow: #059669; }
+:root[data-accent="gruen"][data-theme="dark"] { --accent: #34d399; --accent-soft: #123528; --grad: linear-gradient(135deg, #065f46 0%, #047857 50%, #4d7c0f 100%); }
+.accent-picker [data-accent="gruen"] { background: linear-gradient(135deg, #047857 0%, #059669 45%, #84cc16 100%); }
+:root[data-accent="gelb"] { --accent: #d97706; --accent-soft: #fff1d6; --grad: linear-gradient(135deg, #ea580c 0%, #f59e0b 55%, #facc15 100%); --glow: #f59e0b; }
+:root[data-accent="gelb"][data-theme="dark"] { --accent: #fbbf24; --accent-soft: #3a2a10; --grad: linear-gradient(135deg, #c2410c 0%, #d97706 55%, #ca8a04 100%); }
+.accent-picker [data-accent="gelb"] { background: linear-gradient(135deg, #ea580c 0%, #f59e0b 55%, #facc15 100%); }
+:root[data-accent="pink"] { --accent: #db2777; --accent-soft: #ffe4f1; --grad: linear-gradient(135deg, #be185d 0%, #ec4899 55%, #f472b6 100%); --glow: #ec4899; }
+:root[data-accent="pink"][data-theme="dark"] { --accent: #f472b6; --accent-soft: #3d1530; --grad: linear-gradient(135deg, #9d174d 0%, #be185d 55%, #db2777 100%); }
+.accent-picker [data-accent="pink"] { background: linear-gradient(135deg, #be185d 0%, #ec4899 55%, #f472b6 100%); }
+:root[data-accent="rot"] { --accent: #dc2626; --accent-soft: #ffe4e4; --grad: linear-gradient(135deg, #b91c1c 0%, #dc2626 50%, #f97316 100%); --glow: #dc2626; }
+:root[data-accent="rot"][data-theme="dark"] { --accent: #f87171; --accent-soft: #3d1616; --grad: linear-gradient(135deg, #7f1d1d 0%, #b91c1c 50%, #c2410c 100%); }
+.accent-picker [data-accent="rot"] { background: linear-gradient(135deg, #b91c1c 0%, #dc2626 50%, #f97316 100%); }
+.accent-picker { display: flex; gap: 12px; flex-wrap: wrap; }
+.accent-picker button { width: 44px; height: 44px; border-radius: 50%; border: 3px solid var(--card); box-shadow: 0 0 0 2px var(--line); cursor: pointer; }
+.accent-picker button.active { box-shadow: 0 0 0 3px var(--text); }
+
+/* ---------- Profil ---------- */
+.profile-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px; }
+.profile-grid label { display: flex; flex-direction: column; gap: 4px; font-size: 14px; color: var(--muted); }
+.profile-grid input, .profile-grid select, .login-email select {
+  border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; background: var(--bg); color: var(--text); font-size: 16px;
+}
+.login-email select { height: 54px; border-radius: 14px; font-size: 17px; }
+.profile-q { margin: 0 0 4px; font-size: 20px; }
+
+/* ---------- Noten ---------- */
+.grades-hero .big-avg { font-size: 52px; font-weight: 800; letter-spacing: -.02em; line-height: 1.1; margin: 4px 0 6px; }
+.grades-grid { display: grid; grid-template-columns: 1fr; gap: 0 14px; }
+@media (min-width: 760px) { .grades-grid { grid-template-columns: 1fr 1fr; } }
+.grade-card { display: block; width: 100%; text-align: left; border: none; cursor: pointer; margin: 7px 0; color: var(--text); }
+.gc-head { display: flex; align-items: center; gap: 8px; }
+.gc-head .subj-tag { font-size: 14px; max-width: 70%; }
+.gc-sub { margin-top: 6px; }
+.gc-chips { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 8px; }
+.g-avg { font-size: 24px; font-variant-numeric: tabular-nums; }
+.g-avg.good { color: var(--ok); }
+.g-avg.mid { color: var(--warn); }
+.g-avg.bad { color: var(--danger); }
+.g-chip {
+  display: inline-grid; place-items: center; min-width: 30px; height: 26px; padding: 0 6px; border-radius: 8px;
+  font-size: 13px; font-weight: 700; background: var(--accent-soft); color: var(--accent);
+}
+.g-chip.muendlich { background: color-mix(in srgb, var(--ok) 16%, transparent); color: var(--ok); }
+#g-tag { width: 14px; height: 14px; padding: 0; border-radius: 50%; }
+.g-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; max-height: 32vh; overflow: auto; }
+.g-list li { display: flex; align-items: center; gap: 10px; }
+.g-list .main { flex: 1; font-size: 14px; }
+.g-add { display: flex; flex-direction: column; gap: 10px; border-top: 1px solid var(--line); padding-top: 12px; }
+.g-values { display: grid; grid-template-columns: repeat(auto-fill, minmax(46px, 1fr)); gap: 6px; }
+.g-value { height: 42px; border-radius: 10px; border: 1px solid var(--line); background: var(--bg); font-weight: 700; font-size: 15px; cursor: pointer; }
+.g-value:active { background: var(--accent); color: #fff; }
+.weight-row { display: flex; align-items: center; gap: 10px; font-size: 14px; flex-wrap: wrap; }
+.weight-row input[type=range] { flex: 1; min-width: 120px; accent-color: var(--accent); }
+.g-weight summary { cursor: pointer; color: var(--accent); font-size: 14px; font-weight: 600; }
+.g-weight .weight-row { margin-top: 10px; }
