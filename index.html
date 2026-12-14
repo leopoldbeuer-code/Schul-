@@ -97,6 +97,7 @@
       <div class="today-grid">
         <div class="card col-main">
           <h2 id="today-lessons-title">Heute</h2>
+          <div id="today-tests" class="test-list"></div>
           <ul id="today-lessons" class="list lessons"></ul>
           <div id="today-extra"></div>
         </div>
@@ -388,25 +389,42 @@
   <!-- Dialog: Termin -->
   <dialog id="dlg-event">
     <form method="dialog" class="dlg">
-      <h2 id="event-title">Neuer Termin</h2>
+      <h2 id="event-title">Neuer Test</h2>
       <label>Art
         <select name="type">
-          <option value="klassenarbeit">Klassenarbeit</option>
           <option value="test">Test</option>
+          <option value="klassenarbeit">Klassenarbeit</option>
+          <option value="klausur">Klausur</option>
           <option value="referat">Referat</option>
           <option value="ausflug">Ausflug</option>
           <option value="sonstiges">Sonstiges</option>
         </select>
       </label>
-      <label>Titel<input name="title" autocomplete="off" placeholder="z. B. Vokabeltest Unit 3"></label>
-      <label>Fach (optional)<input name="subject" list="subject-options" autocomplete="off"></label>
+      <label>Fach<input name="subject" list="subject-options" autocomplete="off" placeholder="z. B. Mathe"></label>
       <label>Datum<input name="date" type="date"></label>
-      <label>Notiz (optional)<textarea name="note" rows="2"></textarea></label>
+      <label>Themen (eins pro Zeile)<textarea name="note" rows="4" placeholder="z. B.&#10;Bruchrechnen&#10;Prozentrechnung"></textarea></label>
+      <label>Titel (optional)<input name="title" autocomplete="off" placeholder="z. B. Vokabeltest Unit 3"></label>
       <div class="dlg-actions">
         <button value="delete" class="btn danger-text" id="event-delete">Löschen</button>
         <span class="spacer"></span>
         <button value="cancel" class="btn">Abbrechen</button>
         <button value="save" class="btn primary">Speichern</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Dialog: Test ansehen -->
+  <dialog id="dlg-test-view">
+    <form method="dialog" class="dlg">
+      <div class="row gap"><span class="pill" id="tv-type"></span><span class="spacer"></span><span class="tv-count" id="tv-count"></span></div>
+      <h2 id="tv-title"></h2>
+      <p class="muted small" id="tv-date"></p>
+      <h3 class="mini">Themen</h3>
+      <ul id="tv-topics" class="tv-topics"></ul>
+      <div class="dlg-actions">
+        <button value="edit" class="btn">Bearbeiten</button>
+        <span class="spacer"></span>
+        <button value="cancel" class="btn primary">Schließen</button>
       </div>
     </form>
   </dialog>

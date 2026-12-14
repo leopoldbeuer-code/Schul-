@@ -463,3 +463,24 @@ li.lesson > .main { border-left: 4px solid var(--c); padding-left: 10px; }
 .weight-row input[type=range] { flex: 1; min-width: 120px; accent-color: var(--accent); }
 .g-weight summary { cursor: pointer; color: var(--accent); font-size: 14px; font-weight: 600; }
 .g-weight .weight-row { margin-top: 10px; }
+
+/* ---------- Tests ---------- */
+.test-list { display: flex; flex-direction: column; gap: 8px; margin: 10px 0 4px; }
+.test-list:empty { display: none; }
+.test-item {
+  display: flex; align-items: center; gap: 10px; width: 100%; text-align: left; cursor: pointer;
+  border: none; border-radius: 14px; padding: 10px 12px; color: var(--text);
+  background: color-mix(in srgb, var(--danger) 10%, var(--card));
+  border-left: 4px solid var(--danger);
+}
+.test-item.test { background: color-mix(in srgb, var(--warn) 12%, var(--card)); border-left-color: var(--warn); }
+.test-item.referat, .test-item.sonstiges, .test-item.ausflug { background: var(--accent-soft); border-left-color: var(--accent); }
+.test-item .main { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+.test-item .main .small { color: var(--muted); }
+.test-icon { font-size: 18px; }
+.test-count { font-size: 13px; font-weight: 700; white-space: nowrap; }
+.tv-count { font-weight: 800; color: var(--accent); }
+.tv-topics { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 6px; font-size: 16px; }
+.pill.klausur { background: color-mix(in srgb, var(--danger) 18%, transparent); color: var(--danger); }
+.test-add { --c: var(--danger); }
+.chip.clickable { cursor: pointer; }

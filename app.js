@@ -10,6 +10,7 @@ const DAY_SHORT = ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'];
 const EVENT_TYPES = {
   klassenarbeit: 'Klassenarbeit',
   test: 'Test',
+  klausur: 'Klausur',
   referat: 'Referat',
   ausflug: 'Ausflug',
   sonstiges: 'Termin',
@@ -409,7 +410,9 @@ function renderToday() {
   const hw2 = state.homework.filter((h) => h.due === d2).sort((a, b) => Number(a.done) - Number(b.done));
   $('#tomorrow-homework').replaceChildren(...(hw2.length ? hw2.map((h) => miniHomework(h, true)) : [emptyItem('Keine Hausaufgaben.')]));
   const ev2 = state.events.filter((e) => e.date === d2);
-  $('#tomorrow-events').replaceChildren(...(ev2.length ? [el('h3', { class: 'mini' }, 'Termine'), el('ul', { class: 'list compact' }, ev2.map(eventItem))] : []));
+  $('#tomorrow-events').replaceChildren(...(ev2.length ? [el('h3', { class: 'mini' }, 'Tests'), el('div', { class: 'test-list' }, ev2.map((e) => testItem(e)))] : []));
+  const ev1 = state.events.filter((e) => e.date === d1);
+  $('#today-tests').replaceChildren(...ev1.map((e) => testItem(e)));
 
   // --- überfällig ---
   const overdue = state.homework.filter((h) => !h.done && h.due < todayIso()).sort((a, b) => a.due.localeCompare(b.due));
@@ -448,8 +451,8 @@ function renderHero(now) {
     k = 'Heute'; v = 'Schulfrei'; d = 'Genieß den Tag!';
   }
   const open = state.homework.filter((x) => !x.done).length;
-  const weekEnd = iso(addDays(now, 7));
-  const ev = state.events.filter((e) => e.date >= iso(now) && e.date <= weekEnd).length;
+  const nextTest = state.events.filter((e) => e.date >= iso(now)).sort((a, b) => a.date.localeCompare(b.date))[0];
+  const holiday = holidayInfo(now);
   const week = weekOf(now);
   $('#today-hero').replaceChildren(
     el('p', { class: 'date' }, now.toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'long' }) + (week ? ` · ${week}-Woche` : '')),
@@ -457,7 +460,8 @@ function renderHero(now) {
     el('div', { class: 'now' }, el('div', { class: 'k' }, k), el('div', { class: 'v' }, v), el('div', { class: 'd' }, d)),
     el('div', { class: 'chips' },
       el('span', { class: 'chip' }, open === 1 ? '1 offene Aufgabe' : `${open} offene Aufgaben`),
-      el('span', { class: 'chip' }, ev === 1 ? '1 Termin in 7 Tagen' : `${ev} Termine in 7 Tagen`)),
+      nextTest && el('span', { class: 'chip clickable', onclick: () => viewTest(nextTest) }, `${EVENT_TYPES[nextTest.type] || 'Test'}${nextTest.subject ? ' ' + nextTest.subject : ''} ${countdownText(nextTest.date)}`),
+      holiday && el('span', { class: 'chip' }, holiday)),
   );
 }
 
@@ -580,16 +584,17 @@ function renderHeftWeek(box) {
         isToday && el('span', { class: 'pill' }, 'Heute'),
         el('span', { class: 'spacer' }),
         dueHw.length > 0 && el('span', { class: `count ${openCount ? '' : 'ok'}` }, openCount ? `${openCount} offen` : 'alles erledigt ✓')),
-      evs.length > 0 && el('div', { class: 'heft-events' }, evs.map((e) => el('span', { class: `pill ${e.type}`, onclick: () => openEvent(e) }, e.title || EVENT_TYPES[e.type]))),
+      evs.length > 0 && el('div', { class: 'test-list' }, evs.map((e) => testItem(e))),
       dueHw.length
         ? el('ul', { class: 'heft-hw' }, dueHw.map((h) => heftHomework(h)))
         : el('p', { class: 'muted small heft-none' }, 'Keine Hausaufgaben'),
-      subjects.length > 0 && el('div', { class: 'heft-subjects' },
+      el('div', { class: 'heft-subjects' },
         subjects.map((s) => el('button', {
           class: 'subj-add', style: `--c:${subjectColor(s)}`,
           'aria-label': `Hausaufgabe für ${s} eintragen`,
           onclick: () => openHomework(null, { subject: s, due: ds }),
-        }, el('span', { class: 'plus' }, '＋'), s))),
+        }, el('span', { class: 'plus' }, '＋'), s)),
+        el('button', { class: 'subj-add test-add', onclick: () => openEvent(null, { date: ds }) }, el('span', { class: 'plus' }, '＋'), 'Test')),
     ));
   }
   box.replaceChildren(nav, el('div', { class: 'heft-grid' }, days));
@@ -937,15 +942,15 @@ setupDialog(dlgHomework, (action, f) => {
 /* Termin */
 let editingEvent = null;
 const dlgEvent = $('#dlg-event');
-function openEvent(e = null) {
+function openEvent(e = null, preset = null) {
   editingEvent = e;
   const f = $('form', dlgEvent);
-  $('#event-title').textContent = e ? 'Termin bearbeiten' : 'Neuer Termin';
+  $('#event-title').textContent = e ? 'Test bearbeiten' : 'Test eintragen';
   $('#event-delete').hidden = !e;
-  f.type.value = e ? e.type : 'klassenarbeit';
+  f.type.value = e ? e.type : 'test';
   f.title.value = e ? e.title : '';
-  f.subject.value = e ? e.subject : '';
-  f.date.value = e ? e.date : iso(addDays(new Date(), 7));
+  f.subject.value = e ? e.subject : (preset?.subject || '');
+  f.date.value = e ? e.date : (preset?.date || iso(addDays(new Date(), 7)));
   f.note.value = e ? e.note || '' : '';
   dlgEvent.showModal();
 }
@@ -968,7 +973,7 @@ setupDialog(dlgEvent, (action, f) => {
     note: f.note.value.trim(),
   };
   if (editingEvent) Object.assign(editingEvent, data);
-  else { state.events.push({ id: uid(), ...data }); toast('Termin gespeichert'); }
+  else { state.events.push({ id: uid(), ...data }); toast('Test gespeichert'); }
   save(); render();
 });
 
@@ -1114,6 +1119,7 @@ $('#login-profile').addEventListener('submit', (e) => {
   const f = e.target;
   state.profile = { name: f.name.value.trim(), grade: Number(f.grade.value), land: f.land.value };
   save();
+  loadHolidays();
   $('.login-legal').hidden = false;
   $('#login-profile').hidden = true;
   enterApp();
@@ -1145,7 +1151,7 @@ $('#logout').addEventListener('click', () => {
 /* ---------- Profil und App-Farbe ---------- */
 $('#p-name').addEventListener('change', (e) => { state.profile = { ...state.profile, name: e.target.value.trim() }; save(); });
 $('#p-grade').addEventListener('change', (e) => { state.profile = { ...state.profile, grade: Number(e.target.value) || null }; save(); });
-$('#p-land').addEventListener('change', (e) => { state.profile = { ...state.profile, land: e.target.value }; save(); });
+$('#p-land').addEventListener('change', (e) => { state.profile = { ...state.profile, land: e.target.value }; save(); loadHolidays(); });
 $$('#accent-picker button').forEach((b) => b.addEventListener('click', () => {
   state.settings.accent = b.dataset.accent;
   save(); applyTheme(); renderSettings();
@@ -1302,10 +1308,102 @@ $('#g-weight-reset').addEventListener('click', () => {
 });
 setupDialog(dlgGrades, () => {});
 
+
+/* ---------- Tests und Klassenarbeiten ---------- */
+function countdownText(date) {
+  const d = daysBetween(todayIso(), date);
+  if (d === 0) return 'heute';
+  if (d === 1) return 'morgen';
+  if (d < 0) return 'vorbei';
+  return `in ${d} Tagen`;
+}
+function topicsOf(e) {
+  return (e.note || '').split('\n').map((t) => t.replace(/^[-•*]\s*/, '').trim()).filter(Boolean);
+}
+// Kachel für einen Test: kurz, antippen zeigt die Themen
+function testItem(e) {
+  const n = topicsOf(e).length;
+  return el('button', { class: `test-item ${e.type}`, style: `--c:${subjectColor(e.subject)}`, onclick: () => viewTest(e) },
+    el('span', { class: 'test-icon' }, '✎'),
+    el('span', { class: 'main' },
+      el('b', {}, `${EVENT_TYPES[e.type] || 'Test'}${e.subject ? ' · ' + e.subject : ''}`),
+      el('span', { class: 'small' }, [e.title && e.title !== `${EVENT_TYPES[e.type]} ${e.subject}`.trim() ? e.title : null, n ? `${n} ${n === 1 ? 'Thema' : 'Themen'}` : 'Themen eintragen'].filter(Boolean).join(' · '))),
+    el('span', { class: 'test-count' }, countdownText(e.date)),
+  );
+}
+let viewingTest = null;
+const dlgTestView = $('#dlg-test-view');
+function viewTest(e) {
+  viewingTest = e;
+  $('#tv-type').textContent = EVENT_TYPES[e.type] || 'Test';
+  $('#tv-type').className = `pill ${e.type}`;
+  $('#tv-count').textContent = countdownText(e.date);
+  $('#tv-title').textContent = e.title || [EVENT_TYPES[e.type], e.subject].filter(Boolean).join(' ');
+  $('#tv-date').textContent = formatDate(e.date);
+  const topics = topicsOf(e);
+  $('#tv-topics').replaceChildren(...(topics.length ? topics.map((t) => el('li', {}, t)) : [el('li', { class: 'muted' }, 'Noch keine Themen eingetragen. Tippe auf „Bearbeiten“.')]));
+  dlgTestView.showModal();
+}
+setupDialog(dlgTestView, (action) => {
+  if (action === 'edit') setTimeout(() => openEvent(viewingTest), 0);
+});
+
+/* ---------- Ferien-Countdown ---------- */
+// Ferientermine kommen von ferien-api.de (nur das Bundesland wird gesendet) und werden gespeichert.
+const LAND_CODES = {
+  'Baden-Württemberg': 'BW', 'Bayern': 'BY', 'Berlin': 'BE', 'Brandenburg': 'BB', 'Bremen': 'HB', 'Hamburg': 'HH',
+  'Hessen': 'HE', 'Mecklenburg-Vorpommern': 'MV', 'Niedersachsen': 'NI', 'Nordrhein-Westfalen': 'NW',
+  'Rheinland-Pfalz': 'RP', 'Saarland': 'SL', 'Sachsen': 'SN', 'Sachsen-Anhalt': 'ST', 'Schleswig-Holstein': 'SH', 'Thüringen': 'TH',
+};
+const HOLIDAY_KEY = 'schulplaner.ferien';
+function holidayCache() {
+  try { return JSON.parse(localStorage.getItem(HOLIDAY_KEY)) || null; } catch (e) { return null; }
+}
+function niceHolidayName(n) {
+  const first = (n || 'Ferien').split(' ')[0];
+  return first.charAt(0).toUpperCase() + first.slice(1);
+}
+async function loadHolidays() {
+  const code = LAND_CODES[state.profile?.land];
+  if (!code) return;
+  const cache = holidayCache();
+  if (cache && cache.code === code && Date.now() - cache.at < 7 * 86400000) return;
+  const year = new Date().getFullYear();
+  const list = [];
+  for (const y of [year, year + 1]) {
+    try {
+      const r = await fetch(`https://ferien-api.de/api/v1/holidays/${code}/${y}`);
+      if (r.ok) list.push(...(await r.json()));
+    } catch (e) { /* offline oder Dienst nicht erreichbar */ }
+  }
+  if (!list.length) return;
+  const items = list.map((h) => ({ name: niceHolidayName(h.name), start: h.start.slice(0, 10), end: h.end.slice(0, 10) }));
+  localStorage.setItem(HOLIDAY_KEY, JSON.stringify({ code, at: Date.now(), items }));
+  if (currentView === 'today') renderToday();
+}
+// Text für den Countdown, z. B. "Weihnachtsferien in 9 Tagen"
+function holidayInfo(now) {
+  const cache = holidayCache();
+  const code = LAND_CODES[state.profile?.land];
+  if (!cache || cache.code !== code) return null;
+  const today = iso(now);
+  const items = cache.items.slice().sort((a, b) => a.start.localeCompare(b.start));
+  const current = items.find((h) => h.start <= today && today <= h.end);
+  if (current) {
+    const left = daysBetween(today, current.end);
+    return `${current.name}! Noch ${left + 1} ${left === 0 ? 'Tag' : 'Tage'} frei`;
+  }
+  const next = items.find((h) => h.start > today);
+  if (!next) return null;
+  const d = daysBetween(today, next.start);
+  return `${next.name} in ${d} ${d === 1 ? 'Tag' : 'Tagen'}`;
+}
+
 /* ---------- Start ---------- */
 
 applyTheme();
 if (!getAuth()) showLogin();
+loadHolidays();
 const startView = location.hash.slice(1);
 showView(['today', 'timetable', 'homework', 'events', 'grades', 'settings'].includes(startView) ? startView : 'today');
 
