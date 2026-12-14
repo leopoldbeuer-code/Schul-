@@ -42,6 +42,7 @@ function defaultState() {
     gradeSettings: { scale: null, weight: 50, perSubject: {} },
     rewards: normalizeRewards(),
     dayTimes: {},   // "tag-stunde" -> { start, end }: abweichende Zeiten an einzelnen Tagen
+    font: { glyphs: {} }, // eigene Handschrift: Zeichen -> Striche
   };
 }
 
@@ -72,6 +73,7 @@ function normalize(data) {
     gradeSettings: { scale: null, weight: 50, perSubject: {}, ...(data.gradeSettings || {}) },
     rewards: normalizeRewards(data.rewards, data.settings),
     dayTimes: data.dayTimes && typeof data.dayTimes === 'object' ? data.dayTimes : {},
+    font: data.font && typeof data.font === 'object' ? data.font : { glyphs: {} },
   };
 }
 
@@ -320,6 +322,7 @@ function render() {
   if (currentView === 'settings') renderSettings();
   if (currentView === 'grades') renderGrades();
   if (currentView === 'rewards') renderRewards();
+  if (currentView === 'font') renderFont();
   renderCoins();
 }
 
@@ -1749,13 +1752,275 @@ function motivation(grades, avg, scale) {
   return 'Nicht aufgeben! Frag nach, übe mit dem Fokus-Timer, und die nächste Note wird besser. 💡';
 }
 
+
+/* ---------- Meine Schrift: getippter Text in eigener Handschrift ---------- */
+// Jedes Zeichen wird als Striche gespeichert (Punkte von 0 bis 1 im Feld).
+// Im Feld: Grundlinie bei 0.72, Höhe kleiner Buchstaben bei 0.45, Oberlänge bei 0.18.
+const GLYPH_CHARS = [
+  ...'abcdefghijklmnopqrstuvwxyz', ...'äöüß',
+  ...'ABCDEFGHIJKLMNOPQRSTUVWXYZ', ...'ÄÖÜ',
+  ...'0123456789', ...'.,!?-:;()"\'+=/%',
+];
+const BASE = 0.72, XH = 0.45, ASC = 0.18;
+let capIndex = 0;
+let capStrokes = [];
+let fontMode = 'write';
+let fontPaper = 'lined';
+let fontColor = '#1e3a8a';
+
+function glyphs() { return state.font.glyphs; }
+
+/* --- Aufnehmen --- */
+const capCanvas = $('#cap-canvas');
+function drawCapGuides(ctx, w, h) {
+  ctx.clearRect(0, 0, w, h);
+  ctx.fillStyle = '#ffffff';
+  ctx.fillRect(0, 0, w, h);
+  const line = (y, color, dash) => {
+    ctx.beginPath(); ctx.setLineDash(dash || []); ctx.strokeStyle = color; ctx.lineWidth = 2;
+    ctx.moveTo(0, y * h); ctx.lineTo(w, y * h); ctx.stroke(); ctx.setLineDash([]);
+  };
+  line(ASC, '#e5e7eb', [8, 8]);
+  line(XH, '#cbd5e1', [10, 8]);
+  line(BASE, '#3b82f6');
+  line(0.9, '#e5e7eb', [8, 8]);
+}
+function drawStrokes(ctx, strokes, map, width, color) {
+  ctx.strokeStyle = color; ctx.lineWidth = width; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  for (const s of strokes) {
+    if (!s.length) continue;
+    ctx.beginPath();
+    const [x0, y0] = map(s[0]);
+    ctx.moveTo(x0, y0);
+    if (s.length === 1) { ctx.lineTo(x0 + 0.1, y0 + 0.1); }
+    for (let i = 1; i < s.length; i++) {
+      const [x1, y1] = map(s[i]);
+      if (i < s.length - 1) {
+        const [x2, y2] = map(s[i + 1]);
+        ctx.quadraticCurveTo(x1, y1, (x1 + x2) / 2, (y1 + y2) / 2);
+      } else ctx.lineTo(x1, y1);
+    }
+    ctx.stroke();
+  }
+}
+function redrawCapture() {
+  const ctx = capCanvas.getContext('2d');
+  const w = capCanvas.width, h = capCanvas.height;
+  drawCapGuides(ctx, w, h);
+  drawStrokes(ctx, capStrokes, ([x, y]) => [x * w, y * h], w * 0.018, '#111');
+}
+function capPoint(e) {
+  const r = capCanvas.getBoundingClientRect();
+  return [Math.round(((e.clientX - r.left) / r.width) * 1000) / 1000, Math.round(((e.clientY - r.top) / r.height) * 1000) / 1000];
+}
+let capDrawing = false;
+capCanvas.addEventListener('pointerdown', (e) => {
+  e.preventDefault();
+  capCanvas.setPointerCapture(e.pointerId);
+  capDrawing = true;
+  capStrokes.push([capPoint(e)]);
+  redrawCapture();
+});
+capCanvas.addEventListener('pointermove', (e) => {
+  if (!capDrawing) return;
+  const s = capStrokes[capStrokes.length - 1];
+  const p = capPoint(e);
+  const last = s[s.length - 1];
+  if (Math.hypot(p[0] - last[0], p[1] - last[1]) > 0.008) { s.push(p); redrawCapture(); }
+});
+const capEnd = () => { if (capDrawing) { capDrawing = false; storeCapture(); } };
+capCanvas.addEventListener('pointerup', capEnd);
+capCanvas.addEventListener('pointercancel', capEnd);
+
+function storeCapture() {
+  const ch = GLYPH_CHARS[capIndex];
+  if (capStrokes.length) state.font.glyphs[ch] = { strokes: capStrokes };
+  else delete state.font.glyphs[ch];
+  save();
+  renderGlyphGrid();
+  $('#cap-progress').textContent = `${GLYPH_CHARS.filter((c) => glyphs()[c]).length} von ${GLYPH_CHARS.length} Zeichen geschrieben`;
+}
+function selectGlyph(i) {
+  capIndex = (i + GLYPH_CHARS.length) % GLYPH_CHARS.length;
+  const g = glyphs()[GLYPH_CHARS[capIndex]];
+  capStrokes = g ? g.strokes.map((s) => s.slice()) : [];
+  $('#cap-char').textContent = GLYPH_CHARS[capIndex];
+  const done = GLYPH_CHARS.filter((c) => glyphs()[c]).length;
+  $('#cap-progress').textContent = `${done} von ${GLYPH_CHARS.length} Zeichen geschrieben`;
+  redrawCapture();
+  renderGlyphGrid();
+}
+$('#cap-next').addEventListener('click', () => selectGlyph(capIndex + 1));
+$('#cap-prev').addEventListener('click', () => selectGlyph(capIndex - 1));
+$('#cap-clear').addEventListener('click', () => { capStrokes = []; storeCapture(); redrawCapture(); });
+
+function renderGlyphGrid() {
+  $('#glyph-grid').replaceChildren(...GLYPH_CHARS.map((ch, i) => {
+    const has = !!glyphs()[ch];
+    const b = el('button', { class: `glyph-cell ${has ? 'has' : ''} ${i === capIndex ? 'active' : ''}`, onclick: () => selectGlyph(i), 'aria-label': `Zeichen ${ch}` });
+    if (has) {
+      const c = document.createElement('canvas');
+      c.width = 80; c.height = 80;
+      drawStrokes(c.getContext('2d'), glyphs()[ch].strokes, ([x, y]) => [x * 80, y * 80], 2.4, '#111');
+      b.append(c);
+    } else b.append(el('span', {}, ch));
+    return b;
+  }));
+}
+
+/* --- Text setzen --- */
+// Breite eines Zeichens aus seinen Strichen
+function glyphBox(g) {
+  let min = 1, max = 0;
+  for (const s of g.strokes) for (const [x] of s) { if (x < min) min = x; if (x > max) max = x; }
+  if (max < min) { min = 0.4; max = 0.6; }
+  return { min, max, w: max - min };
+}
+// kleiner Zufall, damit gleiche Buchstaben nicht identisch aussehen (immer gleich pro Text)
+function seeded(n) {
+  let x = Math.sin(n * 9301 + 49297) * 233280;
+  return x - Math.floor(x);
+}
+function layoutText(text, size, maxWidth, ctxFallback) {
+  // size = Höhe eines Feldes in Pixeln
+  const gap = size * 0.06, space = size * 0.32;
+  const lines = [];
+  for (const para of text.split('\n')) {
+    let line = [], lineW = 0;
+    const words = para.split(/ +/);
+    for (const word of words) {
+      const chars = [...word].map((ch) => {
+        const g = glyphs()[ch] || glyphs()[ch.toLowerCase()];
+        if (g) { const b = glyphBox(g); return { ch, g, b, w: b.w * size + gap }; }
+        ctxFallback.font = `${size * 0.5}px "Segoe Print", "Bradley Hand", "Noteworthy", cursive`;
+        return { ch, w: ctxFallback.measureText(ch).width + gap };
+      });
+      const wordW = chars.reduce((a, c) => a + c.w, 0);
+      if (line.length && lineW + space + wordW > maxWidth) { lines.push(line); line = []; lineW = 0; }
+      if (line.length) lineW += space;
+      line.push({ chars, x: lineW });
+      lineW += wordW;
+    }
+    lines.push(line);
+  }
+  return lines;
+}
+
+const fontCanvas = $('#font-canvas');
+function drawPaper(ctx, w, h, lineH, top, left) {
+  ctx.fillStyle = fontPaper === 'card' ? '#fffdf5' : '#ffffff';
+  ctx.fillRect(0, 0, w, h);
+  if (fontPaper === 'lined' || fontPaper === 'card') {
+    ctx.strokeStyle = fontPaper === 'card' ? '#bfdbfe' : '#c7d2fe'; ctx.lineWidth = 1.5;
+    for (let y = top + lineH * BASE; y < h - 4; y += lineH) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke(); }
+    if (fontPaper === 'card') {
+      ctx.strokeStyle = '#fca5a5'; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(0, top * 0.75); ctx.lineTo(w, top * 0.75); ctx.stroke();
+    } else {
+      ctx.strokeStyle = '#fca5a5'; ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.moveTo(left - 10, 0); ctx.lineTo(left - 10, h); ctx.stroke();
+    }
+  } else if (fontPaper === 'grid') {
+    const step = lineH / 4;
+    ctx.strokeStyle = '#dbe3ef'; ctx.lineWidth = 1;
+    for (let x = 0; x < w; x += step) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke(); }
+    for (let y = 0; y < h; y += step) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke(); }
+  }
+}
+function renderHandwriting() {
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  const cssW = Math.min(fontCanvas.parentElement.clientWidth || 700, 1000);
+  const size = Number($('#font-size').value) * 1.6; // Feldhöhe
+  const lineH = size * 0.75;
+  const left = fontPaper === 'lined' ? 46 : 24, top = fontPaper === 'card' ? 46 : 20;
+  const measure = fontCanvas.getContext('2d');
+  const text = $('#font-text').value || (Object.keys(glyphs()).length ? 'Hallo! Das ist meine Handschrift.' : '');
+  const lines = layoutText(text, size, cssW - left - 24, measure);
+  let cssH = Math.max(top + lines.length * lineH + lineH * 0.6, fontPaper === 'card' ? cssW * 0.6 : 240);
+  fontCanvas.width = cssW * dpr; fontCanvas.height = cssH * dpr;
+  fontCanvas.style.width = `${cssW}px`; fontCanvas.style.height = `${cssH}px`;
+  const ctx = fontCanvas.getContext('2d');
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  drawPaper(ctx, cssW, cssH, lineH, top, left);
+  let n = 0;
+  lines.forEach((line, li) => {
+    const boxTop = top + li * lineH + lineH * BASE - size * BASE; // Grundlinie auf die Linie legen
+    for (const word of line) {
+      let x = left + word.x;
+      for (const c of word.chars) {
+        n++;
+        const jy = (seeded(n) - 0.5) * size * 0.025;
+        const rot = (seeded(n + 7) - 0.5) * 0.05;
+        if (c.g) {
+          const ox = x - c.b.min * size;
+          const cx = x + (c.b.w * size) / 2, cy = boxTop + BASE * size;
+          drawStrokes(ctx, c.g.strokes, ([px, py]) => {
+            let X = ox + px * size, Y = boxTop + py * size + jy;
+            const dx = X - cx, dy = Y - cy;
+            return [cx + dx * Math.cos(rot) - dy * Math.sin(rot), cy + dx * Math.sin(rot) + dy * Math.cos(rot)];
+          }, Math.max(1.4, size * 0.022), fontColor);
+        } else {
+          ctx.fillStyle = fontColor;
+          ctx.font = `${size * 0.5}px "Segoe Print", "Bradley Hand", "Noteworthy", cursive`;
+          ctx.fillText(c.ch, x, boxTop + BASE * size + jy);
+        }
+        x += c.w;
+      }
+    }
+  });
+}
+
+function renderFont() {
+  $$('#font-mode button').forEach((b) => b.classList.toggle('active', b.dataset.mode === fontMode));
+  $('#font-write').hidden = fontMode !== 'write';
+  $('#font-letters').hidden = fontMode !== 'letters';
+  const done = GLYPH_CHARS.filter((c) => glyphs()[c]).length;
+  if (fontMode === 'letters') { selectGlyph(capIndex); return; }
+  $('#font-status').replaceChildren(done
+    ? `${done} von ${GLYPH_CHARS.length} Zeichen sind in deiner Handschrift. Fehlende Zeichen erscheinen in einer Ersatzschrift.`
+    : el('span', {}, 'Du hast noch keine Buchstaben geschrieben. ', el('a', { href: '#', onclick: (e) => { e.preventDefault(); fontMode = 'letters'; renderFont(); } }, 'Jetzt deine Buchstaben aufnehmen ›')));
+  renderHandwriting();
+}
+$$('#font-mode button').forEach((b) => b.addEventListener('click', () => { fontMode = b.dataset.mode; renderFont(); }));
+$$('#font-paper button').forEach((b) => b.addEventListener('click', () => {
+  fontPaper = b.dataset.paper;
+  $$('#font-paper button').forEach((x) => x.classList.toggle('active', x === b));
+  renderHandwriting();
+}));
+$$('#font-colors button').forEach((b) => b.addEventListener('click', () => {
+  fontColor = b.dataset.color;
+  $$('#font-colors button').forEach((x) => x.classList.toggle('active', x === b));
+  renderHandwriting();
+}));
+$('#font-size').addEventListener('input', renderHandwriting);
+$('#font-text').addEventListener('input', renderHandwriting);
+window.addEventListener('resize', () => { if (currentView === 'font' && fontMode === 'write') renderHandwriting(); });
+
+$('#font-save').addEventListener('click', () => {
+  fontCanvas.toBlob(async (blob) => {
+    const file = new File([blob], 'meine-schrift.png', { type: 'image/png' });
+    if (navigator.canShare && navigator.canShare({ files: [file] })) {
+      try { await navigator.share({ files: [file], title: 'Meine Schrift' }); return; } catch (e) { if (e.name === 'AbortError') return; }
+    }
+    const a = el('a', { href: URL.createObjectURL(blob), download: 'meine-schrift.png' });
+    document.body.append(a); a.click(); a.remove();
+  }, 'image/png');
+});
+$('#font-print').addEventListener('click', () => {
+  const img = $('#print-img') || el('img', { id: 'print-img', alt: '' });
+  img.src = fontCanvas.toDataURL('image/png');
+  document.body.append(img);
+  document.body.classList.add('printing');
+  setTimeout(() => { window.print(); document.body.classList.remove('printing'); }, 100);
+});
+
 /* ---------- Start ---------- */
 
 applyTheme();
 if (!getAuth()) showLogin();
 loadHolidays();
 const startView = location.hash.slice(1);
-showView(['today', 'timetable', 'homework', 'events', 'grades', 'rewards', 'settings'].includes(startView) ? startView : 'today');
+showView(['today', 'timetable', 'homework', 'events', 'font', 'grades', 'rewards', 'settings'].includes(startView) ? startView : 'today');
 
 // Jede Minute aktualisieren (z. B. "Jetzt"-Markierung)
 setInterval(() => { if (currentView === 'today' && !document.querySelector('dialog[open]')) renderToday(); }, 60000);

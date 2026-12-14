@@ -206,6 +206,67 @@
       </div>
     </section>
 
+    <!-- Meine Schrift -->
+    <section id="view-font" class="view" data-title="Meine Schrift" hidden>
+      <div class="segmented" id="font-mode">
+        <button data-mode="write" class="active">Text schreiben</button>
+        <button data-mode="letters">Buchstaben aufnehmen</button>
+      </div>
+
+      <div id="font-write">
+        <div class="card">
+          <p class="muted small" id="font-status"></p>
+          <textarea id="font-text" rows="4" class="font-input" placeholder="Tippe oder füge hier deinen Text ein, z. B. deinen Lernzettel …"></textarea>
+          <div class="font-options">
+            <div class="segmented" id="font-paper">
+              <button data-paper="lined" class="active">Liniert</button>
+              <button data-paper="grid">Kariert</button>
+              <button data-paper="blank">Blanko</button>
+              <button data-paper="card">Karteikarte</button>
+            </div>
+            <div class="row gap wrap">
+              <div class="pen-colors" id="font-colors">
+                <button data-color="#1e3a8a" class="active" style="background:#1e3a8a" aria-label="Blau"></button>
+                <button data-color="#111111" style="background:#111111" aria-label="Schwarz"></button>
+                <button data-color="#b91c1c" style="background:#b91c1c" aria-label="Rot"></button>
+                <button data-color="#047857" style="background:#047857" aria-label="Grün"></button>
+                <button data-color="#7c3aed" style="background:#7c3aed" aria-label="Lila"></button>
+              </div>
+              <label class="size-label">Größe <input type="range" id="font-size" min="24" max="72" step="2" value="40"></label>
+            </div>
+          </div>
+        </div>
+        <div class="paper-wrap"><canvas id="font-canvas" class="paper"></canvas></div>
+        <div class="row gap wrap font-actions">
+          <button class="btn primary" id="font-save">Als Bild speichern</button>
+          <button class="btn" id="font-print">Drucken / PDF</button>
+        </div>
+      </div>
+
+      <div id="font-letters" hidden>
+        <div class="card">
+          <p class="muted small">Schreib jeden Buchstaben einmal in das Feld, am besten mit dem Apple Pencil. Die blaue Linie ist die Grundlinie, die gestrichelte die Höhe von kleinen Buchstaben wie „a“.</p>
+          <div class="capture">
+            <div class="capture-head">
+              <span class="capture-char" id="cap-char">a</span>
+              <span class="muted small" id="cap-progress"></span>
+            </div>
+            <canvas id="cap-canvas" class="cap-canvas" width="600" height="600"></canvas>
+            <div class="row gap wrap">
+              <button class="btn" id="cap-prev">‹ Zurück</button>
+              <button class="btn" id="cap-clear">Löschen</button>
+              <span class="spacer"></span>
+              <button class="btn primary" id="cap-next">Weiter ›</button>
+            </div>
+          </div>
+        </div>
+        <div class="card">
+          <h2>Alle Zeichen</h2>
+          <div class="glyph-grid" id="glyph-grid"></div>
+        </div>
+      </div>
+    </section>
+
     <!-- Belohnungen -->
     <section id="view-rewards" class="view" data-title="Belohnungen" hidden>
       <div class="hero grades-hero" id="rewards-hero"></div>
@@ -326,6 +387,7 @@
     <button data-view="today" class="active"><span class="ti">☀︎</span><span>Heute</span></button>
     <button data-view="timetable"><span class="ti">▦</span><span>Stundenplan</span></button>
     <button data-view="homework"><span class="ti">✎</span><span>Hausaufgaben</span></button>
+    <button data-view="font"><span class="ti">✍︎</span><span>Schrift</span></button>
     <button data-view="grades"><span class="ti">★</span><span>Noten</span></button>
     <button data-view="settings"><span class="ti">⚙︎</span><span>Einstellungen</span></button>
   </nav>
