@@ -48,6 +48,7 @@ function defaultState() {
     changes: {},    // "datum|stunde" -> Ausfall/Vertretung
     cardStats: {},
     stats: {},      // "datum" -> { hw, cards, quiz, focusMin, plan }
+    klasse: { username: '', cls: null, members: [], posts: [], reports: [] },
   };
 }
 
@@ -91,6 +92,7 @@ function normalize(data) {
     changes: data.changes && typeof data.changes === 'object' ? data.changes : {},
     cardStats: data.cardStats && typeof data.cardStats === 'object' ? data.cardStats : {},
     stats: data.stats && typeof data.stats === 'object' ? data.stats : {},
+    klasse: { username: '', cls: null, members: [], posts: [], reports: [], ...(data.klasse || {}) },
   };
 }
 
@@ -328,6 +330,7 @@ $$('.tabbar button').forEach((b) => b.addEventListener('click', () => {
   showView(b.dataset.view);
 }));
 $('#settings-btn').addEventListener('click', () => showView('settings'));
+$$('.extra-btn').forEach((b) => b.addEventListener('click', () => showView(b.dataset.go)));
 
 $('#add-btn').addEventListener('click', () => {
   if (currentView === 'events') openEvent();
@@ -348,6 +351,7 @@ function render() {
   if (currentView === 'rewards') renderRewards();
   if (currentView === 'font') renderFont();
   if (currentView === 'cards') renderCards();
+  if (currentView === 'klasse') renderKlasse();
   renderCoins();
 }
 
@@ -1784,7 +1788,11 @@ function showFocus() {
   const opt = FOCUS_OPTIONS.find((o) => o.min === f.min) || { coins: 5 };
   $('#focus-label').textContent = `Fokus · ${f.min} Minuten`;
   $('#focus-reward').textContent = `Halte durch: +${opt.coins} 🪙`;
-  if (!dlgFocus.open) dlgFocus.showModal();
+  if (!dlgFocus.open) {
+    dlgFocus.showModal();
+    renderSoundPicker();
+    startSound(localStorage.getItem(SOUND_KEY) || 'none');
+  }
   clearInterval(focusTick);
   const tick = () => {
     const left = Math.max(0, f.end - Date.now());
@@ -3283,7 +3291,7 @@ function renderQuiz() {
     $('.quiz-q', stage).classList.add(ok ? 'ok' : 'bad');
     setTimeout(next, ok ? 650 : 1600);
   };
-  const modeSwitch = quiz.cards.length >= 4 && el('div', { class: 'segmented quiz-mode' },
+  const modeSwitch = quiz.cards.length < 4 ? '' : el('div', { class: 'segmented quiz-mode' },
     el('button', { type: 'button', class: quiz.mode === 'choice' ? 'active' : '', onclick: () => { quiz.mode = 'choice'; renderQuiz(); } }, 'Auswählen'),
     el('button', { type: 'button', class: quiz.mode === 'type' ? 'active' : '', onclick: () => { quiz.mode = 'type'; renderQuiz(); } }, 'Eintippen'));
   const head = el('div', { class: 'quiz-q' }, el('span', { class: 'side' }, `${qSide} → ${aSide}`), el('div', { class: 'word' }, q));
@@ -3389,6 +3397,7 @@ const TUT_STEPS = [
   { art: '☀︎', view: 'today', title: 'Heute', text: 'Hier siehst du deine Stunden, was fällig ist und was morgen in den Ranzen muss. Mit ⇄ markierst du Ausfall oder Vertretung.' },
   { art: '✎', view: 'homework', title: 'Hausaufgaben', text: 'Trag Aufgaben mit ＋ ein und hak sie ab. Mit dem Fokus-Timer arbeitest du ungestört und sammelst Münzen.' },
   { art: '❏', view: 'cards', title: 'Karteikarten', text: 'Fotografier deine Vokabelliste, die App macht Karten daraus. Was du schon kannst, kommt seltener dran.' },
+  { art: '☺︎', view: 'klasse', title: 'Klasse', text: 'Teilt Hausaufgaben und Tests mit eurer Klasse. Wer krank war, fragt „Was war heute?“, und wer ein Protokoll schreibt, bekommt Münzen.' },
   { art: '★', view: 'grades', title: 'Noten', text: 'Trag Noten ein und sieh deinen Schnitt. Der Notenrechner sagt dir, welche Note du für dein Ziel brauchst.' },
   { art: '🪙', title: 'Münzen und Serien', text: 'Für Hausaufgaben, gepackten Ranzen, Fokus und Lernen gibt es Münzen. Damit schaltest du Farben und Hintergründe frei.' },
 ];
@@ -3485,13 +3494,374 @@ function questRing(items, q) {
   return wrap;
 }
 
+/* ---------- Fokus-Sounds (werden im Browser erzeugt, keine Dateien, keine Lizenzfragen) ---------- */
+const SOUNDS = [
+  { id: 'none', icon: '🔇', name: 'Stille' },
+  { id: 'rain', icon: '🌧', name: 'Regen' },
+  { id: 'forest', icon: '🌲', name: 'Wald' },
+  { id: 'sea', icon: '🌊', name: 'Meer' },
+  { id: 'brown', icon: '〰️', name: 'Rauschen' },
+];
+const SOUND_KEY = 'schulplaner.sound';
+let audio = null;
+function noiseBuffer(ctx, type) {
+  const len = ctx.sampleRate * 4;
+  const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+  const d = buf.getChannelData(0);
+  let last = 0, b0 = 0, b1 = 0, b2 = 0;
+  for (let i = 0; i < len; i++) {
+    const w = Math.random() * 2 - 1;
+    if (type === 'brown') { last = (last + 0.02 * w) / 1.02; d[i] = last * 3.5; }
+    else if (type === 'pink') { b0 = 0.99765 * b0 + w * 0.099; b1 = 0.963 * b1 + w * 0.2965; b2 = 0.57 * b2 + w * 1.0527; d[i] = (b0 + b1 + b2 + w * 0.1848) * 0.11; }
+    else d[i] = w * 0.5;
+  }
+  return buf;
+}
+function loopNoise(ctx, type, dest) {
+  const src = ctx.createBufferSource();
+  src.buffer = noiseBuffer(ctx, type); src.loop = true; src.connect(dest); src.start();
+  return src;
+}
+function startSound(id) {
+  stopSound();
+  if (id === 'none' || !(window.AudioContext || window.webkitAudioContext)) return;
+  const ctx = new (window.AudioContext || window.webkitAudioContext)();
+  const master = ctx.createGain();
+  master.gain.setValueAtTime(0, ctx.currentTime);
+  master.gain.linearRampToValueAtTime(0.5, ctx.currentTime + 2); // sanft einblenden
+  master.connect(ctx.destination);
+  const timers = [];
+  if (id === 'rain') {
+    const hp = ctx.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 600;
+    const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 7000;
+    hp.connect(lp); lp.connect(master);
+    loopNoise(ctx, 'pink', hp);
+    // einzelne Tropfen
+    const drop = () => {
+      const o = ctx.createOscillator(), g = ctx.createGain(), t = ctx.currentTime;
+      o.frequency.setValueAtTime(1800 + Math.random() * 2500, t);
+      o.frequency.exponentialRampToValueAtTime(400, t + 0.05);
+      g.gain.setValueAtTime(0.04 * Math.random(), t); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.06);
+      o.connect(g); g.connect(master); o.start(t); o.stop(t + 0.07);
+      timers.push(setTimeout(drop, 20 + Math.random() * 120));
+    };
+    drop();
+  } else if (id === 'sea') {
+    const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 900;
+    const wave = ctx.createGain(); wave.gain.value = 0.5;
+    const lfo = ctx.createOscillator(), lfoGain = ctx.createGain();
+    lfo.frequency.value = 0.09; lfoGain.gain.value = 0.45; lfo.connect(lfoGain); lfoGain.connect(wave.gain); lfo.start();
+    lp.connect(wave); wave.connect(master);
+    loopNoise(ctx, 'pink', lp);
+  } else if (id === 'forest') {
+    const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 500;
+    const wind = ctx.createGain(); wind.gain.value = 0.35;
+    lp.connect(wind); wind.connect(master);
+    loopNoise(ctx, 'brown', lp);
+    // Vogelzwitschern: kurze, schnelle Tonbögen
+    const bird = () => {
+      const t0 = ctx.currentTime, n = 2 + Math.floor(Math.random() * 4), base = 2200 + Math.random() * 1800;
+      for (let i = 0; i < n; i++) {
+        const o = ctx.createOscillator(), g = ctx.createGain(), t = t0 + i * 0.13;
+        o.type = 'sine';
+        o.frequency.setValueAtTime(base, t);
+        o.frequency.exponentialRampToValueAtTime(base * (1.3 + Math.random() * 0.4), t + 0.05);
+        o.frequency.exponentialRampToValueAtTime(base * 0.9, t + 0.1);
+        g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.05, t + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.11);
+        o.connect(g); g.connect(master); o.start(t); o.stop(t + 0.12);
+      }
+      timers.push(setTimeout(bird, 1500 + Math.random() * 5000));
+    };
+    timers.push(setTimeout(bird, 800));
+  } else if (id === 'brown') {
+    loopNoise(ctx, 'brown', master);
+  }
+  audio = { ctx, master, timers };
+}
+function stopSound() {
+  if (!audio) return;
+  const a = audio; audio = null;
+  a.timers.forEach(clearTimeout);
+  try {
+    a.master.gain.cancelScheduledValues(a.ctx.currentTime);
+    a.master.gain.setValueAtTime(a.master.gain.value, a.ctx.currentTime);
+    a.master.gain.linearRampToValueAtTime(0, a.ctx.currentTime + 0.6);
+  } catch (e) { /* egal */ }
+  setTimeout(() => a.ctx.close().catch(() => {}), 700);
+}
+function renderSoundPicker() {
+  const cur = localStorage.getItem(SOUND_KEY) || 'none';
+  $('#focus-sounds').replaceChildren(...SOUNDS.map((s) => el('button', {
+    type: 'button', class: `sound-btn ${s.id === cur ? 'on' : ''}`,
+    onclick: () => { localStorage.setItem(SOUND_KEY, s.id); startSound(s.id); renderSoundPicker(); buzz(8); },
+  }, el('span', { class: 'si' }, s.icon), el('span', {}, s.name))));
+}
+dlgFocus.addEventListener('close', stopSound);
+
+/* ---------- Klasse: gemeinsamer Klassen-Feed ---------- */
+// Vorschau-Modus: alles bleibt auf diesem Gerät, bis die Server-Verbindung (Supabase) steht.
+// Alle Zugriffe laufen über ClassStore, damit später nur dieser Teil ausgetauscht werden muss.
+const POST_TYPES = {
+  hw: { name: 'Hausaufgabe', icon: '✎' },
+  test: { name: 'Test', icon: '📝' },
+  protokoll: { name: 'Protokoll', icon: '📒' },
+  frage: { name: 'Was war heute?', icon: '🙋' },
+};
+const REPORT_REASONS = ['Beleidigung oder Mobbing', 'Spam', 'Falsche Infos', 'Private Daten oder Fotos', 'Sonstiges'];
+const ClassStore = {
+  online: false,
+  data() { return state.klasse; },
+  makeCode() {
+    const abc = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+    return Array.from({ length: 6 }, () => abc[Math.floor(Math.random() * abc.length)]).join('');
+  },
+  create(name, desc) {
+    const k = state.klasse;
+    k.cls = { id: uid(), name, desc, code: this.makeCode(), owner: k.username, created: todayIso() };
+    k.members = [{ name: k.username, points: 0, ranked: true, me: true }];
+    k.posts = [];
+    save();
+  },
+  join(code) {
+    if (!this.online) return { ok: false, msg: 'Beitreten mit einem Code klappt, sobald die Server-Verbindung eingerichtet ist. Bis dahin kannst du eine Klasse gründen und alles ausprobieren.' };
+    return { ok: false, msg: 'Code nicht gefunden.' };
+  },
+  leave() { const k = state.klasse; k.cls = null; k.posts = []; k.members = []; save(); },
+  post(p) {
+    const k = state.klasse;
+    const post = { id: uid(), author: k.username, created: Date.now(), helpful: [], ...p };
+    k.posts.unshift(post);
+    const pts = p.type === 'protokoll' ? 15 : p.type === 'frage' ? 0 : 3;
+    const me = k.members.find((m) => m.me);
+    if (me) me.points += pts;
+    save();
+    return pts;
+  },
+  helpful(post) {
+    const k = state.klasse;
+    if (post.helpful.includes(k.username) || post.author === k.username) return;
+    post.helpful.push(k.username);
+    save();
+  },
+  report(post, reason, note) {
+    state.klasse.reports.push({ id: uid(), post: post.id, author: post.author, reason, note, at: Date.now() });
+    save();
+  },
+};
+let classFilter = 'all';
+let composeType = 'hw';
+let composeReply = null;
+function timeAgo(ms) {
+  const m = Math.round((Date.now() - ms) / 60000);
+  if (m < 1) return 'gerade eben';
+  if (m < 60) return `vor ${m} Min.`;
+  const h = Math.round(m / 60);
+  if (h < 24) return `vor ${h} Std.`;
+  return formatDate(iso(new Date(ms)), false);
+}
+function inviteLink() {
+  return `${location.origin}${location.pathname}?join=${state.klasse.cls.code}`;
+}
+async function shareInvite() {
+  const k = state.klasse;
+  const text = `Komm in unsere Klasse „${k.cls.name}“ im Schulplaner! Code: ${k.cls.code}`;
+  try {
+    if (navigator.share) { await navigator.share({ title: 'Schulplaner-Klasse', text, url: inviteLink() }); return; }
+  } catch (e) { if (e.name === 'AbortError') return; }
+  try { await navigator.clipboard.writeText(`${text}\n${inviteLink()}`); toast('Einladungslink kopiert ✓'); }
+  catch (e) { toast(inviteLink()); }
+}
+
+function renderKlasse() {
+  const k = state.klasse;
+  const box = $('#klasse-main');
+  const fill = (node, ...kids) => node.replaceChildren(...kids.flat().filter((x) => x != null && x !== false));
+  const preview = !ClassStore.online && el('div', { class: 'preview-note' }, '🔌 Vorschau: Die Klasse ist noch nur auf diesem Gerät. Sobald die Server-Verbindung eingerichtet ist, sehen alle Mitglieder dasselbe.');
+  // 1. Benutzername
+  if (!k.username) {
+    const input = el('input', { placeholder: 'z. B. leo_09', maxlength: 20, autocomplete: 'off', autocapitalize: 'off' });
+    fill(box, el('div', { class: 'hero klasse-hero' },
+      el('p', { class: 'date' }, 'Klasse'),
+      el('p', { class: 'greet' }, 'Zusammen schafft man mehr'),
+      el('p', { class: 'hero-motivate' }, 'Teilt Hausaufgaben und Tests, fragt nach, was ihr verpasst habt, und schreibt Protokolle für Kranke.')),
+    el('div', { class: 'card' },
+      el('h2', {}, 'Wähle deinen Benutzernamen'),
+      el('p', { class: 'muted small' }, 'Den sehen deine Mitschüler. Tipp: Nimm nicht deinen vollen Namen.'),
+      el('div', { class: 'row gap' }, input, el('button', { class: 'btn primary', onclick: () => {
+        const v = input.value.trim().replace(/\s+/g, '_');
+        if (!/^[\p{L}\d_.-]{3,20}$/u.test(v)) { toast('3 bis 20 Zeichen, nur Buchstaben, Zahlen, _ . -'); return; }
+        k.username = v; save(); renderKlasse();
+      } }, 'Weiter'))));
+    return;
+  }
+  // 2. Noch keine Klasse
+  if (!k.cls) {
+    const code = el('input', { class: 'code-input', placeholder: 'CODE', maxlength: 6, autocomplete: 'off', autocapitalize: 'characters', value: k.pendingJoin || '' });
+    const name = el('input', { placeholder: 'z. B. 9b Gymnasium Musterstadt', maxlength: 40 });
+    const desc = el('textarea', { rows: 2, placeholder: 'Kurze Beschreibung (optional)', maxlength: 160 });
+    fill(box, 
+      el('div', { class: 'hero klasse-hero' },
+        el('p', { class: 'date' }, `Hallo, ${k.username}`),
+        el('p', { class: 'greet' }, 'Tritt deiner Klasse bei'),
+        el('p', { class: 'hero-motivate' }, 'Mit einem Code oder Einladungslink von einem Mitschüler. Oder gründe selbst eine Klasse.')),
+      preview,
+      el('div', { class: 'klasse-choice' },
+        el('div', { class: 'card' },
+          el('h2', {}, '🔑 Klasse beitreten'),
+          el('p', { class: 'muted small' }, 'Gib den 6-stelligen Code ein.'),
+          code,
+          el('button', { class: 'btn primary full', onclick: () => {
+            const r = ClassStore.join(code.value.trim().toUpperCase());
+            toast(r.msg);
+          } }, 'Beitreten')),
+        el('div', { class: 'card' },
+          el('h2', {}, '✨ Klasse gründen'),
+          el('label', { class: 'field' }, 'Name', name),
+          el('label', { class: 'field' }, 'Beschreibung', desc),
+          el('button', { class: 'btn primary full', onclick: () => {
+            if (name.value.trim().length < 2) { toast('Gib der Klasse einen Namen'); return; }
+            ClassStore.create(name.value.trim(), desc.value.trim());
+            confetti(40); renderKlasse();
+          } }, 'Gründen und Code bekommen'))));
+    return;
+  }
+  // 3. In der Klasse
+  const posts = k.posts.filter((p) => classFilter === 'all' || p.type === classFilter);
+  const openQuestions = k.posts.filter((p) => p.type === 'frage' && !k.posts.some((x) => x.replyTo === p.id));
+  fill(box, 
+    el('div', { class: 'hero klasse-hero' },
+      el('div', { class: 'row gap' },
+        el('div', { class: 'grow' },
+          el('p', { class: 'date' }, `${k.members.length} ${k.members.length === 1 ? 'Mitglied' : 'Mitglieder'}`),
+          el('p', { class: 'greet' }, k.cls.name),
+          k.cls.desc && el('p', { class: 'hero-motivate' }, k.cls.desc)),
+        el('div', { class: 'code-box' }, el('span', {}, 'Code'), el('b', {}, k.cls.code))),
+      el('div', { class: 'hero-actions' },
+        el('button', { class: 'hero-btn', onclick: shareInvite }, '🔗 Einladungslink teilen'),
+        el('button', { class: 'hero-btn ghost', onclick: () => { if (confirm(`Klasse „${k.cls.name}“ verlassen?`)) { ClassStore.leave(); renderKlasse(); } } }, 'Verlassen'))),
+    preview,
+    openQuestions.length > 0 && el('div', { class: 'card ask-card' },
+      el('h2', {}, `🙋 ${openQuestions.length} ${openQuestions.length === 1 ? 'Frage wartet' : 'Fragen warten'} auf ein Protokoll`),
+      el('p', { class: 'muted small' }, 'Schreib auf, was in der Stunde dran war, und bekomme +15 🪙.'),
+      openQuestions.slice(0, 3).map((q) => el('button', { class: 'ask-item', onclick: () => openCompose('protokoll', q) },
+        el('b', {}, q.subject || 'Stunde'), ` · ${formatDate(q.date, false)} · von ${q.author}`, el('span', { class: 'ask-go' }, 'Protokoll schreiben ›')))),
+    composeCard(),
+    el('div', { class: 'feed-filter' }, [['all', 'Alle'], ['hw', 'Hausaufgaben'], ['test', 'Tests'], ['protokoll', 'Protokolle'], ['frage', 'Fragen']].map(([id, n]) =>
+      el('button', { class: `chip-pick plain ${classFilter === id ? 'on' : ''}`, onclick: () => { classFilter = id; renderKlasse(); } }, n))),
+    el('div', { class: 'feed' }, posts.length ? posts.map(postCard) : el('div', { class: 'empty-state' }, 'Noch nichts hier. Teil die erste Hausaufgabe!')),
+    rankCard(),
+    el('div', { class: 'card rules' },
+      el('h2', {}, 'Klassen-Regeln'),
+      el('ul', {}, el('li', {}, 'Kein Mobbing, keine Beleidigungen.'), el('li', {}, 'Keine privaten Daten oder Fotos von Personen.'), el('li', {}, 'Nur Schulsachen. Unpassendes mit ⚑ melden.'))),
+  );
+}
+function composeCard() {
+  const subj = el('input', { list: 'subject-options', placeholder: 'Fach', autocomplete: 'off', value: composeReply?.subject || '' });
+  const date = el('input', { type: 'date', value: composeReply?.date || (composeType === 'frage' || composeType === 'protokoll' ? todayIso() : iso(nextSchoolDay(new Date()))) });
+  const text = el('textarea', { rows: composeType === 'protokoll' ? 5 : 2, maxlength: 1200, placeholder: {
+    hw: 'Was ist auf? z. B. Buch S. 42 Nr. 3',
+    test: 'Themen, eins pro Zeile',
+    protokoll: 'Was war in der Stunde dran? Stichpunkte reichen.',
+    frage: 'z. B. Ich war krank. Was habt ihr in Mathe gemacht?',
+  }[composeType] });
+  return el('div', { class: 'card compose' },
+    el('div', { class: 'compose-types' }, Object.entries(POST_TYPES).map(([id, t]) => el('button', {
+      class: `ct ${composeType === id ? 'on' : ''}`, onclick: () => { composeType = id; if (id !== 'protokoll') composeReply = null; renderKlasse(); },
+    }, el('span', {}, t.icon), t.name))),
+    composeReply && el('p', { class: 'reply-to small' }, `Antwort auf ${composeReply.author}: ${composeReply.subject || ''} am ${formatDate(composeReply.date, false)}`),
+    el('div', { class: 'row gap compose-row' }, subj, date),
+    text,
+    el('div', { class: 'row gap' },
+      el('span', { class: 'muted small grow' }, composeType === 'protokoll' ? '+15 🪙 fürs Protokoll' : composeType === 'frage' ? 'Deine Klasse bekommt die Frage' : '+3 🪙 fürs Teilen'),
+      el('button', { class: 'btn primary', onclick: () => {
+        const t = text.value.trim();
+        if (t.length < 3) { toast('Schreib noch etwas mehr'); return; }
+        const pts = ClassStore.post({ type: composeType, subject: subj.value.trim(), date: date.value, text: t, replyTo: composeReply?.id || null });
+        composeReply = null;
+        if (pts) earn(pts, composeType === 'protokoll' ? 'Protokoll geschrieben' : 'Mit der Klasse geteilt', composeType === 'protokoll' ? 'plan' : null);
+        else toast('Frage gestellt ✓');
+        renderKlasse();
+      } }, 'Posten')));
+}
+function openCompose(type, replyTo) {
+  composeType = type; composeReply = replyTo || null;
+  renderKlasse();
+  setTimeout(() => { $('.compose textarea')?.focus(); $('.compose')?.scrollIntoView({ behavior: 'smooth', block: 'center' }); }, 50);
+}
+function postCard(p) {
+  const k = state.klasse;
+  const t = POST_TYPES[p.type];
+  const mine = p.author === k.username;
+  const taken = p.type === 'hw' ? state.homework.some((h) => h.fromPost === p.id) : p.type === 'test' ? state.events.some((e) => e.fromPost === p.id) : false;
+  const reply = p.replyTo && k.posts.find((x) => x.id === p.replyTo);
+  return el('article', { class: `post ${p.type}`, style: `--c:${subjectColor(p.subject)}` },
+    el('div', { class: 'post-head' },
+      el('span', { class: 'post-type' }, t.icon, ' ', t.name),
+      p.subject && el('span', { class: 'subj-tag' }, p.subject),
+      el('span', { class: 'spacer' }),
+      el('span', { class: 'muted small' }, p.date ? (p.type === 'hw' ? `bis ${formatDate(p.date, false)}` : formatDate(p.date, false)) : '')),
+    reply && el('p', { class: 'muted small' }, `↳ Antwort auf die Frage von ${reply.author}`),
+    el('p', { class: 'post-text' }, p.text),
+    el('div', { class: 'post-foot' },
+      el('span', { class: 'avatar' }, (p.author || '?').slice(0, 1).toUpperCase()),
+      el('span', { class: 'small' }, el('b', {}, p.author), ` · ${timeAgo(p.created)}`),
+      el('span', { class: 'spacer' }),
+      (p.type === 'hw' || p.type === 'test') && el('button', { class: `btn small-btn ${taken ? '' : 'primary'}`, disabled: taken, onclick: () => takeOver(p) }, taken ? 'Übernommen ✓' : '＋ Übernehmen'),
+      p.type === 'frage' && el('button', { class: 'btn small-btn primary', onclick: () => openCompose('protokoll', p) }, 'Antworten'),
+      p.type === 'protokoll' && el('button', { class: `btn small-btn ${p.helpful.includes(k.username) ? 'on' : ''}`, disabled: mine, onclick: () => { ClassStore.helpful(p); buzz(8); renderKlasse(); } }, `👍 ${p.helpful.length || ''}`),
+      !mine && el('button', { class: 'btn small-btn report', title: 'Melden', 'aria-label': 'Beitrag melden', onclick: () => openReport(p) }, '⚑')));
+}
+function takeOver(p) {
+  if (p.type === 'hw') state.homework.push({ id: uid(), subject: p.subject, text: p.text, due: p.date || iso(addDays(new Date(), 1)), done: false, fromPost: p.id });
+  else state.events.push({ id: uid(), type: 'test', subject: p.subject, title: '', date: p.date, note: p.text, fromPost: p.id });
+  if (p.subject) ensureSubject(p.subject);
+  save(); buzz(10);
+  toast(p.type === 'hw' ? 'In dein Hausaufgabenheft übernommen ✓' : 'Test in deinen Kalender übernommen ✓');
+  renderKlasse();
+}
+function rankCard() {
+  const k = state.klasse;
+  const me = k.members.find((m) => m.me);
+  const list = k.members.filter((m) => m.ranked).sort((a, b) => b.points - a.points);
+  return el('div', { class: 'card rank-card' },
+    el('div', { class: 'q-head' }, el('h2', {}, '🏆 Rangliste'), el('span', { class: 'spacer' }),
+      me && el('label', { class: 'switch-label small' }, el('input', { type: 'checkbox', checked: me.ranked, onchange: (e) => { me.ranked = e.target.checked; save(); renderKlasse(); } }), ' Mich anzeigen')),
+    el('p', { class: 'muted small' }, 'Punkte gibt es fürs Teilen (+3) und für Protokolle (+15).'),
+    list.length
+      ? el('ol', { class: 'rank-list' }, list.map((m, i) => el('li', { class: m.me ? 'me' : '' },
+        el('span', { class: 'rank-pos' }, ['🥇', '🥈', '🥉'][i] || `${i + 1}.`),
+        el('span', { class: 'grow' }, m.name), el('b', {}, `${m.points} P.`))))
+      : el('p', { class: 'muted small' }, 'Niemand wird angezeigt.'));
+}
+/* Melden */
+const dlgReport = $('#dlg-report');
+let reportPost = null;
+function openReport(p) {
+  reportPost = p;
+  $('#report-reasons').replaceChildren(...REPORT_REASONS.map((r, i) => el('label', { class: 'radio-row' }, el('input', { type: 'radio', name: 'reason', value: r, checked: i === 0 }), ' ', r)));
+  $('form', dlgReport).note.value = '';
+  dlgReport.showModal();
+}
+setupDialog(dlgReport, (action, f) => {
+  if (action !== 'save' || !reportPost) return;
+  ClassStore.report(reportPost, f.reason.value, f.note.value.trim());
+  toast('Danke! Die Meldung geht an den Admin der App.');
+});
+// Einladungslink: ?join=CODE
+(function handleJoinLink() {
+  const code = new URLSearchParams(location.search).get('join');
+  if (!code) return;
+  state.klasse.pendingJoin = code.toUpperCase().slice(0, 6);
+  history.replaceState(null, '', location.pathname + '#klasse');
+})();
+
 /* ---------- Start ---------- */
 
 applyTheme();
 if (!getAuth()) showLogin();
 loadHolidays();
 const startView = location.hash.slice(1);
-showView(['today', 'timetable', 'homework', 'events', 'font', 'grades', 'rewards', 'settings', 'cards'].includes(startView) ? startView : 'today');
+showView(['today', 'timetable', 'homework', 'events', 'font', 'grades', 'rewards', 'settings', 'cards', 'klasse'].includes(startView) ? startView : 'today');
 maybeTutorial();
 
 // Jede Minute aktualisieren (z. B. "Jetzt"-Markierung)

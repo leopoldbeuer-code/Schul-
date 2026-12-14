@@ -13,7 +13,7 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icons/icon-192.png" type="image/png">
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-  <link rel="stylesheet" href="styles.css?v=1.2">
+  <link rel="stylesheet" href="styles.css?v=1.3">
 </head>
 <body>
   <!-- Anmeldung -->
@@ -320,6 +320,11 @@
       <div id="cards-main"></div>
     </section>
 
+    <!-- Klasse -->
+    <section id="view-klasse" class="view" data-title="Klasse" hidden>
+      <div id="klasse-main"></div>
+    </section>
+
     <!-- Einstellungen -->
     <section id="view-settings" class="view" data-title="Einstellungen" hidden>
       <div class="card">
@@ -387,6 +392,13 @@
       </div>
 
       <div class="card">
+        <h2>Extras</h2>
+        <div class="extras">
+          <button class="extra-btn" data-go="font"><span>✍︎</span><b>Meine Schrift</b><small>Text in deiner Handschrift</small></button>
+          <button class="extra-btn" data-go="rewards"><span>🪙</span><b>Belohnungen</b><small>Level, Shop und Fokus</small></button>
+        </div>
+      </div>
+      <div class="card">
         <h2>Sicherung</h2>
         <p class="muted small">Deine Daten liegen nur auf diesem Gerät. Speichere ab und zu eine Sicherung, am besten in iCloud Drive. Dann kannst du alles wiederherstellen, zum Beispiel auf einem neuen iPad.</p>
         <p class="small" id="backup-last"></p>
@@ -410,7 +422,7 @@
       </div>
 
       <button class="btn wide-btn" id="tutorial-again">Kurze Einführung nochmal ansehen</button>
-      <p class="muted small center">Schulplaner · Version 1.2</p>
+      <p class="muted small center">Schulplaner · Version 1.3</p>
     </section>
   </main>
 
@@ -419,7 +431,7 @@
     <button data-view="timetable"><span class="ti">▦</span><span>Stundenplan</span></button>
     <button data-view="homework"><span class="ti">✎</span><span>Hausaufgaben</span></button>
     <button data-view="cards"><span class="ti">❏</span><span>Lernen</span></button>
-    <button data-view="font"><span class="ti">✍︎</span><span>Schrift</span></button>
+    <button data-view="klasse"><span class="ti">☺︎</span><span>Klasse</span></button>
     <button data-view="grades"><span class="ti">★</span><span>Noten</span></button>
     
   </nav>
@@ -581,6 +593,7 @@
       <p class="muted small center" id="focus-label">Fokus</p>
       <div class="focus-ring" id="focus-ring"><span id="focus-time">25:00</span></div>
       <p class="center small" id="focus-reward"></p>
+      <div class="sound-row" id="focus-sounds" aria-label="Hintergrund-Geräusch"></div>
       <div class="dlg-actions">
         <span class="spacer"></span>
         <button value="stop" class="btn">Abbrechen</button>
@@ -713,6 +726,21 @@
     </form>
   </dialog>
 
+  <!-- Dialog: Melden -->
+  <dialog id="dlg-report">
+    <form method="dialog" class="dlg">
+      <h2>Beitrag melden</h2>
+      <p class="muted small">Was stimmt nicht? Die Meldung geht an den Admin der App, der Beitrag und Verfasser prüft.</p>
+      <div id="report-reasons" class="report-reasons"></div>
+      <label>Noch etwas dazu? (optional)<input name="note" autocomplete="off"></label>
+      <div class="dlg-actions">
+        <span class="spacer"></span>
+        <button value="cancel" class="btn">Abbrechen</button>
+        <button value="save" class="btn primary">Melden</button>
+      </div>
+    </form>
+  </dialog>
+
   <!-- Dialog: Sicherungscode -->
   <dialog id="dlg-backup">
     <form method="dialog" class="dlg">
@@ -732,6 +760,6 @@
   <datalist id="subject-options"></datalist>
   <div id="toast" role="status" aria-live="polite"></div>
 
-  <script src="app.js?v=1.2"></script>
+  <script src="app.js?v=1.3"></script>
 </body>
 </html>
