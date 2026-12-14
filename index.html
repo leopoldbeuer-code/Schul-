@@ -13,7 +13,7 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icons/icon-192.png" type="image/png">
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-  <link rel="stylesheet" href="styles.css?v=1.1">
+  <link rel="stylesheet" href="styles.css?v=1.2">
 </head>
 <body>
   <!-- Anmeldung -->
@@ -101,6 +101,7 @@
     <!-- Heute -->
     <section id="view-today" class="view" data-title="Heute">
       <div class="hero" id="today-hero"></div>
+      <div id="today-plan" class="plan-grid"></div>
       <div class="today-grid">
         <div class="card col-main">
           <h2 id="today-lessons-title">Heute</h2>
@@ -118,6 +119,7 @@
         </div>
       </div>
       <div id="today-quests"></div>
+      <div id="today-week"></div>
       <div class="card" id="overdue-card" hidden>
         <h2 class="danger-title">Überfällig</h2>
         <ul id="overdue-list" class="list compact"></ul>
@@ -166,7 +168,7 @@
 
       <div class="card">
         <h2>Fächer und Farben</h2>
-        <p class="muted small">Fächer entstehen automatisch, wenn du sie oben im Stundenplan einträgst. Tippe auf die Farbe, um sie zu ändern.</p>
+        <p class="muted small">Fächer entstehen automatisch, wenn du sie oben im Stundenplan einträgst. Tippe auf die Farbe, um sie zu ändern. Unter „Mitbringen“ trägst du ein, was du für das Fach brauchst (z. B. Sportzeug). Dann erinnert dich die App am Vortag.</p>
         <ul id="subjects-editor" class="list"></ul>
       </div>
 
@@ -297,6 +299,9 @@
           <li><span class="earn">+10</span> Hausaufgabe abhaken</li>
           <li><span class="earn">+5</span> Schulranzen für morgen packen</li>
           <li><span class="earn">+5 bis +20</span> Fokus-Timer durchhalten</li>
+          <li><span class="earn">+5</span> Karteikarten lernen oder Quiz (bis 3× am Tag)</li>
+          <li><span class="earn">+5</span> Lernplan für einen Test schaffen</li>
+          <li><span class="earn">+50 %</span> Serien-Bonus fürs Lernen ab 3 Tagen in Folge</li>
           <li><span class="earn">+20</span> Bonus bei jedem 5. Tag in Folge</li>
         </ul>
       </div>
@@ -405,7 +410,7 @@
       </div>
 
       <button class="btn wide-btn" id="tutorial-again">Kurze Einführung nochmal ansehen</button>
-      <p class="muted small center">Schulplaner · Version 1.1</p>
+      <p class="muted small center">Schulplaner · Version 1.2</p>
     </section>
   </main>
 
@@ -530,6 +535,7 @@
     <form method="dialog" class="dlg">
       <h2 id="homework-title">Neue Hausaufgabe</h2>
       <label>Fach<input name="subject" list="subject-options" autocomplete="off" placeholder="z. B. Englisch"></label>
+      <div id="hw-subj-chips" class="chip-row"></div>
       <label>Aufgabe<textarea name="text" rows="3" placeholder="z. B. Buch S. 42, Nr. 3"></textarea></label>
       <label>Fällig am<input name="due" type="date"></label>
       <p id="homework-due-hint" class="muted small"></p>
@@ -726,6 +732,6 @@
   <datalist id="subject-options"></datalist>
   <div id="toast" role="status" aria-live="polite"></div>
 
-  <script src="app.js?v=1.1"></script>
+  <script src="app.js?v=1.2"></script>
 </body>
 </html>
