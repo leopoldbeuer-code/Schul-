@@ -1,0 +1,748 @@
+/* Schulplaner – Stundenplan und Hausaufgabenheft
+ * Alle Daten bleiben auf dem Gerät (localStorage).
+ * Kein Konto, kein Server. Sicherung über einen Sicherungscode.
+ */
+'use strict';
+
+const STORAGE_KEY = 'schulplaner.v1';
+const DAY_NAMES = ['Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag', 'Sonntag'];
+const DAY_SHORT = ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'];
+const EVENT_TYPES = {
+  klassenarbeit: 'Klassenarbeit',
+  test: 'Test',
+  referat: 'Referat',
+  ausflug: 'Ausflug',
+  sonstiges: 'Termin',
+};
+const PALETTE = ['#4f46e5', '#0ea5e9', '#10b981', '#f59e0b', '#ef4444', '#ec4899', '#8b5cf6', '#14b8a6', '#84cc16', '#f97316', '#6366f1', '#06b6d4'];
+
+/* ---------- Daten ---------- */
+
+function defaultState() {
+  return {
+    version: 1,
+    settings: { theme: 'auto', days: 5 },
+    periods: [
+      { start: '08:00', end: '08:45' },
+      { start: '08:50', end: '09:35' },
+      { start: '09:55', end: '10:40' },
+      { start: '10:45', end: '11:30' },
+      { start: '11:50', end: '12:35' },
+      { start: '12:40', end: '13:25' },
+      { start: '14:00', end: '14:45' },
+      { start: '14:50', end: '15:35' },
+    ],
+    subjects: {},   // Name -> { color }
+    timetable: {},  // "tag-stunde" -> { subject, room, teacher }
+    homework: [],   // { id, subject, text, due, done, created }
+    events: [],     // { id, type, title, subject, date, note }
+  };
+}
+
+function loadState() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) return defaultState();
+    return normalize(JSON.parse(raw));
+  } catch (e) {
+    console.warn('Konnte Daten nicht laden', e);
+    return defaultState();
+  }
+}
+
+function normalize(data) {
+  const base = defaultState();
+  if (!data || typeof data !== 'object') throw new Error('Ungültige Daten');
+  return {
+    version: 1,
+    settings: { ...base.settings, ...(data.settings || {}) },
+    periods: Array.isArray(data.periods) && data.periods.length ? data.periods : base.periods,
+    subjects: data.subjects && typeof data.subjects === 'object' ? data.subjects : {},
+    timetable: data.timetable && typeof data.timetable === 'object' ? data.timetable : {},
+    homework: Array.isArray(data.homework) ? data.homework : [],
+    events: Array.isArray(data.events) ? data.events : [],
+  };
+}
+
+let state = loadState();
+
+function save() {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+  } catch (e) {
+    toast('Speichern fehlgeschlagen');
+  }
+}
+
+/* ---------- Hilfsfunktionen ---------- */
+
+const $ = (sel, root = document) => root.querySelector(sel);
+const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
+
+function el(tag, attrs = {}, ...children) {
+  const node = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) {
+    if (v == null || v === false) continue;
+    if (k === 'class') node.className = v;
+    else if (k === 'style') node.style.cssText = v;
+    else if (k.startsWith('on')) node.addEventListener(k.slice(2), v);
+    else node.setAttribute(k, v === true ? '' : v);
+  }
+  for (const c of children.flat()) {
+    if (c == null || c === false) continue;
+    node.append(c instanceof Node ? c : document.createTextNode(String(c)));
+  }
+  return node;
+}
+
+function uid() {
+  return Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+}
+
+// Datum als "JJJJ-MM-TT" in lokaler Zeit
+function iso(d) {
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${y}-${m}-${day}`;
+}
+function parseIso(s) {
+  const [y, m, d] = s.split('-').map(Number);
+  return new Date(y, m - 1, d);
+}
+function addDays(d, n) {
+  const x = new Date(d);
+  x.setDate(x.getDate() + n);
+  return x;
+}
+function daysBetween(a, b) {
+  return Math.round((parseIso(b) - parseIso(a)) / 86400000);
+}
+// Montag = 0 ... Sonntag = 6
+function weekdayIndex(d) {
+  return (d.getDay() + 6) % 7;
+}
+function todayIso() {
+  return iso(new Date());
+}
+
+function relativeDay(dateStr) {
+  const diff = daysBetween(todayIso(), dateStr);
+  if (diff === 0) return 'Heute';
+  if (diff === 1) return 'Morgen';
+  if (diff === 2) return 'Übermorgen';
+  if (diff === -1) return 'Gestern';
+  const d = parseIso(dateStr);
+  if (diff > 0 && diff < 7) return DAY_NAMES[weekdayIndex(d)];
+  return formatDate(dateStr);
+}
+function formatDate(dateStr, withWeekday = true) {
+  const d = parseIso(dateStr);
+  const opts = { day: 'numeric', month: 'long' };
+  if (withWeekday) opts.weekday = 'short';
+  if (d.getFullYear() !== new Date().getFullYear()) opts.year = 'numeric';
+  return d.toLocaleDateString('de-DE', opts);
+}
+
+function subjectColor(name) {
+  if (!name) return 'var(--muted)';
+  const s = state.subjects[name];
+  return s ? s.color : 'var(--muted)';
+}
+
+// Fach anlegen, falls es noch nicht existiert
+function ensureSubject(name) {
+  if (!name || state.subjects[name]) return;
+  const used = Object.values(state.subjects).map((s) => s.color);
+  const free = PALETTE.find((c) => !used.includes(c));
+  const color = free || PALETTE[Object.keys(state.subjects).length % PALETTE.length];
+  state.subjects[name] = { color };
+}
+
+function toast(msg) {
+  const t = $('#toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(toast._t);
+  toast._t = setTimeout(() => t.classList.remove('show'), 2200);
+}
+
+function nowMinutes() {
+  const n = new Date();
+  return n.getHours() * 60 + n.getMinutes();
+}
+function toMinutes(hhmm) {
+  const [h, m] = (hhmm || '0:0').split(':').map(Number);
+  return h * 60 + m;
+}
+
+// Wann hat dieses Fach als nächstes Unterricht? (für das Fälligkeitsdatum)
+function nextLessonDate(subject) {
+  if (!subject) return null;
+  const today = new Date();
+  for (let i = 1; i <= 14; i++) {
+    const d = addDays(today, i);
+    const wd = weekdayIndex(d);
+    if (wd >= state.settings.days) continue;
+    for (let p = 0; p < state.periods.length; p++) {
+      const cell = state.timetable[`${wd}-${p}`];
+      if (cell && cell.subject.toLowerCase() === subject.toLowerCase()) return iso(d);
+    }
+  }
+  return null;
+}
+
+/* ---------- Design (hell/dunkel) ---------- */
+
+const darkQuery = window.matchMedia('(prefers-color-scheme: dark)');
+function applyTheme() {
+  const t = state.settings.theme;
+  const dark = t === 'dark' || (t === 'auto' && darkQuery.matches);
+  document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+  $('meta[name="theme-color"]').setAttribute('content', dark ? '#111216' : '#f4f5f9');
+}
+darkQuery.addEventListener('change', applyTheme);
+
+/* ---------- Navigation ---------- */
+
+let currentView = 'today';
+
+function showView(name) {
+  currentView = name;
+  $$('.view').forEach((v) => (v.hidden = v.id !== `view-${name}`));
+  $$('.tabbar button').forEach((b) => b.classList.toggle('active', b.dataset.view === name));
+  $('#view-title').textContent = $(`#view-${name}`).dataset.title;
+  $('#add-btn').hidden = !(name === 'homework' || name === 'events' || name === 'today');
+  try { history.replaceState(null, '', `#${name}`); } catch (e) { /* egal */ }
+  render();
+  window.scrollTo(0, 0);
+}
+
+$$('.tabbar button').forEach((b) => b.addEventListener('click', () => showView(b.dataset.view)));
+
+$('#add-btn').addEventListener('click', () => {
+  if (currentView === 'events') openEvent();
+  else openHomework();
+});
+
+/* ---------- Darstellung ---------- */
+
+function render() {
+  renderSubjectOptions();
+  if (currentView === 'today') renderToday();
+  if (currentView === 'timetable') renderTimetable();
+  if (currentView === 'homework') renderHomework();
+  if (currentView === 'events') renderEvents();
+  if (currentView === 'settings') renderSettings();
+}
+
+function renderSubjectOptions() {
+  const dl = $('#subject-options');
+  dl.replaceChildren(...Object.keys(state.subjects).sort((a, b) => a.localeCompare(b, 'de')).map((s) => el('option', { value: s })));
+}
+
+function emptyItem(text) {
+  return el('li', { class: 'empty' }, text);
+}
+
+/* Heute */
+function renderToday() {
+  const now = new Date();
+  $('#today-date').textContent = now.toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+
+  // Welcher Schultag wird gezeigt? Nach Schulschluss oder am Wochenende: der nächste.
+  let day = new Date(now);
+  let label = 'Unterricht heute';
+  const lastEnd = lastLessonEnd(weekdayIndex(day));
+  if (weekdayIndex(day) >= state.settings.days || (lastEnd !== null && nowMinutes() > lastEnd)) {
+    do { day = addDays(day, 1); } while (weekdayIndex(day) >= state.settings.days);
+    const diff = daysBetween(iso(now), iso(day));
+    label = diff === 1 ? 'Unterricht morgen' : `Unterricht am ${DAY_NAMES[weekdayIndex(day)]}`;
+  }
+  $('#today-lessons-title').textContent = label;
+  const isToday = iso(day) === iso(now);
+  const wd = weekdayIndex(day);
+  const mins = nowMinutes();
+
+  const lessons = [];
+  state.periods.forEach((p, i) => {
+    const cell = state.timetable[`${wd}-${i}`];
+    if (!cell || !cell.subject) return;
+    const isNow = isToday && mins >= toMinutes(p.start) && mins <= toMinutes(p.end);
+    const due = state.homework.filter((h) => !h.done && h.due === iso(day) && h.subject.toLowerCase() === cell.subject.toLowerCase());
+    lessons.push(el('li', { class: isNow ? 'now' : '' },
+      el('span', { class: 'time' }, p.start),
+      el('span', { class: 'dot', style: `background:${subjectColor(cell.subject)}` }),
+      el('div', { class: 'main' },
+        el('div', { class: 'title' }, `${i + 1}. ${cell.subject}`),
+        (cell.room || cell.teacher) && el('div', { class: 'sub' }, [cell.room && `Raum ${cell.room}`, cell.teacher].filter(Boolean).join(' · ')),
+      ),
+      isNow && el('span', { class: 'pill' }, 'Jetzt'),
+      due.length > 0 && el('span', { class: 'pill test' }, due.length === 1 ? '1 Aufgabe' : `${due.length} Aufgaben`),
+    ));
+  });
+  $('#today-lessons').replaceChildren(...(lessons.length ? lessons : [emptyItem(Object.keys(state.timetable).length ? 'Kein Unterricht eingetragen.' : 'Trag zuerst deinen Stundenplan ein (Tab „Stundenplan“).')]));
+
+  // Hausaufgaben: überfällig + nächste 3 Tage
+  const limit = iso(addDays(now, 3));
+  const hw = state.homework
+    .filter((h) => !h.done && h.due <= limit)
+    .sort((a, b) => a.due.localeCompare(b.due));
+  $('#today-homework').replaceChildren(...(hw.length ? hw.map(homeworkItem) : [emptyItem('Nichts fällig. 🎉')]));
+
+  // Termine: nächste 14 Tage
+  const evLimit = iso(addDays(now, 14));
+  const ev = state.events
+    .filter((e) => e.date >= iso(now) && e.date <= evLimit)
+    .sort((a, b) => a.date.localeCompare(b.date));
+  $('#today-events').replaceChildren(...(ev.length ? ev.map(eventItem) : [emptyItem('Keine Termine in den nächsten zwei Wochen.')]));
+}
+
+function lastLessonEnd(wd) {
+  let end = null;
+  state.periods.forEach((p, i) => {
+    if (state.timetable[`${wd}-${i}`]?.subject) end = toMinutes(p.end);
+  });
+  return end;
+}
+
+/* Stundenplan */
+function renderTimetable() {
+  const table = $('#timetable');
+  const days = state.settings.days;
+  const todayWd = weekdayIndex(new Date());
+  const head = el('tr', {}, el('th', { class: 'period' }, ''),
+    ...Array.from({ length: days }, (_, d) => el('th', { class: d === todayWd ? 'today' : '' }, DAY_SHORT[d])));
+  const rows = state.periods.map((p, i) => el('tr', {},
+    el('th', { class: 'period' }, el('b', {}, `${i + 1}.`), el('span', {}, `${p.start}–${p.end}`)),
+    ...Array.from({ length: days }, (_, d) => {
+      const cell = state.timetable[`${d}-${i}`];
+      const filled = cell && cell.subject;
+      return el('td', {
+        class: [filled ? 'filled' : '', d === todayWd ? 'today-col' : ''].join(' '),
+        style: filled ? `--c:${subjectColor(cell.subject)}` : null,
+        onclick: () => openLesson(d, i),
+        role: 'button',
+        'aria-label': `${DAY_NAMES[d]}, ${i + 1}. Stunde${filled ? ': ' + cell.subject : ''}`,
+      },
+      filled && el('span', { class: 's' }, cell.subject),
+      filled && cell.room && el('span', { class: 'r' }, cell.room));
+    })));
+  table.replaceChildren(el('thead', {}, head), el('tbody', {}, rows));
+}
+
+/* Hausaufgaben */
+let homeworkFilter = 'open';
+$$('#view-homework .segmented button').forEach((b) => b.addEventListener('click', () => {
+  homeworkFilter = b.dataset.filter;
+  $$('#view-homework .segmented button').forEach((x) => x.classList.toggle('active', x === b));
+  renderHomework();
+}));
+
+function homeworkItem(h) {
+  const today = todayIso();
+  const overdue = !h.done && h.due < today;
+  return el('li', { class: `clickable ${h.done ? 'done' : ''}`, onclick: () => openHomework(h) },
+    el('button', {
+      class: `check ${h.done ? 'on' : ''}`,
+      'aria-label': h.done ? 'Als offen markieren' : 'Als erledigt markieren',
+      onclick: (e) => { e.stopPropagation(); toggleHomework(h.id); },
+    }, h.done ? '✓' : ''),
+    el('span', { class: 'dot', style: `background:${subjectColor(h.subject)}` }),
+    el('div', { class: 'main' },
+      el('div', { class: 'title' }, h.subject || 'Ohne Fach'),
+      el('div', { class: 'sub' }, h.text),
+    ),
+    el('span', { class: `pill ${overdue ? 'overdue' : ''}` }, overdue ? `überfällig · ${relativeDay(h.due)}` : relativeDay(h.due)),
+  );
+}
+
+function toggleHomework(id) {
+  const h = state.homework.find((x) => x.id === id);
+  if (!h) return;
+  h.done = !h.done;
+  save();
+  render();
+  if (h.done) toast('Erledigt ✓');
+}
+
+function renderHomework() {
+  const box = $('#homework-list');
+  const today = todayIso();
+  const list = state.homework.filter((h) => (homeworkFilter === 'done' ? h.done : !h.done));
+  if (!list.length) {
+    box.replaceChildren(el('div', { class: 'empty-state' },
+      homeworkFilter === 'open' ? 'Keine offenen Hausaufgaben. Tippe auf ＋, um eine einzutragen.' : 'Noch nichts erledigt.'));
+    return;
+  }
+  if (homeworkFilter === 'done') {
+    list.sort((a, b) => b.due.localeCompare(a.due));
+    box.replaceChildren(el('div', { class: 'list-card' }, el('ul', { class: 'list' }, list.map(homeworkItem))));
+    return;
+  }
+  list.sort((a, b) => a.due.localeCompare(b.due));
+  const groups = [
+    ['Überfällig', (h) => h.due < today, 'overdue'],
+    ['Heute', (h) => h.due === today],
+    ['Morgen', (h) => daysBetween(today, h.due) === 1],
+    ['Diese Woche', (h) => { const d = daysBetween(today, h.due); return d > 1 && d < 7; }],
+    ['Später', (h) => daysBetween(today, h.due) >= 7],
+  ];
+  const parts = [];
+  for (const [name, test, cls] of groups) {
+    const items = list.filter(test);
+    if (!items.length) continue;
+    parts.push(el('h3', { class: `group ${cls || ''}` }, name));
+    parts.push(el('div', { class: 'list-card' }, el('ul', { class: 'list' }, items.map(homeworkItem))));
+  }
+  box.replaceChildren(...parts);
+}
+
+/* Termine */
+function eventItem(e) {
+  const days = daysBetween(todayIso(), e.date);
+  const countdown = days === 0 ? 'heute' : days === 1 ? 'morgen' : days > 0 ? `in ${days} Tagen` : '';
+  return el('li', { class: 'clickable', onclick: () => openEvent(e) },
+    el('span', { class: 'dot', style: `background:${subjectColor(e.subject)}` }),
+    el('div', { class: 'main' },
+      el('div', { class: 'title' }, e.title || EVENT_TYPES[e.type]),
+      el('div', { class: 'sub' }, [formatDate(e.date), e.subject, countdown].filter(Boolean).join(' · ')),
+    ),
+    el('span', { class: `pill ${e.type}` }, EVENT_TYPES[e.type] || 'Termin'),
+  );
+}
+
+function renderEvents() {
+  const box = $('#events-list');
+  const today = todayIso();
+  const upcoming = state.events.filter((e) => e.date >= today).sort((a, b) => a.date.localeCompare(b.date));
+  const past = state.events.filter((e) => e.date < today).sort((a, b) => b.date.localeCompare(a.date));
+  if (!upcoming.length && !past.length) {
+    box.replaceChildren(el('div', { class: 'empty-state' }, 'Noch keine Termine. Tippe auf ＋, um z. B. eine Klassenarbeit einzutragen.'));
+    return;
+  }
+  const parts = [];
+  // nach Monat gruppieren
+  let month = '';
+  let ul = null;
+  for (const e of upcoming) {
+    const m = parseIso(e.date).toLocaleDateString('de-DE', { month: 'long', year: 'numeric' });
+    if (m !== month) {
+      month = m;
+      ul = el('ul', { class: 'list' });
+      parts.push(el('h3', { class: 'group' }, m), el('div', { class: 'list-card' }, ul));
+    }
+    ul.append(eventItem(e));
+  }
+  if (!upcoming.length) parts.push(el('div', { class: 'empty-state' }, 'Keine kommenden Termine.'));
+  if (past.length) {
+    parts.push(el('h3', { class: 'group' }, 'Vergangen'), el('div', { class: 'list-card' }, el('ul', { class: 'list' }, past.slice(0, 20).map(eventItem))));
+  }
+  box.replaceChildren(...parts);
+}
+
+/* Einstellungen */
+function renderSettings() {
+  $$('#theme-switch button').forEach((b) => b.classList.toggle('active', b.dataset.theme === state.settings.theme));
+  $$('#days-switch button').forEach((b) => b.classList.toggle('active', Number(b.dataset.days) === state.settings.days));
+
+  $('#periods-editor').replaceChildren(...state.periods.map((p, i) => el('div', { class: 'period-row' },
+    el('span', { class: 'n' }, `${i + 1}. Std.`),
+    el('input', { type: 'time', value: p.start, 'aria-label': `Beginn ${i + 1}. Stunde`, onchange: (e) => { p.start = e.target.value; save(); } }),
+    el('span', { class: 'muted' }, '–'),
+    el('input', { type: 'time', value: p.end, 'aria-label': `Ende ${i + 1}. Stunde`, onchange: (e) => { p.end = e.target.value; save(); } }),
+  )));
+
+  const names = Object.keys(state.subjects).sort((a, b) => a.localeCompare(b, 'de'));
+  $('#subjects-editor').replaceChildren(...(names.length ? names.map((n) => el('li', {},
+    el('input', { type: 'color', value: state.subjects[n].color, 'aria-label': `Farbe für ${n}`, onchange: (e) => { state.subjects[n].color = e.target.value; save(); } }),
+    el('div', { class: 'main' }, el('div', { class: 'title' }, n)),
+    el('button', { class: 'btn danger-text', onclick: () => removeSubject(n) }, 'Entfernen'),
+  )) : [emptyItem('Noch keine Fächer.')]));
+}
+
+function removeSubject(name) {
+  const inUse = Object.values(state.timetable).some((c) => c.subject === name);
+  if (inUse && !confirm(`„${name}“ steht noch im Stundenplan. Trotzdem entfernen? Die Felder im Stundenplan werden geleert.`)) return;
+  for (const [k, c] of Object.entries(state.timetable)) if (c.subject === name) delete state.timetable[k];
+  delete state.subjects[name];
+  save();
+  render();
+}
+
+$$('#theme-switch button').forEach((b) => b.addEventListener('click', () => {
+  state.settings.theme = b.dataset.theme;
+  save(); applyTheme(); renderSettings();
+}));
+$$('#days-switch button').forEach((b) => b.addEventListener('click', () => {
+  state.settings.days = Number(b.dataset.days);
+  save(); renderSettings();
+}));
+$('#period-add').addEventListener('click', () => {
+  const last = state.periods[state.periods.length - 1];
+  const start = last ? toMinutes(last.end) + 5 : 8 * 60;
+  const fmt = (m) => `${String(Math.floor(m / 60) % 24).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
+  state.periods.push({ start: fmt(start), end: fmt(start + 45) });
+  save(); renderSettings();
+});
+$('#period-remove').addEventListener('click', () => {
+  if (state.periods.length <= 1) return;
+  const i = state.periods.length - 1;
+  const used = Object.keys(state.timetable).some((k) => k.endsWith(`-${i}`));
+  if (used && !confirm(`In der ${i + 1}. Stunde ist noch Unterricht eingetragen. Trotzdem entfernen?`)) return;
+  for (const k of Object.keys(state.timetable)) if (k.endsWith(`-${i}`)) delete state.timetable[k];
+  state.periods.pop();
+  save(); renderSettings();
+});
+$('#reset-all').addEventListener('click', () => {
+  if (!confirm('Wirklich alle Daten auf diesem Gerät löschen? Das kann nicht rückgängig gemacht werden. Tipp: Erstelle vorher einen Sicherungscode.')) return;
+  state = defaultState();
+  save(); applyTheme(); render();
+  toast('Alle Daten gelöscht');
+});
+
+/* ---------- Dialoge ---------- */
+
+// Ein Formular-Dialog: ruft onAction(aktion, formular) auf.
+function setupDialog(dlg, onAction) {
+  const form = $('form', dlg);
+  form.addEventListener('submit', (e) => {
+    e.preventDefault();
+    // Enter-Taste (kein Knopf) = Speichern
+    const action = e.submitter ? e.submitter.value : 'save';
+    const keepOpen = onAction(action, form) === false;
+    if (!keepOpen) dlg.close();
+  });
+  // Enter in einem Eingabefeld = Speichern (nicht der erste Knopf im Formular)
+  form.addEventListener('keydown', (e) => {
+    if (e.key !== 'Enter' || e.isComposing || e.target.tagName !== 'INPUT') return;
+    e.preventDefault();
+    const save = form.querySelector('button[value="save"], button[value="import"]:not([hidden])');
+    if (save) form.requestSubmit(save);
+    else e.target.blur();
+  });
+  // Tippen neben den Dialog schließt ihn
+  dlg.addEventListener('click', (e) => { if (e.target === dlg) dlg.close(); });
+}
+
+/* Stundenplan-Feld */
+let lessonKey = null;
+const dlgLesson = $('#dlg-lesson');
+function openLesson(day, period) {
+  lessonKey = `${day}-${period}`;
+  const cell = state.timetable[lessonKey] || {};
+  const p = state.periods[period];
+  $('#lesson-title').textContent = `${DAY_NAMES[day]}, ${period + 1}. Stunde (${p.start}–${p.end})`;
+  const f = $('form', dlgLesson);
+  f.subject.value = cell.subject || '';
+  f.room.value = cell.room || '';
+  f.teacher.value = cell.teacher || '';
+  dlgLesson.showModal();
+}
+setupDialog(dlgLesson, (action, f) => {
+  if (action === 'save') {
+    const subject = f.subject.value.trim();
+    if (!subject) { delete state.timetable[lessonKey]; }
+    else {
+      // gleiche Schreibweise wie ein schon vorhandenes Fach verwenden
+      const existing = Object.keys(state.subjects).find((s) => s.toLowerCase() === subject.toLowerCase());
+      const name = existing || subject;
+      ensureSubject(name);
+      state.timetable[lessonKey] = { subject: name, room: f.room.value.trim(), teacher: f.teacher.value.trim() };
+    }
+  } else if (action === 'clear') {
+    delete state.timetable[lessonKey];
+  } else return;
+  save(); render();
+});
+
+/* Hausaufgabe */
+let editingHomework = null;
+const dlgHomework = $('#dlg-homework');
+function openHomework(h = null) {
+  editingHomework = h;
+  const f = $('form', dlgHomework);
+  $('#homework-title').textContent = h ? 'Hausaufgabe bearbeiten' : 'Neue Hausaufgabe';
+  $('#homework-delete').hidden = !h;
+  f.subject.value = h ? h.subject : '';
+  f.text.value = h ? h.text : '';
+  f.due.value = h ? h.due : iso(addDays(new Date(), 1));
+  f.due.dataset.touched = h ? '1' : '';
+  $('#homework-due-hint').textContent = '';
+  dlgHomework.showModal();
+}
+// Fällig-Datum automatisch auf die nächste Stunde des Fachs setzen
+$('#dlg-homework form').subject.addEventListener('change', (e) => {
+  const f = e.target.form;
+  if (f.due.dataset.touched) return;
+  const typed = e.target.value.trim();
+  const name = Object.keys(state.subjects).find((s) => s.toLowerCase() === typed.toLowerCase()) || typed;
+  const next = nextLessonDate(name);
+  if (next) {
+    f.due.value = next;
+    $('#homework-due-hint').textContent = `Automatisch: nächste ${name}-Stunde (${relativeDay(next)}).`;
+  }
+});
+$('#dlg-homework form').due.addEventListener('input', (e) => { e.target.dataset.touched = '1'; $('#homework-due-hint').textContent = ''; });
+
+setupDialog(dlgHomework, (action, f) => {
+  if (action === 'delete' && editingHomework) {
+    state.homework = state.homework.filter((x) => x.id !== editingHomework.id);
+    save(); render(); toast('Gelöscht');
+    return;
+  }
+  if (action !== 'save') return;
+  const text = f.text.value.trim();
+  const subjectRaw = f.subject.value.trim();
+  if (!text && !subjectRaw) return;
+  const existing = Object.keys(state.subjects).find((s) => s.toLowerCase() === subjectRaw.toLowerCase());
+  const subject = existing || subjectRaw;
+  ensureSubject(subject);
+  const due = f.due.value || todayIso();
+  if (editingHomework) {
+    Object.assign(editingHomework, { subject, text, due });
+  } else {
+    state.homework.push({ id: uid(), subject, text, due, done: false, created: new Date().toISOString() });
+    toast('Hausaufgabe gespeichert');
+  }
+  save(); render();
+});
+
+/* Termin */
+let editingEvent = null;
+const dlgEvent = $('#dlg-event');
+function openEvent(e = null) {
+  editingEvent = e;
+  const f = $('form', dlgEvent);
+  $('#event-title').textContent = e ? 'Termin bearbeiten' : 'Neuer Termin';
+  $('#event-delete').hidden = !e;
+  f.type.value = e ? e.type : 'klassenarbeit';
+  f.title.value = e ? e.title : '';
+  f.subject.value = e ? e.subject : '';
+  f.date.value = e ? e.date : iso(addDays(new Date(), 7));
+  f.note.value = e ? e.note || '' : '';
+  dlgEvent.showModal();
+}
+setupDialog(dlgEvent, (action, f) => {
+  if (action === 'delete' && editingEvent) {
+    state.events = state.events.filter((x) => x.id !== editingEvent.id);
+    save(); render(); toast('Gelöscht');
+    return;
+  }
+  if (action !== 'save') return;
+  const subjectRaw = f.subject.value.trim();
+  const existing = Object.keys(state.subjects).find((s) => s.toLowerCase() === subjectRaw.toLowerCase());
+  const subject = existing || subjectRaw;
+  ensureSubject(subject);
+  const data = {
+    type: f.type.value,
+    title: f.title.value.trim() || [EVENT_TYPES[f.type.value], subject].filter(Boolean).join(' '),
+    subject,
+    date: f.date.value || todayIso(),
+    note: f.note.value.trim(),
+  };
+  if (editingEvent) Object.assign(editingEvent, data);
+  else { state.events.push({ id: uid(), ...data }); toast('Termin gespeichert'); }
+  save(); render();
+});
+
+/* ---------- Sicherungscode ---------- */
+// Format: "SP1." + Base64 der komprimierten Daten (oder "SP0." unkomprimiert)
+
+function bytesToB64(bytes) {
+  let s = '';
+  for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+  return btoa(s);
+}
+function b64ToBytes(b64) {
+  const s = atob(b64.replace(/\s+/g, ''));
+  const out = new Uint8Array(s.length);
+  for (let i = 0; i < s.length; i++) out[i] = s.charCodeAt(i);
+  return out;
+}
+async function streamBytes(bytes, transform) {
+  const stream = new Blob([bytes]).stream().pipeThrough(transform);
+  return new Uint8Array(await new Response(stream).arrayBuffer());
+}
+
+async function createBackupCode() {
+  const json = new TextEncoder().encode(JSON.stringify(state));
+  if ('CompressionStream' in window) {
+    try {
+      return 'SP1.' + bytesToB64(await streamBytes(json, new CompressionStream('deflate-raw')));
+    } catch (e) { /* weiter ohne Kompression */ }
+  }
+  return 'SP0.' + bytesToB64(json);
+}
+
+async function readBackupCode(code) {
+  code = code.trim();
+  const m = code.match(/^SP([01])\.(.+)$/s);
+  if (!m) throw new Error('Das ist kein gültiger Sicherungscode.');
+  let bytes = b64ToBytes(m[2]);
+  if (m[1] === '1') {
+    if (!('DecompressionStream' in window)) throw new Error('Dieser Browser kann den Code nicht lesen. Bitte aktualisiere ihn.');
+    bytes = await streamBytes(bytes, new DecompressionStream('deflate-raw'));
+  }
+  return normalize(JSON.parse(new TextDecoder().decode(bytes)));
+}
+
+const dlgBackup = $('#dlg-backup');
+let backupMode = 'create';
+function openBackup(mode, code = '') {
+  backupMode = mode;
+  const f = $('form', dlgBackup);
+  $('#backup-title').textContent = mode === 'create' ? 'Dein Sicherungscode' : 'Sicherungscode einfügen';
+  $('#backup-text').textContent = mode === 'create'
+    ? 'Kopiere diesen Code und bewahre ihn gut auf, z. B. in einer Notiz oder schick ihn dir selbst. Damit kannst du deine Daten später wiederherstellen.'
+    : 'Füge hier deinen Sicherungscode ein. Achtung: Die aktuellen Daten auf diesem Gerät werden dabei ersetzt.';
+  f.code.value = code;
+  f.code.readOnly = mode === 'create';
+  $('#backup-copy').hidden = mode !== 'create';
+  $('#backup-import').hidden = mode !== 'restore';
+  const msg = $('#backup-msg');
+  msg.textContent = '';
+  msg.className = 'small';
+  dlgBackup.showModal();
+  if (mode === 'create') { f.code.focus(); f.code.select(); }
+}
+
+$('#backup-create').addEventListener('click', async () => {
+  openBackup('create', await createBackupCode());
+});
+$('#backup-restore').addEventListener('click', () => openBackup('restore'));
+
+setupDialog(dlgBackup, (action, f) => {
+  const msg = $('#backup-msg');
+  if (action === 'copy') {
+    const code = f.code.value;
+    const done = () => { msg.textContent = 'Kopiert ✓'; msg.className = 'small ok'; };
+    if (navigator.clipboard) {
+      navigator.clipboard.writeText(code).then(done, () => { f.code.select(); document.execCommand('copy'); done(); });
+    } else { f.code.select(); document.execCommand('copy'); done(); }
+    return false;
+  }
+  if (action === 'import' || (action === 'save' && backupMode === 'restore')) {
+    readBackupCode(f.code.value).then((data) => {
+      state = data;
+      save(); applyTheme(); render();
+      dlgBackup.close();
+      toast('Daten wiederhergestellt ✓');
+    }).catch((err) => {
+      msg.textContent = err.message.includes('kein gültiger') || err.message.includes('Browser') ? err.message : 'Der Code ist unvollständig oder beschädigt.';
+      msg.className = 'small err';
+    });
+    return false;
+  }
+  if (action === 'save') return false; // Enter im Erstellen-Modus: offen lassen
+});
+
+/* ---------- Start ---------- */
+
+applyTheme();
+const startView = location.hash.slice(1);
+showView(['today', 'timetable', 'homework', 'events', 'settings'].includes(startView) ? startView : 'today');
+
+// Jede Minute aktualisieren (z. B. "Jetzt"-Markierung)
+setInterval(() => { if (currentView === 'today' && !document.querySelector('dialog[open]')) renderToday(); }, 60000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden && !document.querySelector('dialog[open]')) render(); });
