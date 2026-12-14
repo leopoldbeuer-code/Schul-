@@ -620,33 +620,43 @@ function renderHeftWeek(box) {
     const ds = iso(date);
     const lessons = lessonsOfDay(d, week);
     const evs = state.events.filter((e) => e.date === ds);
-      const isToday = ds === todayIso();
-    // alle Aufgaben, die an diesem Tag fällig sind (nach Reihenfolge der Stunden)
+    const isToday = ds === todayIso();
     const order = (h) => { const i = lessons.findIndex((l) => sameSubject(l.cell.subject, h.subject)); return i < 0 ? 99 : i; };
-    const dueHw = state.homework.filter((h) => h.due === ds).sort((a, b) => order(a) - order(b) || Number(a.done) - Number(b.done));
+    const dueHw = state.homework.filter((h) => h.due === ds).sort((a, b) => order(a) - order(b));
     const subjects = [...new Set(lessons.map((l) => l.cell.subject))];
-    const openCount = dueHw.filter((h) => !h.done).length;
-    days.push(el('div', { class: `card heft-day ${isToday ? 'is-today' : ''}` },
-      el('div', { class: 'heft-head' },
-        el('h2', {}, DAY_NAMES[d]),
-        el('span', { class: 'muted small' }, date.toLocaleDateString('de-DE', { day: 'numeric', month: 'long' })),
-        isToday && el('span', { class: 'pill' }, 'Heute'),
-        el('span', { class: 'spacer' }),
-        dueHw.length > 0 && el('span', { class: `count ${openCount ? '' : 'ok'}` }, openCount ? `${openCount} offen` : 'alles erledigt ✓')),
-      evs.length > 0 && el('div', { class: 'test-list' }, evs.map((e) => testItem(e))),
-      dueHw.length
-        ? el('ul', { class: 'heft-hw' }, dueHw.map((h) => heftHomework(h)))
-        : el('p', { class: 'muted small heft-none' }, 'Keine Hausaufgaben'),
-      el('div', { class: 'heft-subjects' },
-        subjects.map((s) => el('button', {
-          class: 'subj-add', style: `--c:${subjectColor(s)}`,
-          'aria-label': `Hausaufgabe für ${s} eintragen`,
-          onclick: () => openHomework(null, { subject: s, due: ds }),
-        }, el('span', { class: 'plus' }, '＋'), s)),
-        el('button', { class: 'subj-add test-add', onclick: () => openEvent(null, { date: ds }) }, el('span', { class: 'plus' }, '＋'), 'Test')),
+    // eine leere Zeile zum Eintragen: Fächer des Tages als "Stift-Knöpfe"
+    const emptyLine = el('div', { class: 'hl-row hl-empty' },
+      el('span', { class: 'hl-subj' }, ''),
+      el('span', { class: 'hl-add' },
+        subjects.map((sub) => el('button', { class: 'ink-add', style: `--c:${subjectColor(sub)}`, onclick: () => openHomework(null, { subject: sub, due: ds }) }, `+ ${sub}`)),
+        el('button', { class: 'ink-add test', onclick: () => openEvent(null, { date: ds }) }, '+ Test'),
+        !subjects.length && el('button', { class: 'ink-add', onclick: () => openHomework(null, { due: ds }) }, '+ Aufgabe')));
+    days.push(el('section', { class: `hl-day ${isToday ? 'today' : ''}` },
+      el('div', { class: 'hl-date' },
+        el('span', { class: 'hl-dayname' }, DAY_NAMES[d]),
+        el('span', { class: 'hl-datenum' }, date.toLocaleDateString('de-DE', { day: 'numeric', month: 'numeric' })),
+        isToday && el('span', { class: 'hl-today' }, 'heute')),
+      evs.map((e) => el('div', { class: 'hl-row hl-test', onclick: () => viewTest(e) },
+        el('span', { class: 'hl-subj' }, e.subject || ''),
+        el('span', { class: 'hl-text' }, `${EVENT_TYPES[e.type] || 'Test'}!`, topicsOf(e).length ? ` (${topicsOf(e).join(', ')})` : ''))),
+      dueHw.map((h) => el('div', { class: `hl-row ${h.done ? 'done' : ''}`, onclick: () => openHomework(h) },
+        el('span', { class: 'hl-subj', style: `--c:${subjectColor(h.subject)}` }, h.subject || ''),
+        el('span', { class: 'hl-text' }, h.text || ''),
+        el('button', {
+          class: `hl-check ${h.done ? 'on' : ''}`,
+          'aria-label': h.done ? 'Als offen markieren' : 'Als erledigt markieren',
+          onclick: (e) => { e.stopPropagation(); toggleHomework(h.id); },
+        }, h.done ? '✓' : ''))),
+      emptyLine,
     ));
   }
-  box.replaceChildren(nav, el('div', { class: 'heft-grid' }, days));
+  // Wie ein echtes Heft: zwei Seiten mit Spirale in der Mitte (auf dem Handy eine Seite)
+  const half = Math.ceil(days.length / 2);
+  const book = el('div', { class: 'hl-book' },
+    el('div', { class: 'hl-page left' }, el('div', { class: 'hl-head' }, el('span', {}, 'Fach'), el('span', {}, 'Aufgabe'), el('span', {}, '✓')), days.slice(0, half)),
+    el('div', { class: 'hl-spiral', 'aria-hidden': 'true' }),
+    el('div', { class: 'hl-page right' }, el('div', { class: 'hl-head' }, el('span', {}, 'Fach'), el('span', {}, 'Aufgabe'), el('span', {}, '✓')), days.slice(half)));
+  box.replaceChildren(nav, book);
 }
 
 // Eine Hausaufgabe im Heft: Fach als farbige Marke, Text gut lesbar
@@ -740,6 +750,7 @@ function renderEvents() {
 
 /* Einstellungen */
 function renderSettings() {
+  renderBackupInfo();
   $('#p-name').value = state.profile?.name || '';
   $('#p-grade').value = state.profile?.grade || '';
   $('#p-land').value = state.profile?.land || '';
@@ -1093,10 +1104,45 @@ function openBackup(mode, code = '') {
   if (mode === 'create') { f.code.focus(); f.code.select(); }
 }
 
-$('#backup-create').addEventListener('click', async () => {
-  openBackup('create', await createBackupCode());
+/* Sicherung als Datei (z. B. in iCloud Drive) */
+const BACKUP_KEY = 'schulplaner.lastBackup';
+function renderBackupInfo() {
+  const last = localStorage.getItem(BACKUP_KEY);
+  const el2 = $('#backup-last');
+  if (!last) { el2.textContent = 'Du hast noch keine Sicherung gespeichert.'; el2.className = 'small warn-text'; return; }
+  const days = daysBetween(last.slice(0, 10), todayIso());
+  el2.textContent = `Letzte Sicherung: ${days === 0 ? 'heute' : days === 1 ? 'gestern' : `vor ${days} Tagen`}`;
+  el2.className = `small ${days > 14 ? 'warn-text' : 'muted'}`;
+}
+$('#backup-save').addEventListener('click', async () => {
+  const json = JSON.stringify({ app: 'schulplaner', saved: new Date().toISOString(), data: state }, null, 1);
+  const name = `schulplaner-sicherung-${todayIso()}.json`;
+  const file = new File([json], name, { type: 'application/json' });
+  const done = () => { localStorage.setItem(BACKUP_KEY, new Date().toISOString()); renderBackupInfo(); toast('Sicherung gespeichert ✓'); };
+  if (navigator.canShare && navigator.canShare({ files: [file] })) {
+    try { await navigator.share({ files: [file], title: 'Schulplaner-Sicherung' }); done(); return; }
+    catch (e) { if (e.name === 'AbortError') return; }
+  }
+  const a = el('a', { href: URL.createObjectURL(file), download: name });
+  document.body.append(a); a.click(); a.remove();
+  done();
 });
-$('#backup-restore').addEventListener('click', () => openBackup('restore'));
+$('#backup-load').addEventListener('click', () => $('#backup-file').click());
+$('#backup-file').addEventListener('change', async (e) => {
+  const f = e.target.files[0];
+  e.target.value = '';
+  if (!f) return;
+  try {
+    const parsed = JSON.parse(await f.text());
+    const data = normalize(parsed.data || parsed);
+    if (!confirm('Sicherung laden? Die aktuellen Daten auf diesem Gerät werden dabei ersetzt.')) return;
+    state = data;
+    save(); applyTheme(); render();
+    toast('Sicherung geladen ✓');
+  } catch (err) {
+    toast('Diese Datei ist keine gültige Sicherung.');
+  }
+});
 
 setupDialog(dlgBackup, (action, f) => {
   const msg = $('#backup-msg');
