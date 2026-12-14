@@ -430,7 +430,7 @@ function renderToday() {
     $('#tomorrow-bag').append(el('button', {
       class: `pack-btn ${packed ? 'done' : ''}`,
       disabled: packed,
-      onclick: () => { state.rewards.packed[d2] = true; earn(5, 'Ranzen gepackt'); save(); render(); },
+      onclick: () => { state.rewards.packed[d2] = true; earn(5, 'Ranzen gepackt', 'pack'); save(); render(); },
     }, packed ? 'Ranzen gepackt ✓' : 'Ranzen gepackt? Abhaken (+5 🪙)'));
   }
   const hw2 = state.homework.filter((h) => h.due === d2).sort((a, b) => Number(a.done) - Number(b.done));
@@ -439,6 +439,9 @@ function renderToday() {
   $('#tomorrow-events').replaceChildren(...(ev2.length ? [el('h3', { class: 'mini' }, 'Tests'), el('div', { class: 'test-list' }, ev2.map((e) => testItem(e)))] : []));
   const ev1 = state.events.filter((e) => e.date === d1);
   $('#today-tests').replaceChildren(...ev1.map((e) => testItem(e)));
+
+  // --- Tagesziele ---
+  $('#today-quests').replaceChildren(questsCard(true));
 
   // --- überfällig ---
   const overdue = state.homework.filter((h) => !h.done && h.due < todayIso()).sort((a, b) => a.due.localeCompare(b.due));
@@ -544,15 +547,18 @@ function renderTimetable() {
     // Pausenzeile nach jeder Stunde (außer der letzten)
     if (i < state.periods.length - 1) {
       const gap = gapAfter(null, i);
-      rows.push(el('tr', { class: 'pause-row' },
-        el('th', { class: 'pause-label', role: 'button', onclick: () => openPause(i, 'all') }, gap > 0 ? `Pause ${gap}′` : '+ Pause'),
+      const big = gap >= 10;
+      rows.push(el('tr', { class: `pause-row ${big ? 'big' : 'small'}` },
+        el('th', { class: 'pause-label', role: 'button', onclick: () => openPause(i, 'all'), 'aria-label': `Pause nach der ${i + 1}. Stunde ändern` },
+          gap > 0 ? [el('b', {}, big ? '☕ Pause' : 'Wechsel'), big && el('span', {}, `${state.periods[i].end}–${state.periods[i + 1].start}`)] : '+ Pause'),
         ...Array.from({ length: days }, (_, d) => {
           const l = lessonAt(d, i, ttWeek);
           if (l && l.span === 2 && l.start === i) return null; // Block läuft durch
           const g = gapAfter(d, i);
           const diff = g !== gap;
-          return el('td', { class: `pause-cell ${diff ? 'diff' : ''}`, role: 'button', onclick: () => openPause(i, String(d)),
-            'aria-label': `Pause am ${DAY_NAMES[d]} nach der ${i + 1}. Stunde` }, diff ? `${g}′` : '');
+          return el('td', { class: `pause-cell ${diff ? 'diff' : ''} ${g >= 10 ? 'long' : ''}`, role: 'button', onclick: () => openPause(i, String(d)),
+            'aria-label': `Pause am ${DAY_NAMES[d]} nach der ${i + 1}. Stunde: ${g} Minuten` },
+            el('span', {}, g > 0 ? `${g} Min.` : '–'));
         })));
     }
   });
@@ -594,7 +600,7 @@ function toggleHomework(id) {
   // Münzen nur einmal pro Hausaufgabe
   if (h.done && !h.rewarded) {
     h.rewarded = true;
-    earn(10, 'Hausaufgabe erledigt');
+    earn(10, 'Hausaufgabe erledigt', 'hw');
   } else if (h.done) toast('Erledigt ✓');
   save();
   render();
@@ -1533,12 +1539,20 @@ function normalizeRewards(r = {}, settings = {}) {
   };
 }
 
-function earn(amount, reason) {
+function earn(amount, reason, kind) {
   const r = state.rewards;
+  const levelBefore = levelInfo(r.total).level;
   r.coins += amount;
   r.total += amount;
   const today = todayIso();
   let bonus = 0;
+  // Tagesziele
+  const q = todayQuests();
+  if (kind && q[kind] !== undefined) q[kind] = true;
+  if (q.hw && q.pack && q.focus && !q.bonus) {
+    q.bonus = true; r.coins += 15; r.total += 15;
+    setTimeout(() => toast('🎉 Alle Tagesziele geschafft! +15 🪙'), 2400);
+  }
   if (!r.days.includes(today)) {
     r.days.push(today);
     r.days = r.days.slice(-120);
@@ -1548,6 +1562,9 @@ function earn(amount, reason) {
   save();
   renderCoins();
   toast(bonus ? `+${amount} 🪙 ${reason} · Bonus +${bonus} für ${streak()} Tage in Folge!` : `+${amount} 🪙 ${reason}`);
+  const lv = levelInfo(r.total);
+  if (lv.level > levelBefore) setTimeout(() => toast(`⭐ Level ${lv.level}: ${lv.name}!`), 1200);
+  coinBurst(amount);
   const btn = $('#coin-btn');
   btn.classList.remove('pop'); void btn.offsetWidth; btn.classList.add('pop');
 }
@@ -1599,9 +1616,14 @@ function buyTree(t) {
 function renderRewards() {
   const r = state.rewards;
   const s = streak();
+  const lv = levelInfo(r.total);
+  $('#rewards-quests').replaceChildren(questsCard());
   $('#rewards-hero').replaceChildren(
-    el('p', { class: 'date' }, 'Deine Münzen'),
-    el('div', { class: 'big-avg' }, `🪙 ${r.coins}`),
+    el('div', { class: 'lv-row' },
+      el('div', {}, el('p', { class: 'date' }, 'Deine Münzen'), el('div', { class: 'big-avg' }, `🪙 ${r.coins}`)),
+      el('div', { class: 'lv-badge' }, el('b', {}, lv.level), el('span', {}, 'Level'))),
+    el('div', { class: 'lv-name' }, `${lv.name} · noch ${lv.toNext} 🪙 bis Level ${lv.level + 1}`),
+    el('div', { class: 'lv-bar' }, el('span', { style: `width:${Math.round(lv.progress * 100)}%` })),
     el('div', { class: 'chips' },
       el('span', { class: 'chip' }, s ? `🔥 ${s} ${s === 1 ? 'Tag' : 'Tage'} in Folge` : '🔥 Starte heute eine Serie'),
       el('span', { class: 'chip' }, `${r.total} insgesamt verdient`),
@@ -1652,7 +1674,7 @@ function showFocus() {
       localStorage.removeItem(FOCUS_KEY);
       state.rewards.focusMinutes += f.min;
       dlgFocus.close();
-      earn(opt.coins, `${f.min} Min. Fokus geschafft`);
+      earn(opt.coins, `${f.min} Min. Fokus geschafft`, 'focus');
       render();
     }
   };
@@ -1835,6 +1857,23 @@ function drawStrokes(ctx, strokes, map, width, color) {
   ctx.strokeStyle = color; ctx.lineWidth = width; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
   for (const s of strokes) {
     if (!s.length) continue;
+    if (s.length > 2 && s[0].length > 2) {
+      // mit Druckstärke: Stück für Stück mit wechselnder Dicke
+      const m = s.map(map);
+      for (let i = 1; i < s.length; i++) {
+        const pr = ((s[i - 1][2] || 0.5) + (s[i][2] || 0.5)) / 2;
+        ctx.lineWidth = width * (0.45 + pr * 1.1);
+        ctx.beginPath();
+        const a = i > 1 ? [(m[i - 2][0] + m[i - 1][0]) / 2, (m[i - 2][1] + m[i - 1][1]) / 2] : m[0];
+        const b = i < s.length - 1 ? [(m[i - 1][0] + m[i][0]) / 2, (m[i - 1][1] + m[i][1]) / 2] : m[i];
+        ctx.moveTo(a[0], a[1]);
+        ctx.quadraticCurveTo(m[i - 1][0], m[i - 1][1], b[0], b[1]);
+        if (i === s.length - 1) ctx.lineTo(m[i][0], m[i][1]);
+        ctx.stroke();
+      }
+      ctx.lineWidth = width;
+      continue;
+    }
     ctx.beginPath();
     const [x0, y0] = map(s[0]);
     ctx.moveTo(x0, y0);
@@ -1857,7 +1896,10 @@ function redrawCapture() {
 }
 function capPoint(e) {
   const r = capCanvas.getBoundingClientRect();
-  return [Math.round(((e.clientX - r.left) / r.width) * 1000) / 1000, Math.round(((e.clientY - r.top) / r.height) * 1000) / 1000];
+  const pt = [Math.round(((e.clientX - r.left) / r.width) * 1000) / 1000, Math.round(((e.clientY - r.top) / r.height) * 1000) / 1000];
+  // Apple Pencil: Druckstärke mitspeichern (dicker, wenn man fester drückt)
+  if (e.pointerType === 'pen' && e.pressure > 0) pt.push(Math.round(e.pressure * 100) / 100);
+  return pt;
 }
 let capDrawing = false;
 capCanvas.addEventListener('pointerdown', (e) => {
@@ -1946,7 +1988,8 @@ function seeded(n) {
 }
 function layoutText(text, size, maxWidth, ctxFallback) {
   // size = Höhe eines Feldes in Pixeln
-  const gap = size * 0.06, space = size * 0.32;
+  const spacing = Number($('#font-gap')?.value ?? 6) / 100;
+  const gap = size * spacing, space = size * (0.26 + spacing);
   const lines = [];
   let k = 0; // Zähler für die Auswahl der Variante
   for (const para of text.split('\n')) {
@@ -2021,11 +2064,12 @@ function renderHandwriting() {
         n++;
         const jy = (seeded(n) - 0.5) * size * 0.025;
         const rot = (seeded(n + 7) - 0.5) * 0.05;
+        const slant = Number($('#font-slant').value) / 100; // Neigung nach rechts
         if (c.g) {
           const ox = x - c.b.min * size;
           const cx = x + (c.b.w * size) / 2, cy = boxTop + BASE * size;
           drawStrokes(ctx, c.g.strokes, ([px, py]) => {
-            let X = ox + px * size, Y = boxTop + py * size + jy;
+            let X = ox + px * size + (BASE - py) * size * slant, Y = boxTop + py * size + jy;
             const dx = X - cx, dy = Y - cy;
             return [cx + dx * Math.cos(rot) - dy * Math.sin(rot), cy + dx * Math.sin(rot) + dy * Math.cos(rot)];
           }, Math.max(1.4, size * 0.022), fontColor);
@@ -2063,6 +2107,8 @@ $$('#font-colors button').forEach((b) => b.addEventListener('click', () => {
   renderHandwriting();
 }));
 $('#font-size').addEventListener('input', renderHandwriting);
+$('#font-gap').addEventListener('input', renderHandwriting);
+$('#font-slant').addEventListener('input', renderHandwriting);
 $('#font-text').addEventListener('input', renderHandwriting);
 window.addEventListener('resize', () => { if (currentView === 'font' && fontMode === 'write') renderHandwriting(); });
 
@@ -2083,6 +2129,60 @@ $('#font-print').addEventListener('click', () => {
   document.body.classList.add('printing');
   setTimeout(() => { window.print(); document.body.classList.remove('printing'); }, 100);
 });
+
+
+/* ---------- Tagesziele und Level ---------- */
+const LEVEL_NAMES = ['Neuling', 'Starter', 'Fleißig', 'Lernprofi', 'Ass', 'Meister', 'Champion', 'Legende'];
+function levelInfo(total) {
+  // Level n braucht 50 · n · (n+1) / 2 Münzen insgesamt
+  let n = 1;
+  while (50 * n * (n + 1) / 2 <= total) n++;
+  const from = 50 * (n - 1) * n / 2, to = 50 * n * (n + 1) / 2;
+  return { level: n, name: LEVEL_NAMES[Math.min(n - 1, LEVEL_NAMES.length - 1)], progress: (total - from) / (to - from), toNext: to - total };
+}
+function todayQuests() {
+  const r = state.rewards;
+  if (!r.quests || r.quests.date !== todayIso()) r.quests = { date: todayIso(), hw: false, pack: false, focus: false, bonus: false };
+  return r.quests;
+}
+function questsCard(compact = false) {
+  const q = todayQuests();
+  const items = [
+    { k: 'hw', icon: '✎', text: 'Eine Hausaufgabe abhaken', coins: 10, go: () => showView('homework') },
+    { k: 'pack', icon: '🎒', text: 'Ranzen für morgen packen', coins: 5, go: () => showView('today') },
+    { k: 'focus', icon: '⏱', text: 'Eine Fokus-Runde schaffen', coins: '5+', go: () => showView('rewards') },
+  ];
+  const done = items.filter((i) => q[i.k]).length;
+  return el('div', { class: `card quests ${compact ? 'compact' : ''}` },
+    el('div', { class: 'q-head' },
+      el('h2', {}, 'Tagesziele'),
+      el('span', { class: 'spacer' }),
+      el('span', { class: `q-count ${done === 3 ? 'all' : ''}` }, done === 3 ? 'Alles geschafft! 🎉' : `${done}/3 · Bonus +15 🪙`)),
+    el('div', { class: 'q-bar' }, el('span', { style: `width:${(done / 3) * 100}%` })),
+    el('div', { class: 'q-list' }, items.map((i) => el('button', { class: `q-item ${q[i.k] ? 'done' : ''}`, onclick: i.go },
+      el('span', { class: 'q-icon' }, q[i.k] ? '✓' : i.icon),
+      el('span', { class: 'q-text' }, i.text),
+      el('span', { class: 'q-coins' }, `+${i.coins}`)))),
+  );
+}
+// kleine Münzen fliegen zum Zähler
+function coinBurst(n) {
+  const target = $('#coin-btn').getBoundingClientRect();
+  const count = Math.min(8, Math.max(3, Math.round(n / 3)));
+  for (let i = 0; i < count; i++) {
+    const c = el('span', { class: 'fly-coin' }, '🪙');
+    const sx = window.innerWidth / 2 + (Math.random() - 0.5) * 160;
+    const sy = window.innerHeight * 0.6 + (Math.random() - 0.5) * 80;
+    c.style.left = `${sx}px`; c.style.top = `${sy}px`;
+    document.body.append(c);
+    requestAnimationFrame(() => {
+      c.style.transitionDelay = `${i * 60}ms`;
+      c.style.transform = `translate(${target.left + target.width / 2 - sx}px, ${target.top + target.height / 2 - sy}px) scale(.6)`;
+      c.style.opacity = '0.2';
+    });
+    setTimeout(() => c.remove(), 1200 + i * 60);
+  }
+}
 
 /* ---------- Start ---------- */
 

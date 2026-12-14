@@ -679,3 +679,53 @@ li.lesson > .main { border-left: 4px solid var(--c); padding-left: 10px; }
 .ink-add:hover { opacity: 1; text-decoration: underline; }
 .ink-add.test { --c: #dc2626; }
 :root[data-theme="dark"] .hl-subj, :root[data-theme="dark"] .ink-add { color: color-mix(in srgb, var(--c, var(--ink)) 60%, #fff); }
+
+/* Pausen deutlicher */
+.timetable tr.pause-row.small th, .timetable tr.pause-row.small td { height: 16px; }
+.timetable tr.pause-row.big th, .timetable tr.pause-row.big td { height: 34px; }
+.timetable th.pause-label { line-height: 1.15; }
+.timetable th.pause-label b { display: block; font-size: 11px; color: var(--text); }
+.timetable th.pause-label span { display: block; font-size: 10px; font-variant-numeric: tabular-nums; }
+.timetable tr.pause-row.small th.pause-label b { color: var(--muted); font-weight: 500; font-size: 10px; }
+.timetable td.pause-cell {
+  background: none; border-radius: 8px; color: var(--muted); font-weight: 600; font-size: 10px;
+}
+.timetable tr.pause-row.small td.pause-cell span { opacity: 0; }
+.timetable tr.pause-row.small td.pause-cell:hover span { opacity: 1; }
+.timetable td.pause-cell.long {
+  background: repeating-linear-gradient(135deg, color-mix(in srgb, var(--accent) 10%, transparent) 0 6px, transparent 6px 12px);
+  color: var(--accent); font-size: 11px;
+}
+.timetable td.pause-cell.diff { background: var(--accent); color: #fff; }
+.timetable tr.pause-row.small td.pause-cell.diff span { opacity: 1; }
+
+/* ---------- Tagesziele, Level, Münzflug ---------- */
+.quests .q-head { display: flex; align-items: center; gap: 8px; }
+.quests h2 { margin: 0; }
+.q-count { font-size: 13px; font-weight: 700; color: var(--warn); }
+.q-count.all { color: var(--ok); }
+.q-bar { height: 8px; border-radius: 999px; background: var(--line); margin: 10px 0 12px; overflow: hidden; }
+.q-bar span { display: block; height: 100%; border-radius: 999px; background: var(--grad); transition: width .4s; }
+.q-list { display: grid; grid-template-columns: 1fr; gap: 8px; }
+@media (min-width: 760px) { .q-list { grid-template-columns: repeat(3, 1fr); } }
+.q-item {
+  display: flex; align-items: center; gap: 10px; text-align: left; cursor: pointer;
+  border: 1px solid var(--line); background: var(--bg); border-radius: 14px; padding: 10px 12px; color: var(--text);
+}
+.q-item.done { background: color-mix(in srgb, var(--ok) 12%, var(--card)); border-color: color-mix(in srgb, var(--ok) 40%, transparent); }
+.q-icon { width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; background: var(--accent-soft); flex: none; }
+.q-item.done .q-icon { background: var(--ok); color: #fff; font-weight: 800; }
+.q-text { flex: 1; font-size: 14px; font-weight: 600; }
+.q-item.done .q-text { text-decoration: line-through; opacity: .7; }
+.q-coins { font-size: 12px; font-weight: 800; color: var(--warn); }
+.lv-row { display: flex; align-items: center; justify-content: space-between; position: relative; z-index: 1; }
+.lv-badge {
+  width: 74px; height: 74px; border-radius: 50%; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  background: rgba(255, 255, 255, .2); border: 3px solid rgba(255, 255, 255, .6);
+}
+.lv-badge b { font-size: 28px; line-height: 1; }
+.lv-badge span { font-size: 11px; text-transform: uppercase; letter-spacing: .06em; }
+.lv-name { position: relative; z-index: 1; font-weight: 600; margin-top: 4px; }
+.lv-bar { position: relative; z-index: 1; height: 10px; border-radius: 999px; background: rgba(255, 255, 255, .25); margin: 8px 0 10px; overflow: hidden; }
+.lv-bar span { display: block; height: 100%; background: #fff; border-radius: 999px; }
+.fly-coin { position: fixed; z-index: 200; font-size: 22px; pointer-events: none; transition: transform .9s cubic-bezier(.5, -0.3, .7, 1), opacity .9s; }

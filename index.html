@@ -13,7 +13,7 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icons/icon-192.png" type="image/png">
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-  <link rel="stylesheet" href="styles.css?v=0.7">
+  <link rel="stylesheet" href="styles.css?v=0.8">
 </head>
 <body>
   <!-- Anmeldung -->
@@ -113,6 +113,7 @@
           <div id="tomorrow-events"></div>
         </div>
       </div>
+      <div id="today-quests"></div>
       <div class="card" id="overdue-card" hidden>
         <h2 class="danger-title">Überfällig</h2>
         <ul id="overdue-list" class="list compact"></ul>
@@ -233,6 +234,8 @@
                 <button data-color="#7c3aed" style="background:#7c3aed" aria-label="Lila"></button>
               </div>
               <label class="size-label">Größe <input type="range" id="font-size" min="24" max="72" step="2" value="40"></label>
+              <label class="size-label">Abstand <input type="range" id="font-gap" min="0" max="20" step="1" value="6"></label>
+              <label class="size-label">Neigung <input type="range" id="font-slant" min="-20" max="40" step="2" value="0"></label>
             </div>
           </div>
         </div>
@@ -272,6 +275,7 @@
     <!-- Belohnungen -->
     <section id="view-rewards" class="view" data-title="Belohnungen" hidden>
       <div class="hero grades-hero" id="rewards-hero"></div>
+      <div id="rewards-quests"></div>
       <div class="card">
         <h2>Fokus-Timer</h2>
         <p class="muted small">Konzentriert lernen, ohne Ablenkung. Wenn du durchhältst, bekommst du Münzen.</p>
@@ -383,7 +387,7 @@
         <button id="reset-all" class="btn danger">Alle Daten löschen</button>
       </div>
 
-      <p class="muted small center">Schulplaner · Version 0.7</p>
+      <p class="muted small center">Schulplaner · Version 0.8</p>
     </section>
   </main>
 
@@ -585,6 +589,6 @@
   <datalist id="subject-options"></datalist>
   <div id="toast" role="status" aria-live="polite"></div>
 
-  <script src="app.js?v=0.7"></script>
+  <script src="app.js?v=0.8"></script>
 </body>
 </html>
