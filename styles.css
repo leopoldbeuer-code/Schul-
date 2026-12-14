@@ -251,8 +251,11 @@ body.logged-out .topbar, body.logged-out main, body.logged-out .tabbar { display
 }
 .login[hidden] { display: none; }
 .login-img {
-  position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 35% 90%;
+  position: absolute; inset: 0;
+  background: var(--grad);
+  background-size: cover; background-position: center;
 }
+.login-img.photo { background-color: #222; }
 .login-sheet {
   position: relative;
   width: 100%; max-width: 520px; margin: 0 auto;
@@ -362,3 +365,38 @@ li.lesson > .main { border-left: 4px solid var(--c); padding-left: 10px; }
 .heft-head h2 { margin: 0; }
 .heft-events { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
 .heft-events .pill { cursor: pointer; }
+
+/* ---------- Schulranzen leer ---------- */
+.bag-empty {
+  border: 1px dashed var(--line); background: transparent; color: var(--muted); text-align: left;
+  border-radius: 12px; padding: 10px 12px; font-size: 14px; cursor: pointer; width: 100%;
+}
+
+/* ---------- Hausaufgabenheft kompakt ---------- */
+.heft-grid { display: grid; grid-template-columns: 1fr; gap: 0 14px; align-items: start; }
+@media (min-width: 760px) { .heft-grid { grid-template-columns: 1fr 1fr; } }
+.heft-day { margin: 7px 0; }
+.heft-head { align-items: center; }
+.heft-head .count { font-size: 12px; font-weight: 700; color: var(--accent); background: var(--accent-soft); padding: 2px 8px; border-radius: 999px; }
+.heft-head .count.ok { color: var(--ok); background: color-mix(in srgb, var(--ok) 15%, transparent); }
+.heft-none { margin: 10px 0 4px; }
+.heft-hw { list-style: none; margin: 12px 0 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.heft-item {
+  display: flex; align-items: center; gap: 10px; cursor: pointer;
+  background: var(--bg); border-radius: 12px; padding: 10px 12px;
+}
+.heft-item.done .heft-text { text-decoration: line-through; opacity: .55; }
+.subj-tag {
+  flex: none; font-size: 12px; font-weight: 700; color: #fff; background: var(--c);
+  padding: 3px 9px; border-radius: 999px; max-width: 40%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.heft-text { flex: 1; min-width: 0; overflow-wrap: anywhere; font-size: 15px; }
+.heft-subjects { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--line); }
+.subj-add {
+  display: inline-flex; align-items: center; gap: 4px; cursor: pointer;
+  border: 1px solid color-mix(in srgb, var(--c) 40%, transparent); color: var(--c);
+  background: color-mix(in srgb, var(--c) 8%, transparent);
+  border-radius: 999px; padding: 4px 10px 4px 8px; font-size: 13px; font-weight: 600;
+}
+:root[data-theme="dark"] .subj-add { color: color-mix(in srgb, var(--c) 60%, #fff); }
+.subj-add .plus { font-size: 12px; }

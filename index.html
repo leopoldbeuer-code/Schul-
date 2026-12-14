@@ -18,7 +18,7 @@
 <body>
   <!-- Anmeldung -->
   <div id="login" class="login" hidden>
-    <img class="login-img" src="img/login.svg" alt="">
+    <div class="login-img" id="login-img"></div>
     <div class="login-sheet">
       <div class="login-brand">
         <img src="icons/icon-192.png" alt="" width="52" height="52">
@@ -77,7 +77,7 @@
         <h2 class="danger-title">Überfällig</h2>
         <ul id="overdue-list" class="list compact"></ul>
       </div>
-      <div class="card">
+      <div class="card" hidden>
         <h2>Nächste Termine</h2>
         <ul id="today-events" class="list"></ul>
       </div>
@@ -182,7 +182,6 @@
     <button data-view="today" class="active"><span class="ti">☀︎</span><span>Heute</span></button>
     <button data-view="timetable"><span class="ti">▦</span><span>Stundenplan</span></button>
     <button data-view="homework"><span class="ti">✎</span><span>Hausaufgaben</span></button>
-    <button data-view="events"><span class="ti">◷</span><span>Termine</span></button>
     <button data-view="settings"><span class="ti">⚙︎</span><span>Einstellungen</span></button>
   </nav>
 

@@ -393,9 +393,11 @@ function renderToday() {
   $('#tomorrow-title').textContent = dayName(day2) + (w2 ? ` · ${w2}-Woche` : '');
   const lessons2 = lessonsOfDay(weekdayIndex(day2), w2);
   const subjects2 = [...new Set(lessons2.map((l) => l.cell.subject))];
+  const hasPlan = Object.keys(state.timetable).length > 0;
   $('#tomorrow-bag').replaceChildren(...(subjects2.length
     ? subjects2.map((s) => el('span', { class: 'bag-chip', style: `--c:${subjectColor(s)}` }, s))
-    : [el('span', { class: 'muted small' }, 'Kein Unterricht eingetragen.')]));
+    : [el('button', { class: 'bag-empty', onclick: () => showView('timetable') },
+        hasPlan ? `Für ${dayName(day2)} ist kein Unterricht eingetragen. Zum Stundenplan ›` : 'Trag deinen Stundenplan ein, dann steht hier, was in den Ranzen muss. Zum Stundenplan ›')]));
   const hw2 = state.homework.filter((h) => h.due === d2).sort((a, b) => Number(a.done) - Number(b.done));
   $('#tomorrow-homework').replaceChildren(...(hw2.length ? hw2.map((h) => miniHomework(h, true)) : [emptyItem('Keine Hausaufgaben.')]));
   const ev2 = state.events.filter((e) => e.date === d2);
@@ -556,21 +558,45 @@ function renderHeftWeek(box) {
     const ds = iso(date);
     const lessons = lessonsOfDay(d, week);
     const evs = state.events.filter((e) => e.date === ds);
-    const extra = state.homework.filter((h) => h.due === ds && !lessons.some((l) => sameSubject(l.cell.subject, h.subject)));
-    const isToday = ds === todayIso();
+      const isToday = ds === todayIso();
+    // alle Aufgaben, die an diesem Tag fällig sind (nach Reihenfolge der Stunden)
+    const order = (h) => { const i = lessons.findIndex((l) => sameSubject(l.cell.subject, h.subject)); return i < 0 ? 99 : i; };
+    const dueHw = state.homework.filter((h) => h.due === ds).sort((a, b) => order(a) - order(b) || Number(a.done) - Number(b.done));
+    const subjects = [...new Set(lessons.map((l) => l.cell.subject))];
+    const openCount = dueHw.filter((h) => !h.done).length;
     days.push(el('div', { class: `card heft-day ${isToday ? 'is-today' : ''}` },
       el('div', { class: 'heft-head' },
         el('h2', {}, DAY_NAMES[d]),
         el('span', { class: 'muted small' }, date.toLocaleDateString('de-DE', { day: 'numeric', month: 'long' })),
-        isToday && el('span', { class: 'pill' }, 'Heute')),
+        isToday && el('span', { class: 'pill' }, 'Heute'),
+        el('span', { class: 'spacer' }),
+        dueHw.length > 0 && el('span', { class: `count ${openCount ? '' : 'ok'}` }, openCount ? `${openCount} offen` : 'alles erledigt ✓')),
       evs.length > 0 && el('div', { class: 'heft-events' }, evs.map((e) => el('span', { class: `pill ${e.type}`, onclick: () => openEvent(e) }, e.title || EVENT_TYPES[e.type]))),
-      el('ul', { class: 'list lessons' }, lessons.length
-        ? lessons.map((l) => lessonWithHomework(l, ds, { addFor: 'same' }))
-        : [emptyItem('Kein Unterricht eingetragen.')]),
-      extra.length > 0 && el('ul', { class: 'list compact' }, extra.map((h) => miniHomework(h, true))),
+      dueHw.length
+        ? el('ul', { class: 'heft-hw' }, dueHw.map((h) => heftHomework(h)))
+        : el('p', { class: 'muted small heft-none' }, 'Keine Hausaufgaben'),
+      subjects.length > 0 && el('div', { class: 'heft-subjects' },
+        subjects.map((s) => el('button', {
+          class: 'subj-add', style: `--c:${subjectColor(s)}`,
+          'aria-label': `Hausaufgabe für ${s} eintragen`,
+          onclick: () => openHomework(null, { subject: s, due: ds }),
+        }, el('span', { class: 'plus' }, '＋'), s))),
     ));
   }
-  box.replaceChildren(nav, ...days);
+  box.replaceChildren(nav, el('div', { class: 'heft-grid' }, days));
+}
+
+// Eine Hausaufgabe im Heft: Fach als farbige Marke, Text gut lesbar
+function heftHomework(h) {
+  return el('li', { class: `heft-item ${h.done ? 'done' : ''}`, onclick: () => openHomework(h) },
+    el('button', {
+      class: `check ${h.done ? 'on' : ''}`,
+      'aria-label': h.done ? 'Als offen markieren' : 'Als erledigt markieren',
+      onclick: (e) => { e.stopPropagation(); toggleHomework(h.id); },
+    }, h.done ? '✓' : ''),
+    el('span', { class: 'subj-tag', style: `--c:${subjectColor(h.subject)}` }, h.subject || 'Ohne Fach'),
+    el('span', { class: 'heft-text' }, h.text || '(ohne Text)'),
+  );
 }
 
 function renderHomework() {
@@ -1032,7 +1058,13 @@ const METHOD_NAMES = { apple: 'Apple', google: 'Google', email: 'E-Mail' };
 function getAuth() {
   try { return JSON.parse(localStorage.getItem(AUTH_KEY)); } catch (e) { return null; }
 }
+function loadLoginImage() {
+  const img = new Image();
+  img.onload = () => { $('#login-img').style.backgroundImage = `url("${img.src}")`; $('#login-img').classList.add('photo'); };
+  img.src = 'img/login.jpg';
+}
 function showLogin() {
+  loadLoginImage();
   document.body.classList.add('logged-out');
   $('#login').hidden = false;
   $('#login-buttons').hidden = false;
