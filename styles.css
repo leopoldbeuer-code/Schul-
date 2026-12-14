@@ -224,3 +224,56 @@ dialog::backdrop { background: rgba(10, 10, 20, .45); }
   .timetable td { height: 66px; }
   .timetable td .s { font-size: 15px; }
 }
+
+/* ---------- Anmeldung ---------- */
+body.logged-out { padding-bottom: 0; overflow: hidden; }
+body.logged-out .topbar, body.logged-out main, body.logged-out .tabbar { display: none; }
+.login {
+  position: fixed; inset: 0; z-index: 100;
+  display: flex; flex-direction: column; justify-content: flex-end;
+  background: var(--bg);
+}
+.login[hidden] { display: none; }
+.login-img {
+  position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 35% 90%;
+}
+.login-sheet {
+  position: relative;
+  width: 100%; max-width: 520px; margin: 0 auto;
+  background: var(--card);
+  border-radius: 28px 28px 0 0;
+  padding: 24px 24px calc(16px + env(safe-area-inset-bottom));
+  box-shadow: 0 -10px 40px rgba(0, 0, 0, .15);
+  display: flex; flex-direction: column; gap: 16px;
+}
+@media (min-width: 600px) {
+  .login-sheet { border-radius: 28px; margin-bottom: 24px; }
+}
+.login-brand { display: flex; align-items: center; gap: 12px; }
+.login-brand img { border-radius: 12px; }
+.login-brand h1 { margin: 0; font-size: 26px; }
+.login-buttons, .login-email { display: flex; flex-direction: column; gap: 10px; }
+.login-buttons[hidden], .login-email[hidden] { display: none; }
+.login-btn {
+  position: relative;
+  display: flex; align-items: center; justify-content: center; gap: 10px;
+  height: 54px; border-radius: 14px; font-size: 17px; font-weight: 600;
+  border: 1px solid var(--line); background: var(--card); color: var(--text); cursor: pointer;
+}
+.login-btn svg { width: 20px; height: 20px; }
+.login-btn.apple { background: #000; color: #fff; border-color: #000; }
+:root[data-theme="dark"] .login-btn.apple { background: #fff; color: #000; border-color: #fff; }
+.login-btn.email { border-color: transparent; background: transparent; color: var(--muted); height: 46px; font-weight: 500; font-size: 16px; }
+.login-btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+.login-badge {
+  position: absolute; top: -9px; right: 12px;
+  font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 999px;
+  background: var(--accent); color: #fff; letter-spacing: .02em;
+}
+.login-email input {
+  height: 54px; border-radius: 14px; border: 1px solid var(--line); background: var(--bg);
+  padding: 0 16px; font-size: 17px; color: var(--text);
+}
+.login-back { border: none; background: none; color: var(--muted); padding: 8px; cursor: pointer; }
+.login-legal { margin: 0; text-align: center; font-size: 13px; color: var(--muted); }
+.login-legal a { color: var(--muted); }

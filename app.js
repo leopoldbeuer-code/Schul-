@@ -448,6 +448,10 @@ function renderEvents() {
 
 /* Einstellungen */
 function renderSettings() {
+  const auth = getAuth();
+  $('#account-info').textContent = auth
+    ? `Angemeldet mit ${METHOD_NAMES[auth.method] || auth.method}${auth.email ? ` (${auth.email})` : ''}. Hinweis: Die Anmeldung ist noch eine Vorschau, deine Daten bleiben weiterhin nur auf diesem Gerät.`
+    : '';
   $$('#theme-switch button').forEach((b) => b.classList.toggle('active', b.dataset.theme === state.settings.theme));
   $$('#days-switch button').forEach((b) => b.classList.toggle('active', Number(b.dataset.days) === state.settings.days));
 
@@ -783,9 +787,59 @@ setupDialog(dlgBackup, (action, f) => {
   if (action === 'save') return false; // Enter im Erstellen-Modus: offen lassen
 });
 
+/* ---------- Anmeldung (vorerst nur Design, noch ohne echtes Konto) ---------- */
+const AUTH_KEY = 'schulplaner.auth';
+const LAST_METHOD_KEY = 'schulplaner.lastMethod';
+const METHOD_NAMES = { apple: 'Apple', google: 'Google', email: 'E-Mail' };
+
+function getAuth() {
+  try { return JSON.parse(localStorage.getItem(AUTH_KEY)); } catch (e) { return null; }
+}
+function showLogin() {
+  document.body.classList.add('logged-out');
+  $('#login').hidden = false;
+  $('#login-buttons').hidden = false;
+  $('#login-email').hidden = true;
+  // Badge "Zuletzt verwendet"
+  $$('.login-badge').forEach((b) => b.remove());
+  const last = localStorage.getItem(LAST_METHOD_KEY);
+  const btn = last && $(`.login-btn[data-method="${last}"]`);
+  if (btn) btn.append(el('span', { class: 'login-badge' }, 'Zuletzt verwendet'));
+}
+function finishLogin(method, email = '') {
+  localStorage.setItem(AUTH_KEY, JSON.stringify({ method, email, at: new Date().toISOString() }));
+  localStorage.setItem(LAST_METHOD_KEY, method);
+  document.body.classList.remove('logged-out');
+  $('#login').hidden = true;
+  showView('today');
+}
+$$('.login-btn[data-method]').forEach((b) => b.addEventListener('click', () => {
+  const m = b.dataset.method;
+  if (m === 'email') {
+    $('#login-buttons').hidden = true;
+    $('#login-email').hidden = false;
+    $('#login-email').email.focus();
+  } else finishLogin(m);
+}));
+$('#login-email').addEventListener('submit', (e) => {
+  e.preventDefault();
+  finishLogin('email', e.target.email.value.trim());
+});
+$('#login-email-back').addEventListener('click', () => {
+  $('#login-buttons').hidden = false;
+  $('#login-email').hidden = true;
+});
+$('#link-privacy').addEventListener('click', (e) => { e.preventDefault(); toast('Datenschutzerklärung folgt'); });
+$('#link-terms').addEventListener('click', (e) => { e.preventDefault(); toast('AGB folgen'); });
+$('#logout').addEventListener('click', () => {
+  localStorage.removeItem(AUTH_KEY);
+  showLogin();
+});
+
 /* ---------- Start ---------- */
 
 applyTheme();
+if (!getAuth()) showLogin();
 const startView = location.hash.slice(1);
 showView(['today', 'timetable', 'homework', 'events', 'settings'].includes(startView) ? startView : 'today');
 
