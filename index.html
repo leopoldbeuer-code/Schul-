@@ -126,7 +126,7 @@
     <!-- Stundenplan -->
     <section id="view-timetable" class="view" data-title="Stundenplan" hidden>
       <div class="segmented" id="tt-week" hidden></div>
-      <p class="muted hint">Tippe auf ein Feld, um ein Fach einzutragen. Tippe links auf eine Uhrzeit, um sie zu ändern.</p>
+      <p class="muted hint">Tippe auf ein Feld, um ein Fach einzutragen. Tippe links auf eine Uhrzeit, um sie zu ändern, oder auf eine Pause, um sie für alle Tage oder einen Tag einzustellen.</p>
       <div class="table-wrap">
         <table id="timetable" class="timetable"></table>
       </div>
@@ -348,6 +348,24 @@
       </label>
       <div class="dlg-actions">
         <button value="clear" class="btn danger-text">Leeren</button>
+        <span class="spacer"></span>
+        <button value="cancel" class="btn">Abbrechen</button>
+        <button value="save" class="btn primary">Speichern</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Dialog: Pause -->
+  <dialog id="dlg-pause">
+    <form method="dialog" class="dlg">
+      <h2 id="pause-title">Pause</h2>
+      <label>Länge in Minuten<input name="minutes" type="number" min="0" max="180" step="5" inputmode="numeric"></label>
+      <label>Gilt für
+        <select name="scope"></select>
+      </label>
+      <p class="muted small">Die Stunden danach verschieben sich automatisch.</p>
+      <div class="dlg-actions">
+        <button value="reset" class="btn danger-text" id="pause-reset">Tag zurücksetzen</button>
         <span class="spacer"></span>
         <button value="cancel" class="btn">Abbrechen</button>
         <button value="save" class="btn primary">Speichern</button>

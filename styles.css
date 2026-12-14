@@ -540,3 +540,15 @@ li.lesson > .main { border-left: 4px solid var(--c); padding-left: 10px; }
 .shop-swatch[data-accent-swatch="gelb"] { background: linear-gradient(135deg, #ea580c 0%, #f59e0b 55%, #facc15 100%); }
 .shop-swatch[data-accent-swatch="pink"] { background: linear-gradient(135deg, #be185d 0%, #ec4899 55%, #f472b6 100%); }
 .shop-swatch[data-accent-swatch="rot"] { background: linear-gradient(135deg, #b91c1c 0%, #dc2626 50%, #f97316 100%); }
+
+/* ---------- Pausen im Stundenplan ---------- */
+.timetable tr.pause-row th, .timetable tr.pause-row td { height: 18px; padding: 0 4px; }
+.timetable th.pause-label { font-size: 11px; font-weight: 600; color: var(--muted); text-align: left; cursor: pointer; white-space: nowrap; }
+.timetable td.pause-cell {
+  background: transparent; box-shadow: none; border-left: none; cursor: pointer;
+  font-size: 11px; font-weight: 700; text-align: center; color: var(--accent); vertical-align: middle;
+  background-image: repeating-linear-gradient(90deg, var(--line) 0 6px, transparent 6px 12px);
+  background-size: 100% 2px; background-repeat: no-repeat; background-position: center;
+}
+.timetable td.pause-cell.diff { background: var(--accent-soft); border-radius: 8px; }
+.timetable td .own-time { display: block; font-size: 10px; font-weight: 700; margin-top: 3px; opacity: .9; }

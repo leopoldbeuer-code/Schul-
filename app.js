@@ -41,6 +41,7 @@ function defaultState() {
     grades: [],     // { id, subject, value, kind: 'schriftlich'|'muendlich', label, date }
     gradeSettings: { scale: null, weight: 50, perSubject: {} },
     rewards: normalizeRewards(),
+    dayTimes: {},   // "tag-stunde" -> { start, end }: abweichende Zeiten an einzelnen Tagen
   };
 }
 
@@ -70,6 +71,7 @@ function normalize(data) {
     grades: Array.isArray(data.grades) ? data.grades : [],
     gradeSettings: { scale: null, weight: 50, perSubject: {}, ...(data.gradeSettings || {}) },
     rewards: normalizeRewards(data.rewards, data.settings),
+    dayTimes: data.dayTimes && typeof data.dayTimes === 'object' ? data.dayTimes : {},
   };
 }
 
@@ -240,10 +242,10 @@ function spanOf(cell, i) {
 function lessonAt(d, i, week) {
   if (i > 0) {
     const prev = entryAt(d, i - 1, week);
-    if (prev && spanOf(prev.cell, i - 1) === 2) return { ...prev, start: i - 1, span: 2 };
+    if (prev && spanOf(prev.cell, i - 1) === 2) return { ...prev, d, start: i - 1, span: 2 };
   }
   const e = entryAt(d, i, week);
-  return e ? { ...e, start: i, span: spanOf(e.cell, i) } : null;
+  return e ? { ...e, d, start: i, span: spanOf(e.cell, i) } : null;
 }
 // Alle Stunden eines Tages, Blöcke zusammengefasst
 function lessonsOfDay(d, week) {
@@ -257,8 +259,17 @@ function lessonsOfDay(d, week) {
   }
   return out;
 }
+// Zeit einer Stunde an einem bestimmten Tag (Tage können eigene Pausen haben)
+function periodTime(d, i) {
+  return state.dayTimes[`${d}-${i}`] || state.periods[i];
+}
 function lessonTimes(l) {
-  return { start: state.periods[l.start].start, end: state.periods[l.start + l.span - 1].end };
+  return { start: periodTime(l.d, l.start).start, end: periodTime(l.d, l.start + l.span - 1).end };
+}
+function gapAfter(d, i) {
+  const a = d == null ? state.periods[i] : periodTime(d, i);
+  const b = d == null ? state.periods[i + 1] : periodTime(d, i + 1);
+  return toMinutes(b.start) - toMinutes(a.end);
 }
 function lessonLabel(l) {
   return l.span === 2 ? `${l.start + 1}./${l.start + 2}.` : `${l.start + 1}.`;
@@ -501,18 +512,20 @@ function renderTimetable() {
   }
   const head = el('tr', {}, el('th', { class: 'period' }, ''),
     ...Array.from({ length: days }, (_, d) => el('th', { class: d === todayWd ? 'today' : '' }, DAY_SHORT[d])));
-  const rows = state.periods.map((p, i) => el('tr', {},
+  const rows = [];
+  state.periods.forEach((p, i) => { rows.push(el('tr', {},
     el('th', { class: 'period editable', role: 'button', 'aria-label': `Zeit der ${i + 1}. Stunde ändern`, onclick: () => openPeriod(i) },
       el('b', {}, `${i + 1}.`), el('span', {}, `${p.start}–${p.end}`), el('span', { class: 'edit' }, 'ändern')),
     ...Array.from({ length: days }, (_, d) => {
       const l = lessonAt(d, i, ttWeek);
       if (l && l.start < i) return null; // gehört zum Block darüber
+      const own = state.dayTimes[`${d}-${i}`];
       const cell = l && l.cell;
       const filled = cell && cell.subject;
       const only = l && /-[AB]$/.test(l.key) ? l.key.slice(-1) : null;
       return el('td', {
         class: [filled ? 'filled' : '', l && l.span === 2 ? 'block' : '', d === todayWd ? 'today-col' : ''].join(' '),
-        rowspan: l && l.span === 2 ? 2 : null,
+        rowspan: l && l.span === 2 ? 3 : null, // Block geht über die Pausenzeile
         style: filled ? `--c:${subjectColor(cell.subject)}` : null,
         onclick: () => openLesson(d, i),
         role: 'button',
@@ -522,8 +535,24 @@ function renderTimetable() {
       filled && cell.room && el('span', { class: 'r' }, cell.room),
       filled && (only || l.span === 2) && el('span', { class: 'tags' },
         l.span === 2 && el('span', { class: 'tag' }, 'Block'),
-        only && el('span', { class: 'tag' }, `nur ${only}`)));
+        only && el('span', { class: 'tag' }, `nur ${only}`)),
+      filled && own && el('span', { class: 'own-time' }, `${own.start}–${own.end}`));
     })));
+    // Pausenzeile nach jeder Stunde (außer der letzten)
+    if (i < state.periods.length - 1) {
+      const gap = gapAfter(null, i);
+      rows.push(el('tr', { class: 'pause-row' },
+        el('th', { class: 'pause-label', role: 'button', onclick: () => openPause(i, 'all') }, gap > 0 ? `Pause ${gap}′` : '+ Pause'),
+        ...Array.from({ length: days }, (_, d) => {
+          const l = lessonAt(d, i, ttWeek);
+          if (l && l.span === 2 && l.start === i) return null; // Block läuft durch
+          const g = gapAfter(d, i);
+          const diff = g !== gap;
+          return el('td', { class: `pause-cell ${diff ? 'diff' : ''}`, role: 'button', onclick: () => openPause(i, String(d)),
+            'aria-label': `Pause am ${DAY_NAMES[d]} nach der ${i + 1}. Stunde` }, diff ? `${g}′` : '');
+        })));
+    }
+  });
   table.replaceChildren(el('thead', {}, head), el('tbody', {}, rows));
   renderTimetableSettings();
 }
@@ -770,6 +799,7 @@ function removePeriod() {
   const used = Object.keys(state.timetable).some(inPeriod);
   if (used && !confirm(`In der ${i + 1}. Stunde ist noch Unterricht eingetragen. Trotzdem entfernen?`)) return;
   for (const k of Object.keys(state.timetable)) if (inPeriod(k)) delete state.timetable[k];
+  for (const k of Object.keys(state.dayTimes)) if (inPeriod(k)) delete state.dayTimes[k];
   state.periods.pop();
   save(); render();
 }
@@ -1587,6 +1617,65 @@ setupDialog(dlgFocus, (action) => {
 dlgFocus.addEventListener('cancel', (e) => e.preventDefault());
 // Läuft noch ein Timer (z. B. nach dem Neuladen)?
 showFocus();
+
+
+/* ---------- Pausen ---------- */
+let pauseCtx = null;
+const dlgPause = $('#dlg-pause');
+function openPause(i, scope) {
+  pauseCtx = { i };
+  const f = $('form', dlgPause);
+  $('#pause-title').textContent = `Pause nach der ${i + 1}. Stunde`;
+  f.scope.replaceChildren(
+    el('option', { value: 'all' }, 'Alle Tage'),
+    ...Array.from({ length: state.settings.days }, (_, d) => el('option', { value: String(d) }, `Nur ${DAY_NAMES[d]}`)));
+  f.scope.value = scope;
+  const fillMinutes = () => {
+    const sc = f.scope.value;
+    f.minutes.value = gapAfter(sc === 'all' ? null : Number(sc), i);
+    $('#pause-reset').hidden = sc === 'all' || !Object.keys(state.dayTimes).some((k) => k.startsWith(`${sc}-`));
+  };
+  f.scope.onchange = fillMinutes;
+  fillMinutes();
+  dlgPause.showModal();
+}
+function shiftTime(t, delta) {
+  return { start: fmtMinutes(toMinutes(t.start) + delta), end: fmtMinutes(toMinutes(t.end) + delta) };
+}
+setupDialog(dlgPause, (action, f) => {
+  const { i } = pauseCtx;
+  const sc = f.scope.value;
+  if (action === 'reset' && sc !== 'all') {
+    for (const k of Object.keys(state.dayTimes)) if (k.startsWith(`${sc}-`)) delete state.dayTimes[k];
+    save(); render(); toast(`${DAY_NAMES[Number(sc)]} hat wieder die normalen Zeiten`);
+    return;
+  }
+  if (action !== 'save') return;
+  const want = Math.max(0, Math.round(Number(f.minutes.value) || 0));
+  if (sc === 'all') {
+    const delta = want - gapAfter(null, i);
+    if (!delta) return;
+    for (let j = i + 1; j < state.periods.length; j++) {
+      state.periods[j] = shiftTime(state.periods[j], delta);
+      // eigene Tageszeiten mitverschieben
+      for (let d = 0; d < 7; d++) {
+        const k = `${d}-${j}`;
+        if (state.dayTimes[k]) state.dayTimes[k] = shiftTime(state.dayTimes[k], delta);
+      }
+    }
+  } else {
+    const d = Number(sc);
+    const delta = want - gapAfter(d, i);
+    if (!delta) return;
+    for (let j = i + 1; j < state.periods.length; j++) {
+      const t = shiftTime(periodTime(d, j), delta);
+      const def = state.periods[j];
+      if (t.start === def.start && t.end === def.end) delete state.dayTimes[`${d}-${j}`];
+      else state.dayTimes[`${d}-${j}`] = t;
+    }
+  }
+  save(); render();
+});
 
 /* ---------- Start ---------- */
 
