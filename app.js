@@ -1274,9 +1274,12 @@ function renderGrades() {
   const avgs = subjects.map((name) => ({ ...subjectAverage(name), name }));
   const withAvg = avgs.filter((a) => a.avg != null);
   const total = mean(withAvg.map((a) => a.avg));
+  const allGrades = state.grades.filter((g) => (g.scale || 'noten') === scale);
+  $('#grades-bars').innerHTML = gradeBars(avgs, scale);
   $('#grades-hero').replaceChildren(
     el('p', { class: 'date' }, scale === 'punkte' ? 'Punkteschnitt' : 'Notendurchschnitt'),
     el('div', { class: 'big-avg' }, fmtAvg(total, scale)),
+    el('p', { class: 'hero-motivate' }, motivation(allGrades, total, scale)),
     el('div', { class: 'chips' },
       el('span', { class: 'chip' }, `${state.grades.filter((g) => (g.scale || 'noten') === scale).length} Noten`),
       el('span', { class: 'chip' }, `${withAvg.length} von ${subjects.length} Fächern bewertet`)),
@@ -1325,6 +1328,8 @@ function renderGradeDialog() {
   const a = subjectAverage(gradeSubject);
   $('#g-avg').textContent = fmtAvg(a.avg, scale);
   $('#g-avg').className = `g-avg ${avgClass(a.avg, scale)}`;
+  $('#g-motivate').textContent = motivation(a.grades, a.avg, scale);
+  $('#g-chart').innerHTML = gradeLineChart(a.grades, scale, subjectColor(gradeSubject));
   $('#g-list').replaceChildren(...(a.grades.length ? a.grades.map((g) => el('li', {},
     el('span', { class: `g-chip ${g.kind}` }, String(g.value)),
     el('span', { class: 'main' }, el('b', {}, g.kind === 'schriftlich' ? 'Schriftlich' : 'Mündlich'), g.label ? ` · ${g.label}` : '',
@@ -1676,6 +1681,73 @@ setupDialog(dlgPause, (action, f) => {
   }
   save(); render();
 });
+
+
+/* ---------- Noten: Diagramme und Motivation ---------- */
+function escapeHtml(t) {
+  return String(t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+// besser = größer (Noten: 1 ist gut, Punkte: 15 ist gut)
+function goodness(n, scale) {
+  return scale === 'punkte' ? n / 15 : (6 - n) / 5;
+}
+
+// Verlauf eines Fachs als Liniendiagramm (gute Noten oben)
+function gradeLineChart(grades, scale, color) {
+  if (grades.length < 1) return '';
+  const W = 440, H = 170, L = 30, R = 12, T = 12, B = 26;
+  const pts = grades.slice().sort((a, b) => (a.date || '').localeCompare(b.date || ''));
+  const x = (i) => (pts.length === 1 ? L + (W - L - R) / 2 : L + (i * (W - L - R)) / (pts.length - 1));
+  const y = (n) => T + (1 - goodness(n, scale)) * (H - T - B);
+  const ticks = scale === 'punkte' ? [0, 5, 10, 15] : [1, 2, 3, 4, 5, 6];
+  let svg = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Notenverlauf">`;
+  for (const t of ticks) {
+    svg += `<line x1="${L}" x2="${W - R}" y1="${y(t)}" y2="${y(t)}" class="grid"/>`;
+    svg += `<text x="${L - 8}" y="${y(t) + 4}" class="axis" text-anchor="end">${t}</text>`;
+  }
+  const line = pts.map((g, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)},${y(gradeNumber(g)).toFixed(1)}`).join(' ');
+  if (pts.length > 1) svg += `<path d="${line}" fill="none" stroke="${color}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>`;
+  pts.forEach((g, i) => {
+    const cx = x(i), cy = y(gradeNumber(g));
+    const tip = `${g.value} · ${g.kind === 'schriftlich' ? 'schriftlich' : 'mündlich'}${g.label ? ' · ' + g.label : ''} · ${formatDate(g.date, false)}`;
+    // schriftlich = gefüllter Punkt, mündlich = Ring
+    svg += `<g class="pt"><title>${escapeHtml(tip)}</title><circle cx="${cx}" cy="${cy}" r="14" fill="transparent"/>` +
+      (g.kind === 'schriftlich'
+        ? `<circle cx="${cx}" cy="${cy}" r="5" fill="${color}" stroke="var(--card)" stroke-width="2"/>`
+        : `<circle cx="${cx}" cy="${cy}" r="4.5" fill="var(--card)" stroke="${color}" stroke-width="2"/>`) + '</g>';
+    if (pts.length <= 12) svg += `<text x="${cx}" y="${H - 8}" class="axis" text-anchor="middle">${escapeHtml(String(g.value))}</text>`;
+  });
+  svg += '</svg>';
+  return svg + '<div class="g-legend small muted"><span class="lg-dot filled"></span>schriftlich <span class="lg-dot ring"></span>mündlich · gute Noten oben</div>';
+}
+
+// Fächer-Vergleich als Balken (länger = besser)
+function gradeBars(avgs, scale) {
+  const rows = avgs.filter((a) => a.avg != null).sort((a, b) => goodness(b.avg, scale) - goodness(a.avg, scale));
+  if (!rows.length) return '<p class="muted small">Sobald du Noten einträgst, siehst du hier, wo du stark bist.</p>';
+  return '<div class="bars">' + rows.map((a) => {
+    const w = Math.max(4, goodness(a.avg, scale) * 100);
+    return `<div class="bar-row" title="${escapeHtml(a.name)}: ${fmtAvg(a.avg, scale)}">
+      <span class="bar-name">${escapeHtml(a.name)}</span>
+      <span class="bar-track"><span class="bar" style="width:${w}%;background:${subjectColor(a.name)}"></span></span>
+      <b class="bar-val">${fmtAvg(a.avg, scale)}</b></div>`;
+  }).join('') + '</div>';
+}
+
+// Ein motivierender Satz, passend zur Lage
+function motivation(grades, avg, scale) {
+  if (!grades.length) return 'Trag deine erste Note ein, dann siehst du hier deinen Verlauf. 📈';
+  const sorted = grades.slice().sort((a, b) => (a.date || '').localeCompare(b.date || ''));
+  const last = gradeNumber(sorted[sorted.length - 1]);
+  const prev = sorted.length > 1 ? mean(sorted.slice(0, -1).map(gradeNumber)) : null;
+  const g = goodness(avg, scale);
+  if (prev != null && goodness(last, scale) > goodness(prev, scale) + 0.03) return 'Stark! Deine letzte Note ist besser als dein bisheriger Schnitt. Weiter so! 💪';
+  if (prev != null && goodness(last, scale) < goodness(prev, scale) - 0.1) return 'Eine schwächere Note passiert jedem. Mit ein paar Fokus-Runden holst du das wieder rein! 🚀';
+  if (g >= 0.8) return 'Richtig gut! Du gehörst hier zu den Besten. 🌟';
+  if (g >= 0.6) return 'Solide Leistung! Mit etwas Übung ist noch mehr drin. 👍';
+  if (g >= 0.4) return 'Du bist auf dem Weg. Kleine Schritte jeden Tag machen den Unterschied. 🌱';
+  return 'Nicht aufgeben! Frag nach, übe mit dem Fokus-Timer, und die nächste Note wird besser. 💡';
+}
 
 /* ---------- Start ---------- */
 

@@ -185,6 +185,10 @@
     <!-- Noten -->
     <section id="view-grades" class="view" data-title="Noten" hidden>
       <div class="hero grades-hero" id="grades-hero"></div>
+      <div class="card" id="grades-chart-card">
+        <h2>Deine Fächer im Vergleich</h2>
+        <div id="grades-bars"></div>
+      </div>
       <div id="grades-list" class="grades-grid"></div>
       <div class="card">
         <h2>Notensystem</h2>
@@ -395,6 +399,8 @@
   <dialog id="dlg-grades">
     <form method="dialog" class="dlg">
       <div class="row gap"><span class="subj-tag" id="g-tag"></span><h2 id="g-title">Fach</h2><span class="spacer"></span><b id="g-avg" class="g-avg"></b></div>
+      <p class="motivate" id="g-motivate"></p>
+      <div id="g-chart" class="g-chart"></div>
       <ul id="g-list" class="g-list"></ul>
       <div class="g-add">
         <div class="segmented" id="g-kind">

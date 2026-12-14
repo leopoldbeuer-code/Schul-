@@ -552,3 +552,21 @@ li.lesson > .main { border-left: 4px solid var(--c); padding-left: 10px; }
 }
 .timetable td.pause-cell.diff { background: var(--accent-soft); border-radius: 8px; }
 .timetable td .own-time { display: block; font-size: 10px; font-weight: 700; margin-top: 3px; opacity: .9; }
+
+/* ---------- Noten-Diagramme ---------- */
+.hero-motivate { position: relative; z-index: 1; margin: 0 0 4px; font-weight: 600; }
+.motivate { margin: 0; padding: 10px 12px; border-radius: 12px; background: var(--accent-soft); color: var(--text); font-weight: 600; font-size: 14px; }
+.g-chart svg { width: 100%; height: auto; display: block; }
+.g-chart .grid { stroke: var(--line); stroke-width: 1; }
+.g-chart .axis { fill: var(--muted); font-size: 11px; }
+.g-chart .pt { cursor: default; }
+.g-legend { display: flex; align-items: center; gap: 6px; margin-top: 2px; }
+.lg-dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; border: 2px solid var(--muted); }
+.lg-dot.filled { background: var(--muted); }
+.lg-dot.ring { margin-left: 8px; }
+.bars { display: flex; flex-direction: column; gap: 8px; }
+.bar-row { display: grid; grid-template-columns: minmax(70px, 120px) 1fr 44px; align-items: center; gap: 10px; font-size: 14px; }
+.bar-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bar-track { height: 14px; border-radius: 4px; background: color-mix(in srgb, var(--line) 60%, transparent); overflow: hidden; }
+.bar { display: block; height: 100%; border-radius: 0 4px 4px 0; }
+.bar-val { text-align: right; font-variant-numeric: tabular-nums; }
