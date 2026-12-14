@@ -82,6 +82,7 @@ let state = loadState();
 function save() {
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    if (typeof updateBadge === 'function') updateBadge();
   } catch (e) {
     toast('Speichern fehlgeschlagen');
   }
@@ -657,11 +658,10 @@ function renderHeftWeek(box) {
     ));
   }
   // Wie ein echtes Heft: zwei Seiten mit Spirale in der Mitte (auf dem Handy eine Seite)
-  const half = Math.ceil(days.length / 2);
-  const book = el('div', { class: 'hl-book' },
-    el('div', { class: 'hl-page left' }, el('div', { class: 'hl-head' }, el('span', {}, 'Fach'), el('span', {}, 'Aufgabe'), el('span', {}, '✓')), days.slice(0, half)),
-    el('div', { class: 'hl-spiral', 'aria-hidden': 'true' }),
-    el('div', { class: 'hl-page right' }, el('div', { class: 'hl-head' }, el('span', {}, 'Fach'), el('span', {}, 'Aufgabe'), el('span', {}, '✓')), days.slice(half)));
+  // Eine Seite, alle Tage untereinander über die volle Breite
+  const book = el('div', { class: 'hl-book single' },
+    el('div', { class: 'hl-spiral top', 'aria-hidden': 'true' }),
+    el('div', { class: 'hl-page' }, el('div', { class: 'hl-head' }, el('span', {}, 'Fach'), el('span', {}, 'Aufgabe'), el('span', {}, '✓')), days));
   box.replaceChildren(nav, book);
 }
 
@@ -756,6 +756,7 @@ function renderEvents() {
 
 /* Einstellungen */
 function renderSettings() {
+  renderNotifyInfo();
   renderPatternPicker();
   renderBackupInfo();
   $('#p-name').value = state.profile?.name || '';
@@ -2265,6 +2266,79 @@ function renderPatternShop() {
   }));
 }
 applyPattern();
+
+
+/* ---------- Benachrichtigungen und Zahl am App-Symbol ---------- */
+// Ohne eigenen Server kann die App nur Hinweise zeigen, wenn sie geöffnet wird.
+// Auf dem iPad geht das nur, wenn die App zum Home-Bildschirm hinzugefügt ist.
+const NOTIFY_KEY = 'schulplaner.notified';
+let swReg = null;
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('sw.js').then((r) => { swReg = r; }).catch(() => {});
+}
+function isStandalone() {
+  return window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+}
+function notifySupported() {
+  return 'Notification' in window && 'serviceWorker' in navigator;
+}
+async function notify(title, body, tag) {
+  if (!notifySupported() || Notification.permission !== 'granted') return false;
+  const reg = swReg || await navigator.serviceWorker.ready;
+  await reg.showNotification(title, { body, tag, icon: 'icons/icon-192.png', badge: 'icons/icon-192.png', data: { url: './#today' } });
+  return true;
+}
+function renderNotifyInfo() {
+  const info = $('#notify-info');
+  const on = $('#notify-on'), test = $('#notify-test');
+  if (!notifySupported()) {
+    info.textContent = isStandalone()
+      ? 'Dieses Gerät unterstützt keine Benachrichtigungen. Auf dem iPad braucht man iPadOS 16.4 oder neuer.'
+      : 'Auf dem iPad gehen Benachrichtigungen nur, wenn du die App zum Home-Bildschirm hinzugefügt hast. Öffne sie dann von dort.';
+    on.hidden = true; test.hidden = true; return;
+  }
+  const p = Notification.permission;
+  info.textContent = p === 'granted'
+    ? 'An. Wenn du die App öffnest, erinnert sie dich an offene Hausaufgaben und Tests für morgen. Die Zahl am App-Symbol zeigt, wie viele Aufgaben bis morgen offen sind.'
+    : p === 'denied'
+      ? 'Du hast Benachrichtigungen abgelehnt. Du kannst sie in den iPad-Einstellungen unter „Mitteilungen“ wieder einschalten.'
+      : 'Lass dich an Hausaufgaben und Tests für morgen erinnern. Außerdem zeigt das App-Symbol die Zahl der offenen Aufgaben.';
+  on.hidden = p !== 'default';
+  test.hidden = p !== 'granted';
+}
+$('#notify-on').addEventListener('click', async () => {
+  try { await Notification.requestPermission(); } catch (e) { /* alte Browser */ }
+  renderNotifyInfo();
+  if (Notification.permission === 'granted') { updateBadge(); toast('Benachrichtigungen sind an ✓'); }
+});
+$('#notify-test').addEventListener('click', () => notify('Schulplaner', 'So sehen deine Erinnerungen aus. 📚', 'test'));
+
+// Zahl am App-Symbol: offene Hausaufgaben bis morgen
+function updateBadge() {
+  const limit = iso(nextSchoolDay(new Date()));
+  const n = state.homework.filter((h) => !h.done && h.due <= limit).length;
+  if ('setAppBadge' in navigator) {
+    (n ? navigator.setAppBadge(n) : navigator.clearAppBadge()).catch(() => {});
+  }
+}
+// Einmal am Tag (ab 14 Uhr) an Hausaufgaben und Tests für den nächsten Schultag erinnern
+async function dailyReminder() {
+  if (!notifySupported() || Notification.permission !== 'granted') return;
+  const now = new Date();
+  if (now.getHours() < 14 || localStorage.getItem(NOTIFY_KEY) === todayIso()) return;
+  const next = iso(nextSchoolDay(now));
+  const hw = state.homework.filter((h) => !h.done && h.due === next);
+  const tests = state.events.filter((e) => e.date === next);
+  if (!hw.length && !tests.length) return;
+  const parts = [];
+  if (hw.length) parts.push(hw.length === 1 ? `1 Hausaufgabe (${hw[0].subject})` : `${hw.length} Hausaufgaben`);
+  if (tests.length) parts.push(`${tests.length === 1 ? 'ein Test' : tests.length + ' Tests'}: ${tests.map((e) => e.subject || EVENT_TYPES[e.type]).join(', ')}`);
+  if (await notify(`Für ${relativeDay(next)}`, `Noch offen: ${parts.join(' und ')}. Du schaffst das! 💪`, 'daily')) {
+    localStorage.setItem(NOTIFY_KEY, todayIso());
+  }
+}
+document.addEventListener('visibilitychange', () => { if (!document.hidden) { updateBadge(); dailyReminder(); } });
+setTimeout(() => { updateBadge(); dailyReminder(); }, 1500);
 
 /* ---------- Start ---------- */
 

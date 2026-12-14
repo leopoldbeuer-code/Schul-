@@ -13,7 +13,7 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icons/icon-192.png" type="image/png">
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-  <link rel="stylesheet" href="styles.css?v=0.9">
+  <link rel="stylesheet" href="styles.css?v=1.0">
 </head>
 <body>
   <!-- Anmeldung -->
@@ -364,6 +364,15 @@
       </div>
 
       <div class="card">
+        <h2>Benachrichtigungen</h2>
+        <p class="muted small" id="notify-info"></p>
+        <div class="row gap wrap">
+          <button id="notify-on" class="btn primary">Benachrichtigungen erlauben</button>
+          <button id="notify-test" class="btn" hidden>Test senden</button>
+        </div>
+      </div>
+
+      <div class="card">
         <h2>Aussehen</h2>
         <div class="segmented" id="theme-switch">
           <button data-theme="auto">Automatisch</button>
@@ -395,7 +404,7 @@
         <button id="reset-all" class="btn danger">Alle Daten löschen</button>
       </div>
 
-      <p class="muted small center">Schulplaner · Version 0.9</p>
+      <p class="muted small center">Schulplaner · Version 1.0</p>
     </section>
   </main>
 
@@ -597,6 +606,6 @@
   <datalist id="subject-options"></datalist>
   <div id="toast" role="status" aria-live="polite"></div>
 
-  <script src="app.js?v=0.9"></script>
+  <script src="app.js?v=1.0"></script>
 </body>
 </html>

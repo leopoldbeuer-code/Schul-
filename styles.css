@@ -766,3 +766,19 @@ body::before {
 .pat-name { font-weight: 600; }
 .pat-cost { font-size: 13px; color: var(--warn); }
 #shop-patterns .pat-tile.owned .pat-cost { color: var(--ok); }
+
+/* Heft: eine Seite, Tage untereinander */
+.hl-book.single { grid-template-columns: 1fr !important; }
+.hl-book.single .hl-page { border-radius: 0 0 14px 14px; min-height: 0; padding-top: 0; }
+.hl-book.single .hl-page .hl-head { display: grid !important; }
+.hl-spiral.top {
+  display: block !important; height: 22px; border-radius: 14px 14px 0 0;
+  background-color: var(--paper);
+  background-image: radial-gradient(circle at 50% 60%, #9ca3af 0 4px, transparent 5px);
+  background-size: 28px 22px; background-repeat: repeat-x;
+  border-bottom: 1px dashed var(--rule);
+}
+.hl-book.single .hl-page::before { left: calc(14px + 22%); }
+.hl-book.single .hl-head, .hl-book.single .hl-row { grid-template-columns: 22% 1fr 40px; }
+.hl-book.single .hl-empty { grid-template-columns: 22% 1fr; }
+.hl-book.single .hl-day + .hl-day { margin-top: 6px; }
