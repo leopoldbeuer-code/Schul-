@@ -181,9 +181,9 @@ function toMinutes(hhmm) {
 }
 
 // Wann hat dieses Fach als nächstes Unterricht? (für das Fälligkeitsdatum)
-function nextLessonDate(subject) {
+function nextLessonDate(subject, from = new Date()) {
   if (!subject) return null;
-  const today = new Date();
+  const today = from;
   for (let i = 1; i <= 14; i++) {
     const d = addDays(today, i);
     const wd = weekdayIndex(d);
@@ -309,54 +309,104 @@ function emptyItem(text) {
 }
 
 /* Heute */
+function sameSubject(a, b) {
+  return (a || '').toLowerCase() === (b || '').toLowerCase();
+}
+function nextSchoolDay(d) {
+  let x = addDays(d, 1);
+  while (weekdayIndex(x) >= state.settings.days) x = addDays(x, 1);
+  return x;
+}
+function dayName(d) {
+  const diff = daysBetween(todayIso(), iso(d));
+  if (diff === 0) return 'Heute';
+  if (diff === 1) return 'Morgen';
+  return DAY_NAMES[weekdayIndex(d)];
+}
+
+// Kleine Hausaufgaben-Zeile zum Abhaken
+function miniHomework(h, showSubject = false) {
+  return el('li', { class: `mini-hw clickable ${h.done ? 'done' : ''}`, onclick: () => openHomework(h) },
+    el('button', {
+      class: `check small ${h.done ? 'on' : ''}`,
+      'aria-label': h.done ? 'Als offen markieren' : 'Als erledigt markieren',
+      onclick: (e) => { e.stopPropagation(); toggleHomework(h.id); },
+    }, h.done ? '✓' : ''),
+    el('div', { class: 'main' },
+      showSubject && el('span', { class: 'hw-subject', style: `color:${subjectColor(h.subject)}` }, h.subject || 'Ohne Fach'),
+      el('span', { class: 'title' }, h.text || '(ohne Text)')),
+  );
+}
+
+// Eine Stunde mit ihren Hausaufgaben (für Heute und das Hausaufgabenheft)
+function lessonWithHomework(l, date, { isNow = false, addFor = 'next' } = {}) {
+  const t = lessonTimes(l);
+  const subject = l.cell.subject;
+  const dueHere = state.homework.filter((h) => h.due === date && sameSubject(h.subject, subject));
+  // "+": Hausaufgabe für die nächste Stunde dieses Fachs (Heute) oder für genau diesen Tag (Heft)
+  const addPreset = () => {
+    const due = addFor === 'same' ? date : (nextLessonDate(subject, parseIso(date)) || iso(addDays(parseIso(date), 1)));
+    openHomework(null, { subject, due });
+  };
+  return el('li', { class: `lesson ${isNow ? 'now' : ''}`, style: `--c:${subjectColor(subject)}` },
+    el('div', { class: 'lesson-time' }, el('b', {}, t.start), el('span', {}, t.end)),
+    el('div', { class: 'main' },
+      el('div', { class: 'lesson-head' },
+        el('span', { class: 'title' }, subject),
+        el('span', { class: 'sub' }, [lessonLabel(l) + ' Std.', l.cell.room && `Raum ${l.cell.room}`].filter(Boolean).join(' · ')),
+        isNow && el('span', { class: 'pill' }, 'Jetzt')),
+      dueHere.length > 0 && el('ul', { class: 'hw-under' }, dueHere.map((h) => miniHomework(h))),
+    ),
+    el('button', { class: 'add-mini', 'aria-label': `Hausaufgabe für ${subject} eintragen`, title: 'Hausaufgabe eintragen', onclick: addPreset }, '＋'),
+  );
+}
+
 function renderToday() {
   const now = new Date();
   renderHero(now);
 
-  // Welcher Schultag wird gezeigt? Nach Schulschluss oder am Wochenende: der nächste.
-  let day = new Date(now);
-  let label = 'Unterricht heute';
-  const lastEnd = lastLessonEnd(weekdayIndex(day), weekOf(day));
-  if (weekdayIndex(day) >= state.settings.days || (lastEnd !== null && nowMinutes() > lastEnd)) {
-    do { day = addDays(day, 1); } while (weekdayIndex(day) >= state.settings.days);
-    const diff = daysBetween(iso(now), iso(day));
-    label = diff === 1 ? 'Unterricht morgen' : `Unterricht am ${DAY_NAMES[weekdayIndex(day)]}`;
-  }
-  $('#today-lessons-title').textContent = label;
-  const isToday = iso(day) === iso(now);
-  const wd = weekdayIndex(day);
+  // Welcher Schultag ist "heute"? Nach Schulschluss oder am Wochenende: der nächste.
+  let day1 = new Date(now);
+  const lastEnd = lastLessonEnd(weekdayIndex(day1), weekOf(day1));
+  if (weekdayIndex(day1) >= state.settings.days || (lastEnd !== null && nowMinutes() > lastEnd)) day1 = nextSchoolDay(now);
+  const day2 = nextSchoolDay(day1);
+  const d1 = iso(day1), d2 = iso(day2);
+  const isToday = d1 === iso(now);
   const mins = nowMinutes();
 
-  const week = weekOf(day);
-  if (week) label += ` · ${week}-Woche`;
-  $('#today-lessons-title').textContent = label;
-  const lessons = [];
-  lessonsOfDay(wd, week).forEach((l) => {
-    const cell = l.cell;
-    const p = lessonTimes(l);
-    const isNow = isToday && mins >= toMinutes(p.start) && mins <= toMinutes(p.end);
-    const due = state.homework.filter((h) => !h.done && h.due === iso(day) && h.subject.toLowerCase() === cell.subject.toLowerCase());
-    lessons.push(el('li', { class: isNow ? 'now' : '' },
-      el('span', { class: 'time' }, p.start),
-      el('span', { class: 'dot', style: `background:${subjectColor(cell.subject)}` }),
-      el('div', { class: 'main' },
-        el('div', { class: 'title' }, `${lessonLabel(l)} ${cell.subject}`),
-        el('div', { class: 'sub' }, [`${p.start}–${p.end}`, cell.room && `Raum ${cell.room}`, cell.teacher].filter(Boolean).join(' · ')),
-      ),
-      isNow && el('span', { class: 'pill' }, 'Jetzt'),
-      due.length > 0 && el('span', { class: 'pill test' }, due.length === 1 ? '1 Aufgabe' : `${due.length} Aufgaben`),
-    ));
+  // --- große Spalte: der Schultag ---
+  const w1 = weekOf(day1);
+  $('#today-lessons-title').textContent = (isToday ? 'Heute' : `${dayName(day1)}, ${formatDate(d1, false)}`) + (w1 ? ` · ${w1}-Woche` : '');
+  const lessons1 = lessonsOfDay(weekdayIndex(day1), w1);
+  const items = lessons1.map((l) => {
+    const t = lessonTimes(l);
+    const isNow = isToday && mins >= toMinutes(t.start) && mins <= toMinutes(t.end);
+    return lessonWithHomework(l, d1, { isNow });
   });
-  $('#today-lessons').replaceChildren(...(lessons.length ? lessons : [emptyItem(Object.keys(state.timetable).length ? 'Kein Unterricht eingetragen.' : 'Trag zuerst deinen Stundenplan ein (Tab „Stundenplan“).')]));
+  $('#today-lessons').replaceChildren(...(items.length ? items : [emptyItem(Object.keys(state.timetable).length ? 'Kein Unterricht eingetragen.' : 'Trag zuerst deinen Stundenplan ein (Tab „Stundenplan“).')]));
+  // Aufgaben für diesen Tag ohne passende Stunde
+  const extra1 = state.homework.filter((h) => h.due === d1 && !lessons1.some((l) => sameSubject(l.cell.subject, h.subject)));
+  $('#today-extra').replaceChildren(...(extra1.length ? [el('h3', { class: 'mini' }, 'Weitere Aufgaben'), el('ul', { class: 'list compact' }, extra1.map((h) => miniHomework(h, true)))] : []));
 
-  // Hausaufgaben: überfällig + nächste 3 Tage
-  const limit = iso(addDays(now, 3));
-  const hw = state.homework
-    .filter((h) => !h.done && h.due <= limit)
-    .sort((a, b) => a.due.localeCompare(b.due));
-  $('#today-homework').replaceChildren(...(hw.length ? hw.map(homeworkItem) : [emptyItem('Nichts fällig. 🎉')]));
+  // --- kleine Spalte: der nächste Schultag ---
+  const w2 = weekOf(day2);
+  $('#tomorrow-title').textContent = dayName(day2) + (w2 ? ` · ${w2}-Woche` : '');
+  const lessons2 = lessonsOfDay(weekdayIndex(day2), w2);
+  const subjects2 = [...new Set(lessons2.map((l) => l.cell.subject))];
+  $('#tomorrow-bag').replaceChildren(...(subjects2.length
+    ? subjects2.map((s) => el('span', { class: 'bag-chip', style: `--c:${subjectColor(s)}` }, s))
+    : [el('span', { class: 'muted small' }, 'Kein Unterricht eingetragen.')]));
+  const hw2 = state.homework.filter((h) => h.due === d2).sort((a, b) => Number(a.done) - Number(b.done));
+  $('#tomorrow-homework').replaceChildren(...(hw2.length ? hw2.map((h) => miniHomework(h, true)) : [emptyItem('Keine Hausaufgaben.')]));
+  const ev2 = state.events.filter((e) => e.date === d2);
+  $('#tomorrow-events').replaceChildren(...(ev2.length ? [el('h3', { class: 'mini' }, 'Termine'), el('ul', { class: 'list compact' }, ev2.map(eventItem))] : []));
 
-  // Termine: nächste 14 Tage
+  // --- überfällig ---
+  const overdue = state.homework.filter((h) => !h.done && h.due < todayIso()).sort((a, b) => a.due.localeCompare(b.due));
+  $('#overdue-card').hidden = !overdue.length;
+  $('#overdue-list').replaceChildren(...overdue.map((h) => miniHomework(h, true)));
+
+  // --- Termine: nächste 14 Tage ---
   const evLimit = iso(addDays(now, 14));
   const ev = state.events
     .filter((e) => e.date >= iso(now) && e.date <= evLimit)
@@ -451,7 +501,8 @@ function renderTimetable() {
 }
 
 /* Hausaufgaben */
-let homeworkFilter = 'open';
+let homeworkFilter = 'week';
+let heftMonday = null; // Montag der angezeigten Woche
 $$('#view-homework .segmented button').forEach((b) => b.addEventListener('click', () => {
   homeworkFilter = b.dataset.filter;
   $$('#view-homework .segmented button').forEach((x) => x.classList.toggle('active', x === b));
@@ -485,9 +536,47 @@ function toggleHomework(id) {
   if (h.done) toast('Erledigt ✓');
 }
 
+function renderHeftWeek(box) {
+  const today = new Date();
+  if (!heftMonday) {
+    // am Wochenende gleich die nächste Woche zeigen
+    heftMonday = mondayOf(weekdayIndex(today) >= state.settings.days ? addDays(today, 7) : today);
+  }
+  const week = weekOf(heftMonday);
+  const last = addDays(heftMonday, state.settings.days - 1);
+  const label = `${heftMonday.toLocaleDateString('de-DE', { day: 'numeric', month: 'short' })} – ${last.toLocaleDateString('de-DE', { day: 'numeric', month: 'short' })}`;
+  const nav = el('div', { class: 'week-nav' },
+    el('button', { class: 'btn', 'aria-label': 'Vorige Woche', onclick: () => { heftMonday = addDays(heftMonday, -7); renderHomework(); } }, '‹'),
+    el('div', { class: 'week-label' }, el('b', {}, label), week && el('span', { class: 'muted small' }, `${week}-Woche`)),
+    el('button', { class: 'btn', 'aria-label': 'Nächste Woche', onclick: () => { heftMonday = addDays(heftMonday, 7); renderHomework(); } }, '›'),
+  );
+  const days = [];
+  for (let d = 0; d < state.settings.days; d++) {
+    const date = addDays(heftMonday, d);
+    const ds = iso(date);
+    const lessons = lessonsOfDay(d, week);
+    const evs = state.events.filter((e) => e.date === ds);
+    const extra = state.homework.filter((h) => h.due === ds && !lessons.some((l) => sameSubject(l.cell.subject, h.subject)));
+    const isToday = ds === todayIso();
+    days.push(el('div', { class: `card heft-day ${isToday ? 'is-today' : ''}` },
+      el('div', { class: 'heft-head' },
+        el('h2', {}, DAY_NAMES[d]),
+        el('span', { class: 'muted small' }, date.toLocaleDateString('de-DE', { day: 'numeric', month: 'long' })),
+        isToday && el('span', { class: 'pill' }, 'Heute')),
+      evs.length > 0 && el('div', { class: 'heft-events' }, evs.map((e) => el('span', { class: `pill ${e.type}`, onclick: () => openEvent(e) }, e.title || EVENT_TYPES[e.type]))),
+      el('ul', { class: 'list lessons' }, lessons.length
+        ? lessons.map((l) => lessonWithHomework(l, ds, { addFor: 'same' }))
+        : [emptyItem('Kein Unterricht eingetragen.')]),
+      extra.length > 0 && el('ul', { class: 'list compact' }, extra.map((h) => miniHomework(h, true))),
+    ));
+  }
+  box.replaceChildren(nav, ...days);
+}
+
 function renderHomework() {
   const box = $('#homework-list');
   const today = todayIso();
+  if (homeworkFilter === 'week') { renderHeftWeek(box); return; }
   const list = state.homework.filter((h) => (homeworkFilter === 'done' ? h.done : !h.done));
   if (!list.length) {
     box.replaceChildren(el('div', { class: 'empty-state' },
@@ -756,17 +845,18 @@ setupDialog(dlgPeriod, (action, f) => {
 /* Hausaufgabe */
 let editingHomework = null;
 const dlgHomework = $('#dlg-homework');
-function openHomework(h = null) {
+function openHomework(h = null, preset = null) {
   editingHomework = h;
   const f = $('form', dlgHomework);
   $('#homework-title').textContent = h ? 'Hausaufgabe bearbeiten' : 'Neue Hausaufgabe';
   $('#homework-delete').hidden = !h;
-  f.subject.value = h ? h.subject : '';
+  f.subject.value = h ? h.subject : (preset?.subject || '');
   f.text.value = h ? h.text : '';
-  f.due.value = h ? h.due : iso(addDays(new Date(), 1));
-  f.due.dataset.touched = h ? '1' : '';
-  $('#homework-due-hint').textContent = '';
+  f.due.value = h ? h.due : (preset?.due || iso(addDays(new Date(), 1)));
+  f.due.dataset.touched = h || preset?.due ? '1' : '';
+  $('#homework-due-hint').textContent = preset?.due ? `Fällig: ${relativeDay(preset.due)}` : '';
   dlgHomework.showModal();
+  if (preset?.subject) f.text.focus();
 }
 // Fällig-Datum automatisch auf die nächste Stunde des Fachs setzen
 $('#dlg-homework form').subject.addEventListener('change', (e) => {

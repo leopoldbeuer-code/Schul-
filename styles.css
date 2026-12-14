@@ -313,3 +313,52 @@ body.logged-out .topbar, body.logged-out main, body.logged-out .tabbar { display
 .hero .now .d { font-size: 14px; opacity: .9; }
 .hero .chips { display: flex; gap: 8px; margin-top: 12px; flex-wrap: wrap; position: relative; z-index: 1; }
 .hero .chip { background: rgba(255, 255, 255, .2); border-radius: 999px; padding: 5px 12px; font-size: 13px; font-weight: 600; }
+
+/* ---------- Heute: zwei Spalten ---------- */
+.today-grid { display: grid; grid-template-columns: 1fr; gap: 0 14px; align-items: start; }
+@media (min-width: 760px) {
+  .today-grid { grid-template-columns: 1.7fr 1fr; }
+}
+h3.mini { font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin: 14px 0 6px; }
+.col-side h2 { margin-bottom: 0; }
+.danger-title { color: var(--danger); }
+
+.list.lessons li.lesson { align-items: flex-start; gap: 12px; padding: 12px 0; }
+.list.lessons li.lesson.now { padding: 12px 10px; }
+.lesson-time { display: flex; flex-direction: column; min-width: 46px; font-variant-numeric: tabular-nums; }
+.lesson-time b { font-size: 15px; }
+.lesson-time span { font-size: 12px; color: var(--muted); }
+li.lesson > .main { border-left: 4px solid var(--c); padding-left: 10px; }
+.lesson-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; }
+.lesson-head .title { font-weight: 700; }
+.lesson-head .sub { font-size: 13px; color: var(--muted); }
+.hw-under { list-style: none; margin: 6px 0 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+.add-mini {
+  width: 32px; height: 32px; border-radius: 50%; border: 1px dashed var(--line); background: transparent;
+  color: var(--accent); font-size: 18px; cursor: pointer; flex: none; align-self: center;
+}
+.add-mini:hover { background: var(--accent-soft); border-style: solid; }
+
+.mini-hw { display: flex; align-items: center; gap: 8px; }
+.list.compact li { padding: 7px 0; gap: 8px; }
+.mini-hw .main { display: flex; flex-direction: column; min-width: 0; }
+.mini-hw .title { font-weight: 500; font-size: 15px; overflow-wrap: anywhere; }
+.hw-subject { font-size: 12px; font-weight: 700; }
+.hw-under .mini-hw { background: var(--accent-soft); border-radius: 10px; padding: 6px 8px; cursor: pointer; }
+.check.small { width: 22px; height: 22px; font-size: 12px; }
+
+.bag { display: flex; flex-wrap: wrap; gap: 6px; }
+.bag-chip {
+  font-size: 13px; font-weight: 600; padding: 5px 10px; border-radius: 999px; color: #fff;
+  background: var(--c);
+}
+
+/* ---------- Hausaufgabenheft: Woche ---------- */
+.week-nav { display: flex; align-items: center; gap: 10px; margin: 4px 0 4px; }
+.week-nav .btn { width: 44px; height: 44px; padding: 0; font-size: 22px; border-radius: 12px; }
+.week-label { flex: 1; text-align: center; display: flex; flex-direction: column; }
+.heft-day.is-today { outline: 2px solid color-mix(in srgb, var(--accent) 45%, transparent); }
+.heft-head { display: flex; align-items: baseline; gap: 10px; }
+.heft-head h2 { margin: 0; }
+.heft-events { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.heft-events .pill { cursor: pointer; }

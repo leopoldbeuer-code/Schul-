@@ -58,13 +58,24 @@
     <!-- Heute -->
     <section id="view-today" class="view" data-title="Heute">
       <div class="hero" id="today-hero"></div>
-      <div class="card">
-        <h2 id="today-lessons-title">Unterricht heute</h2>
-        <ul id="today-lessons" class="list"></ul>
+      <div class="today-grid">
+        <div class="card col-main">
+          <h2 id="today-lessons-title">Heute</h2>
+          <ul id="today-lessons" class="list lessons"></ul>
+          <div id="today-extra"></div>
+        </div>
+        <div class="card col-side">
+          <h2 id="tomorrow-title">Morgen</h2>
+          <h3 class="mini">In den Schulranzen</h3>
+          <div id="tomorrow-bag" class="bag"></div>
+          <h3 class="mini">Hausaufgaben</h3>
+          <ul id="tomorrow-homework" class="list compact"></ul>
+          <div id="tomorrow-events"></div>
+        </div>
       </div>
-      <div class="card">
-        <h2>Hausaufgaben bald fällig</h2>
-        <ul id="today-homework" class="list"></ul>
+      <div class="card" id="overdue-card" hidden>
+        <h2 class="danger-title">Überfällig</h2>
+        <ul id="overdue-list" class="list compact"></ul>
       </div>
       <div class="card">
         <h2>Nächste Termine</h2>
@@ -117,9 +128,10 @@
     </section>
 
     <!-- Hausaufgaben -->
-    <section id="view-homework" class="view" data-title="Hausaufgaben" hidden>
+    <section id="view-homework" class="view" data-title="Hausaufgabenheft" hidden>
       <div class="segmented" role="tablist">
-        <button data-filter="open" class="active">Offen</button>
+        <button data-filter="week" class="active">Woche</button>
+        <button data-filter="open">Alle offenen</button>
         <button data-filter="done">Erledigt</button>
       </div>
       <div id="homework-list"></div>
@@ -169,7 +181,7 @@
   <nav class="tabbar">
     <button data-view="today" class="active"><span class="ti">☀︎</span><span>Heute</span></button>
     <button data-view="timetable"><span class="ti">▦</span><span>Stundenplan</span></button>
-    <button data-view="homework"><span class="ti">✎</span><span>Aufgaben</span></button>
+    <button data-view="homework"><span class="ti">✎</span><span>Hausaufgaben</span></button>
     <button data-view="events"><span class="ti">◷</span><span>Termine</span></button>
     <button data-view="settings"><span class="ti">⚙︎</span><span>Einstellungen</span></button>
   </nav>
