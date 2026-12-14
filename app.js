@@ -40,6 +40,7 @@ function defaultState() {
     profile: {},    // { name, grade, land }
     grades: [],     // { id, subject, value, kind: 'schriftlich'|'muendlich', label, date }
     gradeSettings: { scale: null, weight: 50, perSubject: {} },
+    rewards: normalizeRewards(),
   };
 }
 
@@ -68,6 +69,7 @@ function normalize(data) {
     profile: data.profile && typeof data.profile === 'object' ? data.profile : {},
     grades: Array.isArray(data.grades) ? data.grades : [],
     gradeSettings: { scale: null, weight: 50, perSubject: {}, ...(data.gradeSettings || {}) },
+    rewards: normalizeRewards(data.rewards, data.settings),
   };
 }
 
@@ -306,6 +308,8 @@ function render() {
   if (currentView === 'events') renderEvents();
   if (currentView === 'settings') renderSettings();
   if (currentView === 'grades') renderGrades();
+  if (currentView === 'rewards') renderRewards();
+  renderCoins();
 }
 
 function renderSubjectOptions() {
@@ -407,6 +411,14 @@ function renderToday() {
     ? subjects2.map((s) => el('span', { class: 'bag-chip', style: `--c:${subjectColor(s)}` }, s))
     : [el('button', { class: 'bag-empty', onclick: () => showView('timetable') },
         hasPlan ? `Für ${dayName(day2)} ist kein Unterricht eingetragen. Zum Stundenplan ›` : 'Trag deinen Stundenplan ein, dann steht hier, was in den Ranzen muss. Zum Stundenplan ›')]));
+  const packed = !!state.rewards.packed[d2];
+  if (subjects2.length) {
+    $('#tomorrow-bag').append(el('button', {
+      class: `pack-btn ${packed ? 'done' : ''}`,
+      disabled: packed,
+      onclick: () => { state.rewards.packed[d2] = true; earn(5, 'Ranzen gepackt'); save(); render(); },
+    }, packed ? 'Ranzen gepackt ✓' : 'Ranzen gepackt? Abhaken (+5 🪙)'));
+  }
   const hw2 = state.homework.filter((h) => h.due === d2).sort((a, b) => Number(a.done) - Number(b.done));
   $('#tomorrow-homework').replaceChildren(...(hw2.length ? hw2.map((h) => miniHomework(h, true)) : [emptyItem('Keine Hausaufgaben.')]));
   const ev2 = state.events.filter((e) => e.date === d2);
@@ -461,7 +473,8 @@ function renderHero(now) {
     el('div', { class: 'chips' },
       el('span', { class: 'chip' }, open === 1 ? '1 offene Aufgabe' : `${open} offene Aufgaben`),
       nextTest && el('span', { class: 'chip clickable', onclick: () => viewTest(nextTest) }, `${EVENT_TYPES[nextTest.type] || 'Test'}${nextTest.subject ? ' ' + nextTest.subject : ''} ${countdownText(nextTest.date)}`),
-      holiday && el('span', { class: 'chip' }, holiday)),
+      holiday && el('span', { class: 'chip' }, holiday),
+      el('span', { class: 'chip clickable', onclick: () => openFocusPicker() }, '⏱ Fokus starten')),
   );
 }
 
@@ -546,9 +559,13 @@ function toggleHomework(id) {
   const h = state.homework.find((x) => x.id === id);
   if (!h) return;
   h.done = !h.done;
+  // Münzen nur einmal pro Hausaufgabe
+  if (h.done && !h.rewarded) {
+    h.rewarded = true;
+    earn(10, 'Hausaufgabe erledigt');
+  } else if (h.done) toast('Erledigt ✓');
   save();
   render();
-  if (h.done) toast('Erledigt ✓');
 }
 
 function renderHeftWeek(box) {
@@ -694,7 +711,12 @@ function renderSettings() {
   $('#p-name').value = state.profile?.name || '';
   $('#p-grade').value = state.profile?.grade || '';
   $('#p-land').value = state.profile?.land || '';
-  $$('#accent-picker button').forEach((b) => b.classList.toggle('active', b.dataset.accent === (state.settings.accent || 'lila')));
+  $$('#accent-picker button').forEach((b) => {
+    b.classList.toggle('active', b.dataset.accent === (state.settings.accent || 'lila'));
+    const locked = !state.rewards.ownedAccents.includes(b.dataset.accent);
+    b.classList.toggle('locked', locked);
+    b.textContent = locked ? '🔒' : '';
+  });
   const auth = getAuth();
   $('#account-info').textContent = auth
     ? `Angemeldet mit ${METHOD_NAMES[auth.method] || auth.method}${auth.email ? ` (${auth.email})` : ''}. Hinweis: Die Anmeldung ist noch eine Vorschau, deine Daten bleiben weiterhin nur auf diesem Gerät.`
@@ -792,7 +814,7 @@ function setupDialog(dlg, onAction) {
     else e.target.blur();
   });
   // Tippen neben den Dialog schließt ihn
-  dlg.addEventListener('click', (e) => { if (e.target === dlg) dlg.close(); });
+  dlg.addEventListener('click', (e) => { if (e.target === dlg && dlg.id !== 'dlg-focus') dlg.close(); });
 }
 
 /* Stundenplan-Feld */
@@ -1153,7 +1175,9 @@ $('#p-name').addEventListener('change', (e) => { state.profile = { ...state.prof
 $('#p-grade').addEventListener('change', (e) => { state.profile = { ...state.profile, grade: Number(e.target.value) || null }; save(); });
 $('#p-land').addEventListener('change', (e) => { state.profile = { ...state.profile, land: e.target.value }; save(); loadHolidays(); });
 $$('#accent-picker button').forEach((b) => b.addEventListener('click', () => {
-  state.settings.accent = b.dataset.accent;
+  const a = b.dataset.accent;
+  if (!state.rewards.ownedAccents.includes(a)) { buyAccent(a); return; }
+  state.settings.accent = a;
   save(); applyTheme(); renderSettings();
 }));
 
@@ -1399,13 +1423,178 @@ function holidayInfo(now) {
   return `${next.name} in ${d} ${d === 1 ? 'Tag' : 'Tagen'}`;
 }
 
+
+/* ---------- Münzen, Streaks und Shop ---------- */
+const ACCENT_PRICE = 50;
+const TREES = [
+  { kind: 'baum', icon: '🌳', name: 'Laubbaum', price: 30 },
+  { kind: 'tanne', icon: '🌲', name: 'Tanne', price: 30 },
+  { kind: 'palme', icon: '🌴', name: 'Palme', price: 40 },
+  { kind: 'kirsche', icon: '🌸', name: 'Kirschblüte', price: 60 },
+  { kind: 'kaktus', icon: '🌵', name: 'Kaktus', price: 20 },
+];
+const ACCENT_NAMES = { lila: 'Lila', blau: 'Blau', gruen: 'Grün', gelb: 'Gelb', pink: 'Pink', rot: 'Rot' };
+
+function normalizeRewards(r = {}, settings = {}) {
+  const owned = new Set(['lila', ...(r.ownedAccents || [])]);
+  if (settings.accent) owned.add(settings.accent); // bereits gewählte Farbe bleibt
+  return {
+    coins: Number(r.coins) || 0,
+    total: Number(r.total) || 0,
+    days: Array.isArray(r.days) ? r.days : [],     // Tage mit Aktivität
+    packed: r.packed && typeof r.packed === 'object' ? r.packed : {},
+    ownedAccents: [...owned],
+    trees: Array.isArray(r.trees) ? r.trees : [],
+    focusMinutes: Number(r.focusMinutes) || 0,
+  };
+}
+
+function earn(amount, reason) {
+  const r = state.rewards;
+  r.coins += amount;
+  r.total += amount;
+  const today = todayIso();
+  let bonus = 0;
+  if (!r.days.includes(today)) {
+    r.days.push(today);
+    r.days = r.days.slice(-120);
+    const s = streak();
+    if (s > 0 && s % 5 === 0) { bonus = 20; r.coins += bonus; r.total += bonus; }
+  }
+  save();
+  renderCoins();
+  toast(bonus ? `+${amount} 🪙 ${reason} · Bonus +${bonus} für ${streak()} Tage in Folge!` : `+${amount} 🪙 ${reason}`);
+  const btn = $('#coin-btn');
+  btn.classList.remove('pop'); void btn.offsetWidth; btn.classList.add('pop');
+}
+
+// Tage in Folge mit Aktivität (Wochenenden/schulfreie Tage unterbrechen nicht)
+function streak() {
+  const days = new Set(state.rewards.days);
+  let d = new Date();
+  if (!days.has(iso(d))) d = addDays(d, -1); // heute noch nichts gemacht: ab gestern zählen
+  let n = 0;
+  for (let i = 0; i < 400; i++) {
+    if (days.has(iso(d))) n++;
+    else if (weekdayIndex(d) < state.settings.days) break;
+    d = addDays(d, -1);
+  }
+  return n;
+}
+
+function renderCoins() {
+  $('#coin-count').textContent = state.rewards.coins;
+  const s = streak();
+  $('#streak-mini').textContent = s > 0 ? `🔥${s}` : '';
+}
+$('#coin-btn').addEventListener('click', () => showView('rewards'));
+
+function spend(price, what) {
+  if (state.rewards.coins < price) {
+    toast(`Dir fehlen noch ${price - state.rewards.coins} 🪙`);
+    return false;
+  }
+  state.rewards.coins -= price;
+  save();
+  toast(`${what} gekauft!`);
+  return true;
+}
+function buyAccent(a) {
+  if (!confirm(`Die Farbe „${ACCENT_NAMES[a]}“ für ${ACCENT_PRICE} Münzen kaufen? Du hast ${state.rewards.coins} 🪙.`)) return;
+  if (!spend(ACCENT_PRICE, `Farbe ${ACCENT_NAMES[a]}`)) return;
+  state.rewards.ownedAccents.push(a);
+  state.settings.accent = a;
+  save(); applyTheme(); render();
+}
+function buyTree(t) {
+  if (!spend(t.price, t.name)) return;
+  state.rewards.trees.push({ kind: t.kind, date: todayIso() });
+  save(); render();
+}
+
+function renderRewards() {
+  const r = state.rewards;
+  const s = streak();
+  $('#rewards-hero').replaceChildren(
+    el('p', { class: 'date' }, 'Deine Münzen'),
+    el('div', { class: 'big-avg' }, `🪙 ${r.coins}`),
+    el('div', { class: 'chips' },
+      el('span', { class: 'chip' }, s ? `🔥 ${s} ${s === 1 ? 'Tag' : 'Tage'} in Folge` : '🔥 Starte heute eine Serie'),
+      el('span', { class: 'chip' }, `${r.total} insgesamt verdient`),
+      r.focusMinutes > 0 && el('span', { class: 'chip' }, `⏱ ${r.focusMinutes} Min. Fokus`)),
+  );
+  $('#focus-start').replaceChildren(...FOCUS_OPTIONS.map((o) => el('button', { class: 'btn primary', onclick: () => startFocus(o.min) }, `${o.min} Min. (+${o.coins} 🪙)`)));
+  $('#shop-trees').replaceChildren(...TREES.map((t) => el('button', { class: 'shop-item', onclick: () => buyTree(t) },
+    el('span', { class: 'shop-icon' }, t.icon), el('span', {}, t.name), el('b', {}, `${t.price} 🪙`))));
+  $('#shop-colors').replaceChildren(...Object.keys(ACCENT_NAMES).map((a) => {
+    const owned = r.ownedAccents.includes(a);
+    return el('button', { class: `shop-item ${owned ? 'owned' : ''}`, onclick: () => {
+      if (owned) { state.settings.accent = a; save(); applyTheme(); render(); } else buyAccent(a);
+    } },
+    el('span', { class: 'shop-swatch', 'data-accent-swatch': a }), el('span', {}, ACCENT_NAMES[a]),
+    el('b', {}, owned ? (state.settings.accent === a ? 'aktiv' : 'gekauft') : `${ACCENT_PRICE} 🪙`));
+  }));
+  $('#garden').replaceChildren(...(r.trees.length
+    ? r.trees.map((t) => el('span', { class: 'tree', title: t.date }, (TREES.find((x) => x.kind === t.kind) || TREES[0]).icon))
+    : [el('p', { class: 'muted small' }, 'Noch leer. Kauf dir im Shop deinen ersten Baum!')]));
+}
+
+/* ---------- Fokus-Timer ---------- */
+const FOCUS_OPTIONS = [{ min: 15, coins: 5 }, { min: 25, coins: 10 }, { min: 45, coins: 20 }];
+const FOCUS_KEY = 'schulplaner.focus';
+const dlgFocus = $('#dlg-focus');
+let focusTick = null;
+function openFocusPicker() { showView('rewards'); }
+function startFocus(min) {
+  localStorage.setItem(FOCUS_KEY, JSON.stringify({ min, end: Date.now() + min * 60000 }));
+  showFocus();
+}
+function showFocus() {
+  let f;
+  try { f = JSON.parse(localStorage.getItem(FOCUS_KEY)); } catch (e) { f = null; }
+  if (!f) return;
+  const opt = FOCUS_OPTIONS.find((o) => o.min === f.min) || { coins: 5 };
+  $('#focus-label').textContent = `Fokus · ${f.min} Minuten`;
+  $('#focus-reward').textContent = `Halte durch: +${opt.coins} 🪙`;
+  if (!dlgFocus.open) dlgFocus.showModal();
+  clearInterval(focusTick);
+  const tick = () => {
+    const left = Math.max(0, f.end - Date.now());
+    const m = Math.floor(left / 60000), s = Math.floor((left % 60000) / 1000);
+    $('#focus-time').textContent = `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+    $('#focus-ring').style.setProperty('--p', `${100 - (left / (f.min * 60000)) * 100}%`);
+    if (left <= 0) {
+      clearInterval(focusTick);
+      localStorage.removeItem(FOCUS_KEY);
+      state.rewards.focusMinutes += f.min;
+      dlgFocus.close();
+      earn(opt.coins, `${f.min} Min. Fokus geschafft`);
+      render();
+    }
+  };
+  tick();
+  focusTick = setInterval(tick, 1000);
+}
+setupDialog(dlgFocus, (action) => {
+  if (action === 'stop') {
+    clearInterval(focusTick);
+    localStorage.removeItem(FOCUS_KEY);
+    toast('Fokus abgebrochen');
+    return;
+  }
+  return false; // Tippen daneben schließt nicht
+});
+dlgFocus.addEventListener('cancel', (e) => e.preventDefault());
+// Läuft noch ein Timer (z. B. nach dem Neuladen)?
+showFocus();
+
 /* ---------- Start ---------- */
 
 applyTheme();
 if (!getAuth()) showLogin();
 loadHolidays();
 const startView = location.hash.slice(1);
-showView(['today', 'timetable', 'homework', 'events', 'grades', 'settings'].includes(startView) ? startView : 'today');
+showView(['today', 'timetable', 'homework', 'events', 'grades', 'rewards', 'settings'].includes(startView) ? startView : 'today');
 
 // Jede Minute aktualisieren (z. B. "Jetzt"-Markierung)
 setInterval(() => { if (currentView === 'today' && !document.querySelector('dialog[open]')) renderToday(); }, 60000);

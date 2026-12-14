@@ -484,3 +484,59 @@ li.lesson > .main { border-left: 4px solid var(--c); padding-left: 10px; }
 .pill.klausur { background: color-mix(in srgb, var(--danger) 18%, transparent); color: var(--danger); }
 .test-add { --c: var(--danger); }
 .chip.clickable { cursor: pointer; }
+
+/* ---------- Münzen ---------- */
+.coin-btn {
+  display: inline-flex; align-items: center; gap: 4px; height: 40px; padding: 0 12px; border-radius: 999px;
+  border: 1px solid var(--line); background: var(--card); cursor: pointer; font-size: 15px; box-shadow: var(--shadow);
+}
+.coin-btn .coin { font-size: 18px; }
+.streak-mini { font-size: 13px; font-weight: 700; color: var(--warn); }
+.streak-mini:empty { display: none; }
+.coin-btn.pop { animation: pop .5s ease; }
+@keyframes pop { 0% { transform: scale(1); } 40% { transform: scale(1.25); } 100% { transform: scale(1); } }
+.pack-btn {
+  width: 100%; margin-top: 8px; border-radius: 12px; padding: 9px 12px; font-weight: 600; cursor: pointer;
+  border: 1px dashed var(--accent); background: transparent; color: var(--accent); font-size: 14px;
+}
+.pack-btn.done { border-style: solid; border-color: var(--ok); color: var(--ok); cursor: default; }
+.earn-list li { gap: 12px; }
+.earn { font-weight: 800; color: var(--warn); min-width: 86px; }
+.shop-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 8px; }
+.shop-item {
+  display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 12px 8px; border-radius: 14px;
+  border: 1px solid var(--line); background: var(--bg); cursor: pointer; font-size: 14px;
+}
+.shop-item b { font-size: 13px; color: var(--warn); }
+.shop-item.owned b { color: var(--ok); }
+.shop-icon { font-size: 34px; }
+.shop-swatch { width: 34px; height: 34px; border-radius: 50%; }
+.garden {
+  display: flex; flex-wrap: wrap; gap: 6px; padding: 14px; border-radius: 16px; min-height: 70px;
+  background: linear-gradient(180deg, color-mix(in srgb, #38bdf8 14%, transparent), color-mix(in srgb, #22c55e 22%, transparent));
+}
+.tree { font-size: 34px; }
+.accent-picker button.locked { opacity: .55; font-size: 16px; }
+
+/* ---------- Fokus ---------- */
+.focus-dlg .dlg { align-items: stretch; }
+.focus-ring {
+  --p: 0%;
+  width: 220px; height: 220px; margin: 8px auto; border-radius: 50%; display: grid; place-items: center;
+  background: conic-gradient(var(--accent) var(--p), var(--line) 0);
+  position: relative;
+}
+.focus-ring::before { content: ""; position: absolute; inset: 14px; border-radius: 50%; background: var(--card); }
+.focus-ring span { position: relative; font-size: 46px; font-weight: 800; font-variant-numeric: tabular-nums; }
+[data-accent-swatch="lila"] { background: inherit; }
+[data-accent-swatch="blau"] { background: inherit; }
+[data-accent-swatch="gruen"] { background: inherit; }
+[data-accent-swatch="gelb"] { background: inherit; }
+[data-accent-swatch="pink"] { background: inherit; }
+[data-accent-swatch="rot"] { background: inherit; }
+.shop-swatch[data-accent-swatch="lila"] { background: linear-gradient(135deg, #7c3aed 0%, #c026d3 55%, #f43f5e 100%); }
+.shop-swatch[data-accent-swatch="blau"] { background: linear-gradient(135deg, #1d4ed8 0%, #2563eb 45%, #06b6d4 100%); }
+.shop-swatch[data-accent-swatch="gruen"] { background: linear-gradient(135deg, #047857 0%, #059669 45%, #84cc16 100%); }
+.shop-swatch[data-accent-swatch="gelb"] { background: linear-gradient(135deg, #ea580c 0%, #f59e0b 55%, #facc15 100%); }
+.shop-swatch[data-accent-swatch="pink"] { background: linear-gradient(135deg, #be185d 0%, #ec4899 55%, #f472b6 100%); }
+.shop-swatch[data-accent-swatch="rot"] { background: linear-gradient(135deg, #b91c1c 0%, #dc2626 50%, #f97316 100%); }

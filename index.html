@@ -87,7 +87,10 @@
 
   <header class="topbar">
     <h1 id="view-title">Heute</h1>
-    <button id="add-btn" class="icon-btn primary" aria-label="Neu" hidden>＋</button>
+    <div class="row gap">
+      <button id="coin-btn" class="coin-btn" aria-label="Belohnungen"><span class="coin">🪙</span><b id="coin-count">0</b><span id="streak-mini" class="streak-mini"></span></button>
+      <button id="add-btn" class="icon-btn primary" aria-label="Neu" hidden>＋</button>
+    </div>
   </header>
 
   <main id="app">
@@ -196,6 +199,36 @@
           <span>Mündlich <b id="w-m">50 %</b></span>
         </div>
         <p class="muted small">Einzelne Fächer kannst du anders gewichten: Tippe dazu auf das Fach.</p>
+      </div>
+    </section>
+
+    <!-- Belohnungen -->
+    <section id="view-rewards" class="view" data-title="Belohnungen" hidden>
+      <div class="hero grades-hero" id="rewards-hero"></div>
+      <div class="card">
+        <h2>Fokus-Timer</h2>
+        <p class="muted small">Konzentriert lernen, ohne Ablenkung. Wenn du durchhältst, bekommst du Münzen.</p>
+        <div class="row gap wrap" id="focus-start"></div>
+      </div>
+      <div class="card">
+        <h2>So verdienst du Münzen</h2>
+        <ul class="list compact earn-list">
+          <li><span class="earn">+10</span> Hausaufgabe abhaken</li>
+          <li><span class="earn">+5</span> Schulranzen für morgen packen</li>
+          <li><span class="earn">+5 bis +20</span> Fokus-Timer durchhalten</li>
+          <li><span class="earn">+20</span> Bonus bei jedem 5. Tag in Folge</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h2>Shop</h2>
+        <h3 class="mini">Bäume pflanzen</h3>
+        <div class="shop-grid" id="shop-trees"></div>
+        <h3 class="mini">App-Farben</h3>
+        <div class="shop-grid" id="shop-colors"></div>
+      </div>
+      <div class="card">
+        <h2>Dein Garten</h2>
+        <div id="garden" class="garden"></div>
       </div>
     </section>
 
@@ -409,6 +442,20 @@
         <span class="spacer"></span>
         <button value="cancel" class="btn">Abbrechen</button>
         <button value="save" class="btn primary">Speichern</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Dialog: Fokus-Timer -->
+  <dialog id="dlg-focus" class="focus-dlg">
+    <form method="dialog" class="dlg">
+      <p class="muted small center" id="focus-label">Fokus</p>
+      <div class="focus-ring" id="focus-ring"><span id="focus-time">25:00</span></div>
+      <p class="center small" id="focus-reward"></p>
+      <div class="dlg-actions">
+        <span class="spacer"></span>
+        <button value="stop" class="btn">Abbrechen</button>
+        <span class="spacer"></span>
       </div>
     </form>
   </dialog>
