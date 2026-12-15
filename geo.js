@@ -75,13 +75,51 @@ const GEO_LAENDER = [
   ['Saarland', 'Saarbrücken'], ['Sachsen', 'Dresden'], ['Sachsen-Anhalt', 'Magdeburg'], ['Schleswig-Holstein', 'Kiel'], ['Thüringen', 'Erfurt'],
 ];
 const GEO_MODES = [
-  { id: 'find', icon: '👆', name: 'Länder finden', sub: 'Tippe das Land auf der Karte an' },
-  { id: 'cap', icon: '🏛', name: 'Hauptstädte Europas', sub: 'Welche Hauptstadt gehört dazu?' },
-  { id: 'say', icon: '🗣', name: 'Aufsagen', sub: 'Land sehen, Hauptstadt sagen, selbst prüfen' },
-  { id: 'rivers', icon: '🌊', name: 'Flüsse in Deutschland', sub: 'Städte, Mündungen, Quellen' },
-  { id: 'bl', icon: '🇩🇪', name: 'Bundesländer', sub: 'Und ihre Hauptstädte' },
-  { id: 'facts', icon: '🧠', name: 'Europa-Wissen', sub: 'Berge, Inseln, Meere, Flüsse' },
+  { id: 'find', grp: 'eu', icon: '👆', name: 'Länder finden', sub: 'Tippe das Land auf der Karte an' },
+  { id: 'flageu', grp: 'eu', icon: '🚩', name: 'Flaggen Europas', sub: 'Welches Land hat diese Flagge?', isNew: true },
+  { id: 'cap', grp: 'eu', icon: '🏛', name: 'Hauptstädte Europas', sub: 'Welche Hauptstadt gehört dazu?' },
+  { id: 'say', grp: 'eu', icon: '🗣', name: 'Aufsagen', sub: 'Land sehen, Hauptstadt sagen, selbst prüfen' },
+  { id: 'facts', grp: 'eu', icon: '🧠', name: 'Europa-Wissen', sub: 'Berge, Inseln, Meere, Flüsse' },
+  { id: 'rivers', grp: 'eu', icon: '🌊', name: 'Flüsse in Deutschland', sub: 'Städte, Mündungen, Quellen' },
+  { id: 'bl', grp: 'eu', icon: '🇩🇪', name: 'Bundesländer', sub: 'Und ihre Hauptstädte' },
+  { id: 'flag', grp: 'world', icon: '🏳️', name: 'Flaggen-Quiz', sub: 'Flaggen aus der ganzen Welt', isNew: true },
+  { id: 'shape', grp: 'world', icon: '🗺', name: 'Umriss raten', sub: 'Welches Land hat diese Form?', isNew: true },
+  { id: 'capw', grp: 'world', icon: '🏙', name: 'Hauptstädte der Welt', sub: 'Von Ottawa bis Canberra', isNew: true },
+  { id: 'tz', grp: 'world', icon: '🕐', name: 'Zeitzonen', sub: 'Wie spät ist es gerade in Tokio?', isNew: true },
 ];
+const GEO_GROUPS = [{ id: 'eu', name: '🇪🇺 Europa' }, { id: 'world', name: '🌎 Weltweit' }];
+// Weltkarte: Länder (a2 = Ländercode) – doppelte Einträge raus
+const geoWorld = (() => { const seen = new Set(); return (typeof GEO_WORLD !== 'undefined' ? GEO_WORLD : []).filter((c) => !seen.has(c.a2) && seen.add(c.a2)); })();
+const geoW = (a2) => geoWorld.find((c) => c.a2 === a2);
+const GEO_KNOWN = ['CH', 'NL', 'BE', 'AT', 'CZ', 'PT', 'IE', 'DK', 'HR', 'IL', 'JM', 'QA', 'SG', 'TW', 'LU', 'MT', 'CY', 'GR', 'KR', 'CU', 'IS', 'HU', 'AE', 'LK', 'SI', 'AL', 'MC', 'LI'];
+const geoFlagPool = () => { const big = geoWorld.slice(0, 110).map((c) => c.a2); return [...new Set([...big, ...GEO_KNOWN])].map(geoW).filter((c) => c && c.a2 !== 'PS'); };
+const geoShapePool = () => [...new Set([...geoWorld.slice(0, 80).map((c) => c.a2), 'GB', 'IT', 'JP', 'NZ', 'GR', 'KR', 'CU', 'IS', 'PT', 'AT', 'IE', 'LK'])].map(geoW).filter((c) => c && !['RU', 'FJ', 'KI'].includes(c.a2));
+const geoFlag = (a2) => String.fromCodePoint(...[...a2.toUpperCase()].map((ch) => 127397 + ch.charCodeAt(0)));
+const geoEuA2 = (c) => geoWorld.find((w) => w.de === c.de)?.a2;
+// Hauptstädte der Welt (Ländercode, Hauptstadt)
+const GEO_CAPW = [['US', 'Washington, D.C.'], ['CA', 'Ottawa'], ['BR', 'Brasília'], ['AR', 'Buenos Aires'], ['MX', 'Mexiko-Stadt'], ['CN', 'Peking'], ['JP', 'Tokio'], ['IN', 'Neu-Delhi'],
+  ['AU', 'Canberra'], ['EG', 'Kairo'], ['ZA', 'Pretoria'], ['KE', 'Nairobi'], ['NG', 'Abuja'], ['MA', 'Rabat'], ['TR', 'Ankara'], ['IR', 'Teheran'], ['SA', 'Riad'], ['TH', 'Bangkok'],
+  ['ID', 'Jakarta'], ['KR', 'Seoul'], ['KP', 'Pjöngjang'], ['VN', 'Hanoi'], ['PH', 'Manila'], ['PK', 'Islamabad'], ['PE', 'Lima'], ['CL', 'Santiago de Chile'], ['CO', 'Bogotá'],
+  ['VE', 'Caracas'], ['CU', 'Havanna'], ['NZ', 'Wellington'], ['KZ', 'Astana'], ['MN', 'Ulaanbaatar'], ['ET', 'Addis Abeba'], ['GH', 'Accra'], ['DZ', 'Algier'], ['TN', 'Tunis'],
+  ['IQ', 'Bagdad'], ['AF', 'Kabul'], ['NP', 'Kathmandu'], ['BD', 'Dhaka'], ['JM', 'Kingston'], ['UY', 'Montevideo'], ['EC', 'Quito'], ['SN', 'Dakar'], ['MY', 'Kuala Lumpur'], ['TZ', 'Dodoma']];
+// Zeitzonen im Winter: Abstand zu Berlin in Stunden
+const GEO_TZ = [['London', -1], ['New York', -6], ['Los Angeles', -9], ['Tokio', 8], ['Peking', 7], ['Moskau', 2], ['Sydney', 10], ['Dubai', 3], ['Neu-Delhi', 4.5], ['Rio de Janeiro', -4],
+  ['Kairo', 1], ['Istanbul', 2], ['Reykjavík', -1], ['Kapstadt', 1], ['Mexiko-Stadt', -7], ['Bangkok', 6], ['Singapur', 7], ['Honolulu', -11], ['Lissabon', -1], ['Athen', 1]];
+const geoTime = (h) => { const m = ((h % 24) + 24) % 24; return `${String(Math.floor(m)).padStart(2, '0')}:${m % 1 ? '30' : '00'} Uhr`; };
+// Flaggen-Emojis: Windows zeigt sie nicht an, dann laden wir eine kleine Flaggen-Schrift nach
+function geoFlagFont() {
+  if (geoFlagFont.done) return; geoFlagFont.done = true;
+  try {
+    const c = document.createElement('canvas'); c.width = c.height = 20; const x = c.getContext('2d');
+    x.font = '16px sans-serif'; x.fillText(geoFlag('DE'), 0, 16);
+    const d = x.getImageData(0, 0, 20, 20).data; let col = false;
+    for (let i = 0; i < d.length; i += 4) if (d[i + 3] && (Math.abs(d[i] - d[i + 1]) > 30 || Math.abs(d[i + 1] - d[i + 2]) > 30)) { col = true; break; }
+    if (col) return;
+    const st = document.createElement('style');
+    st.textContent = "@font-face{font-family:'FlagEmoji';src:url('https://cdn.jsdelivr.net/npm/country-flag-emoji-polyfill@0.1/dist/TwemojiCountryFlags.woff2') format('woff2');unicode-range:U+1F1E6-1F1FF;font-display:swap}.geo-flag,.geo-opts.flags .geo-opt{font-family:'FlagEmoji',system-ui,sans-serif}";
+    document.head.append(st);
+  } catch (e) { /* egal */ }
+}
 const geo = (() => { let s = {}; try { s = JSON.parse(localStorage.getItem('schulplaner.geo')) || {}; } catch (e) { s = {}; } return { mode: s.mode || null, best: s.best || {}, scores: s.scores || {}, round: null, result: null, q: null, streak: 0, right: 0, total: 0, locked: false, zoom: 1, cx: null, cy: null, say: null }; })();
 function geoSave() { localStorage.setItem('schulplaner.geo', JSON.stringify({ mode: geo.mode, best: geo.best, scores: geo.scores })); }
 const GEO_ROUND = 10;
@@ -104,6 +142,34 @@ function geoNewQuestion() {
         const wrong = geoShuffle(GEO_EU.countries.filter((x) => x.id !== c.id && x.cap !== c.cap)).slice(0, 3).map((x) => x.de);
         q = { kind: 'mc', key: c.id + 'r', text: `${c.cap} ist die Hauptstadt von …?`, ans: c.de, opts: geoShuffle([c.de, ...wrong]), country: c.id, hideMap: true, info: `${c.cap} ist die Hauptstadt von ${c.de}.` };
       }
+    } else if (m === 'flag' || m === 'flageu') {
+      const pool = m === 'flageu' ? GEO_EU.countries.map((c) => geoW(geoEuA2(c))).filter(Boolean).filter((c) => c.a2 !== 'VA' || Math.random() < 0.5) : geoFlagPool();
+      const c = geoPick(pool), wrong = geoShuffle(pool.filter((x) => x.a2 !== c.a2)).slice(0, 3);
+      if (Math.random() < 0.75) q = { kind: 'mc', key: c.a2, text: 'Zu welchem Land gehört diese Flagge?', flag: geoFlag(c.a2), ans: c.de, opts: geoShuffle([c.de, ...wrong.map((x) => x.de)]), info: `Das ist die Flagge von ${c.de}.` };
+      else q = { kind: 'mc', key: c.a2 + 'r', text: `Welche Flagge gehört zu ${c.de}?`, flagOpts: true, ans: geoFlag(c.a2), opts: geoShuffle([c.a2, ...wrong.map((x) => x.a2)]).map(geoFlag), info: `So sieht die Flagge von ${c.de} aus.` };
+      if (m === 'flageu') { const eu = GEO_EU.countries.find((x) => x.de === c.de); if (eu) { q.country = eu.id; q.hideMap = true; } }
+    } else if (m === 'shape') {
+      const pool = geoShapePool(), c = geoPick(pool);
+      // falsche Antworten eher aus ähnlich großen Ländern, damit es nicht zu leicht ist
+      const near = pool.filter((x) => x.a2 !== c.a2).sort((a, b) => Math.abs(Math.log(a.area / c.area)) - Math.abs(Math.log(b.area / c.area))).slice(0, 12);
+      const wrong = geoShuffle(near).slice(0, 3).map((x) => x.de);
+      q = { kind: 'mc', key: c.a2, text: 'Welches Land hat diesen Umriss?', shape: c.d, ans: c.de, opts: geoShuffle([c.de, ...wrong]), info: `Das ist ${c.de} ${geoFlag(c.a2)}.` };
+    } else if (m === 'capw') {
+      const [a2, cap] = geoPick(GEO_CAPW), land = geoW(a2)?.de || a2;
+      if (Math.random() < 0.7) {
+        const wrong = geoShuffle(GEO_CAPW.filter((x) => x[0] !== a2)).slice(0, 3).map((x) => x[1]);
+        q = { kind: 'mc', key: a2, text: `Was ist die Hauptstadt von ${land}?`, flag: geoFlag(a2), small: true, ans: cap, opts: geoShuffle([cap, ...wrong]), info: `${cap} ist die Hauptstadt von ${land}.` };
+      } else {
+        const wrong = geoShuffle(GEO_CAPW.filter((x) => x[0] !== a2)).slice(0, 3).map((x) => geoW(x[0])?.de || x[0]);
+        q = { kind: 'mc', key: a2 + 'r', text: `${cap} ist die Hauptstadt von …?`, ans: land, opts: geoShuffle([land, ...wrong]), info: `${cap} ist die Hauptstadt von ${land} ${geoFlag(a2)}.` };
+      }
+    } else if (m === 'tz') {
+      const [city, off] = geoPick(GEO_TZ), h = 8 + Math.floor(Math.random() * 11);
+      const ans = geoTime(h + off);
+      const cand = new Set([ans]);
+      for (const d of geoShuffle([-3, -2, -1, 1, 2, 3, -off, off ? -2 * off : 5])) { if (cand.size >= 4) break; const t = geoTime(h + off + d); if (d) cand.add(t); }
+      const diff = off === 0 ? 'gleich spät wie' : `${String(Math.abs(off)).replace('.5', ',5')} Stunden ${off > 0 ? 'weiter als' : 'hinter'}`;
+      q = { kind: 'mc', key: city, text: `In Berlin ist es ${geoTime(h)}. Wie spät ist es in ${city}?`, clock: geoTime(h), ans, opts: geoShuffle([...cand]), info: `${city} ist im Winter ${diff} Berlin.` };
     } else if (m === 'bl') {
       const [l, c] = geoPick(GEO_LAENDER);
       const wrong = geoShuffle(GEO_LAENDER.filter((x) => x[1] !== c)).slice(0, 3).map((x) => x[1]);
@@ -197,9 +263,9 @@ function renderGeografie() {
   if (typeof GEO_EU === 'undefined') { box.replaceChildren(el('p', { class: 'muted' }, 'Die Karte wird geladen …')); return; }
   if (!geo.mode) {
     box.replaceChildren(
-      el('div', { class: 'card geo-intro' }, el('div', { class: 'geo-globe' }, '🌍'), el('div', {}, el('h2', {}, 'Geografie'), el('p', { class: 'muted small' }, 'Lerne Länder, Hauptstädte und Flüsse mit kleinen Spielen. Alle 5 richtigen in Folge gibt es Münzen.'))),
-      el('div', { class: 'geo-modes' }, GEO_MODES.map((m) => el('button', { class: 'card geo-mode', onclick: () => { geo.mode = m.id; geo.streak = 0; geo.right = 0; geo.total = 0; geo.q = null; geo.say = null; geo.result = null; geo.round = m.id === 'say' ? null : { n: 0, score: 0, right: 0 }; geo.zoom = 1; geo.cx = geo.cy = null; geoSave(); renderGeografie(); } },
-        el('span', { class: 'geo-mi' }, m.icon), el('b', {}, m.name), el('span', { class: 'muted small' }, m.sub), geo.best[m.id] ? el('span', { class: 'geo-best' }, `🏆 ${geo.best[m.id]}`) : null))));
+      el('div', { class: 'card geo-intro' }, el('div', { class: 'geo-globe' }, '🌍'), el('div', {}, el('h2', {}, 'Geografie'), el('p', { class: 'muted small' }, 'Flaggen, Länder, Hauptstädte und Zeitzonen. Jede Runde hat 10 Fragen, schnelle Antworten geben Extrapunkte.'))),
+      ...GEO_GROUPS.flatMap((g) => [el('h2', { class: 'geo-grp' }, g.name), el('div', { class: 'geo-modes' }, GEO_MODES.filter((m) => m.grp === g.id).map((m) => el('button', { class: 'card geo-mode', onclick: () => { geo.mode = m.id; geo.streak = 0; geo.right = 0; geo.total = 0; geo.q = null; geo.say = null; geo.result = null; geo.round = m.id === 'say' ? null : { n: 0, score: 0, right: 0 }; geo.zoom = 1; geo.cx = geo.cy = null; geoSave(); renderGeografie(); } },
+        el('span', { class: 'geo-mi' }, m.icon), el('b', {}, m.name), el('span', { class: 'muted small' }, m.sub), geo.best[m.id] ? el('span', { class: 'geo-best' }, `🏆 ${geo.best[m.id]}`) : m.isNew ? el('span', { class: 'geo-best new' }, 'Neu') : null)))]));
     return;
   }
   const mode = GEO_MODES.find((m) => m.id === geo.mode);
@@ -239,7 +305,11 @@ function renderGeografie() {
       geoPan(mapBox, drawMapKeep);
     }
   }
-  const opts = q.kind === 'mc' ? el('div', { class: 'geo-opts' }, q.opts.map((o) => el('button', { class: 'geo-opt', onclick: (e) => {
+  const visual = q.flag ? el('div', { class: `geo-flag ${q.small ? 'small' : ''}`, role: 'img', 'aria-label': 'Flagge' }, q.flag)
+    : q.shape ? (() => { const v = el('div', { class: 'geo-shape', role: 'img', 'aria-label': 'Umriss eines Landes' }); v.innerHTML = `<svg viewBox="-4 -4 128 128"><path d="${q.shape}"/></svg>`; return v; })()
+      : q.clock ? el('div', { class: 'geo-clock' }, el('span', {}, '🇩🇪 Berlin'), el('b', {}, q.clock.replace(' Uhr', ''))) : null;
+  if (q.flag || q.flagOpts) geoFlagFont();
+  const opts = q.kind === 'mc' ? el('div', { class: `geo-opts ${q.flagOpts ? 'flags' : ''}` }, q.opts.map((o) => el('button', { class: 'geo-opt', onclick: (e) => {
     if (geo.locked) return; geo.locked = true;
     const ok = o === q.ans; const pts = geoScore(ok);
     e.currentTarget.classList.add(ok ? 'ok' : 'bad');
@@ -252,7 +322,7 @@ function renderGeografie() {
   if (!geo.locked) geo.qStart = Date.now();
   const banner = el('div', { class: 'geo-banner' }, el('span', { class: 'geo-bn' }, `${Math.min((geo.round?.n || 0) + 1, GEO_ROUND)}`), el('p', { class: 'geo-qt' }, q.text));
   box.replaceChildren(head, banner, el('div', { class: `geo-play ${mapBox ? 'with-map' : ''} ${q.kind === 'map' ? 'map-only' : ''}` },
-    mapBox, (opts || q.kind === 'map') && el('div', { class: 'card geo-q' }, opts, fb)));
+    mapBox, (opts || q.kind === 'map') && el('div', { class: 'card geo-q' }, visual, opts, fb)));
 }
 // Karte mit dem Finger verschieben (wenn vergrößert)
 function geoPan(box, redraw) {

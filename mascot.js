@@ -67,7 +67,9 @@ const FLIX_SVG = `<svg viewBox="0 0 120 120" aria-hidden="true">
     <g class="fx-m fx-m-laugh"><path fill="#7f1d1d" d="M53 70 Q60 83 67 70 Q60 72.5 53 70 Z"/><path fill="#fb7185" d="M56 76 Q60 80.5 64 76 Q60 74 56 76 Z"/></g>
     <g class="fx-m fx-m-o"><ellipse cx="60" cy="73.5" rx="3" ry="3.8" fill="#7f1d1d"/></g>
     <g class="fx-m fx-m-sad fx-line"><path d="M55 74.5 Q60 71 65 74.5"/></g>
+    <g class="fx-gear fx-gear-eyes"></g><g class="fx-gear fx-gear-head"></g>
   </g>
+  <g class="fx-gear fx-gear-neck"></g>
   <g class="fx-arm fx-arm-l"><path fill="#c2410c" d="M46 83 Q39 91 40 101 Q44 105 48 101 Q48 93 51 87 Z"/><circle cx="43.5" cy="102" r="4.8" fill="#3b1406"/></g>
   <g class="fx-arm fx-arm-r"><path fill="#c2410c" d="M74 83 Q81 91 80 101 Q76 105 72 101 Q72 93 69 87 Z"/><circle cx="76.5" cy="102" r="4.8" fill="#3b1406"/></g>
   </g>
@@ -82,11 +84,26 @@ const FLIX_SVG = `<svg viewBox="0 0 120 120" aria-hidden="true">
     <path class="fx-prop fx-sweat" d="M90 34 q4 6 0 8 q-4-2 0-8 z" fill="#7dd3fc"/>
   </g>
 </svg>`;
+const FLIX_GEAR = [
+  { id: 'muetze', slot: 'head', name: 'Mütze', price: 60, svg: '<path fill="#2563eb" d="M35 35 Q36 12 60 11 Q84 12 85 35 Q60 29 35 35Z"/><path d="M44 16 Q60 11 76 16" stroke="#60a5fa" stroke-width="2" fill="none"/><rect x="32" y="29" width="56" height="9" rx="4.5" fill="#1d4ed8"/><circle cx="60" cy="9" r="5.5" fill="#fff"/>' },
+  { id: 'cap', slot: 'head', name: 'Basecap', price: 60, svg: '<path fill="#ef4444" d="M37 34 Q39 14 60 13 Q81 14 83 34 Z"/><path fill="#b91c1c" d="M58 31 Q84 27 100 34 Q84 39 58 35 Z"/><circle cx="60" cy="13.5" r="2.2" fill="#b91c1c"/>' },
+  { id: 'party', slot: 'head', name: 'Partyhut', price: 70, svg: '<path fill="#ec4899" d="M47 32 L60 2 L73 32 Z"/><path d="M52.5 22 L67.5 22 M56 13.5 L64 13.5" stroke="#fde047" stroke-width="3"/><circle cx="60" cy="3" r="4" fill="#fde047"/>' },
+  { id: 'kopfhoerer', slot: 'head', name: 'Kopfhörer', price: 120, svg: '<path d="M26 54 Q24 19 60 17 Q96 19 94 54" fill="none" stroke="#1f2937" stroke-width="5" stroke-linecap="round"/><rect x="18" y="46" width="13" height="19" rx="5.5" fill="#8b5cf6"/><rect x="89" y="46" width="13" height="19" rx="5.5" fill="#8b5cf6"/>' },
+  { id: 'zauber', slot: 'head', name: 'Zauberhut', price: 150, svg: '<path fill="#4c1d95" d="M43 31 Q55 19 57 0 Q66 16 77 31 Z"/><ellipse cx="60" cy="31.5" rx="25" ry="5" fill="#5b21b6"/><path fill="#fde047" d="M62 15 l1.3 2.8 3 .3 -2.3 2 .7 3 -2.7-1.6 -2.7 1.6 .7-3 -2.3-2 3-.3z"/>' },
+  { id: 'krone', slot: 'head', name: 'Krone', price: 250, svg: '<path fill="#facc15" stroke="#ca8a04" stroke-width="1" stroke-linejoin="round" d="M41 31 L39 11 L50 20 L60 6 L70 20 L81 11 L79 31 Z"/><circle cx="60" cy="18" r="2.6" fill="#ef4444"/><circle cx="48" cy="25.5" r="2" fill="#3b82f6"/><circle cx="72" cy="25.5" r="2" fill="#22c55e"/>' },
+  { id: 'sonne', slot: 'eyes', name: 'Sonnenbrille', price: 80, svg: '<path d="M37 45 h19 v6 q0 8 -9.5 8 q-9.5 0 -9.5 -8z M64 45 h19 v6 q0 8 -9.5 8 q-9.5 0 -9.5 -8z" fill="#111827"/><path d="M55 47.5 h10" stroke="#111827" stroke-width="2.5"/><path d="M41 49 l5 -2.5 M68 49 l5 -2.5" stroke="#fff" stroke-width="1.6" opacity=".55" stroke-linecap="round"/>' },
+  { id: 'nerd', slot: 'eyes', name: 'Nerd-Brille', price: 50, svg: '<g fill="rgba(255,255,255,.18)" stroke="#1f2937" stroke-width="2.6"><circle cx="47" cy="50" r="8.5"/><circle cx="73" cy="50" r="8.5"/></g><path d="M55.5 48.5 Q60 45.5 64.5 48.5" stroke="#1f2937" stroke-width="2.6" fill="none"/>' },
+  { id: 'herz', slot: 'eyes', name: 'Herz-Brille', price: 90, svg: '<path fill="#f472b6" stroke="#be185d" stroke-width="1.5" d="M47 59 l-9-8.5 c-4.5-5.5 3.5-12 9-6 c5.5-6 13.5 .5 9 6z M73 59 l-9-8.5 c-4.5-5.5 3.5-12 9-6 c5.5-6 13.5 .5 9 6z"/><path d="M56 47.5 h8" stroke="#be185d" stroke-width="2"/>' },
+  { id: 'fliege', slot: 'neck', name: 'Fliege', price: 40, svg: '<path fill="#dc2626" d="M60 85.5 L47 79 L47 92 Z M60 85.5 L73 79 L73 92 Z"/><circle cx="60" cy="85.5" r="3.4" fill="#991b1b"/>' },
+  { id: 'schal', slot: 'neck', name: 'Schal', price: 50, svg: '<path fill="#16a34a" d="M39 77 Q60 90 81 77 L83 85 Q60 98 37 85 Z"/><path fill="#15803d" d="M65 87 L69 106 L77 104 L74 86 Z"/><path d="M45 82 l3 5 M55 85 l2 5 M66 85 l-1 5" stroke="#bbf7d0" stroke-width="2"/>' },
+  { id: 'medaille', slot: 'neck', name: 'Goldmedaille', price: 100, svg: '<path d="M49 79 L60 96 L71 79" fill="none" stroke="#2563eb" stroke-width="3.2" stroke-linejoin="round"/><circle cx="60" cy="99" r="6.5" fill="#facc15" stroke="#ca8a04"/><text x="60" y="102" font-size="7.5" text-anchor="middle" fill="#92400e" font-weight="700" font-family="system-ui">1</text>' },
+];
+const FLIX_SLOTS = { head: 'Kopf', eyes: 'Augen', neck: 'Hals' };
 function flixEl() {
   let w = $('#flix');
   if (w) return w;
   const fox = el('button', { class: 'flix-fox', 'aria-label': 'Flix, dein Lern-Fuchs. Tippen für einen Tipp' });
-  fox.innerHTML = FLIX_SVG;
+  fox.innerHTML = FLIX_SVG; flixDress(fox);
   w = el('div', { id: 'flix', class: 'flix', 'aria-live': 'polite' },
     el('div', { class: 'flix-bubble', hidden: true },
       el('span', { class: 'flix-text' }),
@@ -320,4 +337,68 @@ function flixIdle(kind) {
 (function flixIdleLoop() {
   const next = () => setTimeout(() => { try { flixIdle(); } catch (e) { /* nie stören */ } next(); }, 18000 + Math.random() * 22000);
   next();
+})();
+
+/* ---------- Flix-Shop: Gadgets für Flix, mit Münzen kaufen und anziehen ---------- */
+function flixGear() {
+  const r = (typeof state !== 'undefined' && state.rewards) || {};
+  if (!Array.isArray(r.flixOwned)) r.flixOwned = [];
+  if (!r.flixWear || typeof r.flixWear !== 'object') r.flixWear = {};
+  return r;
+}
+// Zieht Flix die Gadgets an (auf dem echten Flix und in Vorschauen)
+function flixDress(root, wear) {
+  const w = wear || flixGear().flixWear;
+  for (const slot of Object.keys(FLIX_SLOTS)) {
+    const g = root.querySelector(`.fx-gear-${slot}`);
+    if (!g) continue;
+    const item = FLIX_GEAR.find((x) => x.id === w[slot]);
+    g.innerHTML = item ? item.svg : '';
+  }
+}
+function flixRedress() { const f = document.querySelector('#flix .flix-fox'); if (f) flixDress(f); }
+let flixShopTry = null; // Vorschau: { slot, id }
+function flixShopCard() {
+  const r = flixGear();
+  const wear = { ...r.flixWear };
+  if (flixShopTry) wear[flixShopTry.slot] = flixShopTry.id;
+  const pv = el('div', { class: 'fs-preview', role: 'img', 'aria-label': 'Flix mit deinen Gadgets' });
+  pv.innerHTML = FLIX_SVG; flixDress(pv, wear);
+  const tryItem = flixShopTry && FLIX_GEAR.find((x) => x.id === flixShopTry.id);
+  const items = Object.keys(FLIX_SLOTS).map((slot) => el('div', { class: 'fs-slot' },
+    el('h3', { class: 'mini' }, FLIX_SLOTS[slot]),
+    el('div', { class: 'fs-grid' }, FLIX_GEAR.filter((x) => x.slot === slot).map((it) => {
+      const owned = r.flixOwned.includes(it.id), worn = r.flixWear[slot] === it.id, trying = flixShopTry?.id === it.id;
+      const ico = el('span', { class: 'fs-ico' }); ico.innerHTML = `<svg viewBox="${slot === 'neck' ? '30 70 60 40' : slot === 'eyes' ? '30 35 60 30' : '14 -2 92 42'}">${it.svg}</svg>`;
+      return el('button', { class: `fs-item ${worn ? 'worn' : ''} ${trying ? 'trying' : ''}`, 'aria-pressed': worn ? 'true' : 'false', onclick: () => {
+        if (owned) { flixShopTry = null; r.flixWear[slot] = worn ? null : it.id; save(); flixRedress(); buzz?.(6); renderFlixShop(); return; }
+        flixShopTry = trying ? null : { slot, id: it.id }; renderFlixShop();
+      } }, ico, el('b', {}, it.name), el('span', { class: 'fs-price' }, worn ? '✓ an' : owned ? 'anziehen' : `${it.price} 🪙`));
+    }))));
+  const bar = tryItem ? el('div', { class: 'fs-try' },
+    el('span', { class: 'grow' }, el('b', {}, `${tryItem.name} anprobiert`), el('span', { class: 'muted small' }, ` · ${tryItem.price} 🪙, du hast ${state.rewards.coins} 🪙`)),
+    el('button', { class: 'btn', onclick: () => { flixShopTry = null; renderFlixShop(); } }, 'Zurück'),
+    el('button', { class: 'btn primary', disabled: state.rewards.coins < tryItem.price, onclick: () => {
+      if (!spend(tryItem.price, tryItem.name)) return;
+      r.flixOwned.push(tryItem.id); r.flixWear[tryItem.slot] = tryItem.id; flixShopTry = null; save();
+      flixRedress(); confetti?.(40); renderFlixShop(); renderCoins?.();
+      if (typeof flixSay === 'function') flixSay(`Danke! Wie sehe ich aus? 😎`, 'love', { force: true });
+    } }, state.rewards.coins >= tryItem.price ? 'Kaufen' : `Dir fehlen ${tryItem.price - state.rewards.coins} 🪙`)) : null;
+  return el('div', { class: 'card flix-shop', id: 'flix-shop-card' },
+    el('div', { class: 'fs-top' }, pv,
+      el('div', { class: 'grow' }, el('h2', {}, '🦊 Flix-Shop'),
+        el('p', { class: 'muted small' }, 'Kauf Flix Mützen, Brillen und mehr. Tipp ein Gadget an, um es anzuprobieren. Gekaufte Sachen kannst du jederzeit an- und ausziehen.'),
+        el('p', { class: 'fs-coins' }, `🪙 ${state.rewards.coins}`))),
+    bar, items);
+}
+function renderFlixShop() { const b = document.getElementById('flix-shop'); if (b) b.replaceChildren(flixShopCard()); }
+(function hookFlixShop() {
+  if (typeof renderRewards !== 'function') return;
+  const orig = renderRewards;
+  window.renderRewards = renderRewards = function (...a) { const r = orig.apply(this, a); try { renderFlixShop(); } catch (e) { console.error(e); } return r; };
+  if (typeof showView === 'function') {
+    const sv = showView;
+    window.showView = showView = function (name, ...a) { if (name !== 'rewards') flixShopTry = null; return sv.call(this, name, ...a); };
+  }
+  setTimeout(flixRedress, 0);
 })();

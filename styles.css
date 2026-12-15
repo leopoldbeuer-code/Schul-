@@ -2415,3 +2415,71 @@ body.logged-out .side-menu { display: none; }
 .geo-play.map-only .geo-q:has(.geo-fb:empty) { display: none; }
 .geo-play.map-only .geo-map { max-height: 68vh; margin: 0 auto; }
 .geo-play.map-only .geo-q { position: sticky; bottom: 12px; }
+
+/* Chat-Reaktionen (v2.48) */
+.chat-reacts { display: flex; flex-wrap: wrap; gap: 4px; margin: 3px 0 2px; }
+.chat-row.mine .chat-reacts { justify-content: flex-end; }
+.chat-react { display: inline-flex; align-items: center; gap: 4px; min-height: 30px; padding: 3px 10px; border-radius: 999px; border: 1px solid var(--line, rgba(0,0,0,.12));
+  background: var(--card, #fff); color: var(--text); font: inherit; font-size: .85rem; cursor: pointer; transition: transform .12s ease-out, background .15s ease-out; }
+.chat-reacts.open .chat-react { min-height: 36px; padding: 4px 12px; }
+.chat-react:active { transform: scale(.94); }
+.chat-react b { font-weight: 700; font-size: .78rem; }
+.chat-react.on { background: color-mix(in srgb, var(--accent) 16%, var(--card, #fff)); border-color: var(--accent); }
+.chat-react-who { flex-basis: 100%; margin-top: 2px; }
+.chat-row.mine .chat-react-who { text-align: right; }
+
+/* Geografie: Europa / Weltweit (v2.48) */
+.geo-grp { font-size: 1rem; margin: 22px 4px 8px; }
+.geo-best.new { background: var(--accent); color: #fff; }
+.geo-flag { font-size: clamp(5.5rem, 22vw, 8.5rem); line-height: 1.05; text-align: center; margin: 2px 0 12px; }
+.geo-flag.small { font-size: 3.4rem; }
+.geo-shape { display: flex; justify-content: center; margin: 0 0 12px; }
+.geo-shape svg { width: min(220px, 60vw); aspect-ratio: 1; }
+.geo-shape path { fill: var(--accent); fill-rule: evenodd; stroke: color-mix(in srgb, var(--accent) 60%, #000); stroke-width: .6; stroke-linejoin: round; }
+.geo-clock { display: flex; flex-direction: column; align-items: center; gap: 2px; margin: 0 0 12px; }
+.geo-clock b { font-size: 2.6rem; font-variant-numeric: tabular-nums; letter-spacing: .02em; }
+.geo-opts.flags .geo-opt { font-size: 2.8rem; line-height: 1.2; padding: 8px; }
+
+/* Flix-Shop (v2.48) */
+.flix-shop .fs-top { display: flex; gap: 16px; align-items: center; }
+.fs-preview { width: 120px; height: 120px; flex: none; border-radius: 24px; background: radial-gradient(circle at 50% 60%, color-mix(in srgb, var(--accent) 18%, transparent), transparent 70%); }
+.fs-preview svg { width: 100%; height: 100%; overflow: visible; }
+.fs-coins { font-weight: 700; margin: 6px 0 0; }
+.fs-slot { margin-top: 18px; }
+.fs-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 8px; }
+.fs-item { display: flex; flex-direction: column; align-items: center; gap: 2px; min-height: 104px; padding: 10px 6px 8px; border-radius: 16px; border: 1.5px solid var(--line, rgba(0,0,0,.1)); background: var(--card, #fff); color: var(--text); font: inherit; cursor: pointer; transition: transform .15s ease-out, border-color .15s ease-out; }
+.fs-item:active { transform: scale(.96); }
+.fs-item.worn { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 10%, var(--card, #fff)); }
+.fs-item.trying { border-color: var(--accent); border-style: dashed; }
+.fs-ico { width: 64px; height: 40px; display: flex; }
+.fs-ico svg { width: 100%; height: 100%; }
+.fs-item b { font-size: .88rem; }
+.fs-price { font-size: .8rem; color: var(--muted); }
+.fs-item.worn .fs-price { color: var(--accent); font-weight: 700; }
+.fs-try { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-top: 14px; padding: 10px 12px; border-radius: 14px; background: color-mix(in srgb, var(--accent) 10%, transparent); }
+#flix-shop { scroll-margin-top: 80px; }
+.flix-fox svg { overflow: visible; }
+
+/* Design-Feinschliff (v2.48): Toast anfassbar, ruhige Übergänge, Sprungziele unter der Kopfzeile */
+#toast.show { pointer-events: auto; }
+.view > *[id] { scroll-margin-top: 80px; }
+button:disabled, .btn:disabled { cursor: not-allowed; opacity: .55; }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; } }
+@media (max-width: 600px) {
+  .geo-head { flex-wrap: wrap; row-gap: 6px; }
+  .geo-head .geo-stats { flex-basis: 100%; text-align: right; }
+}
+
+/* Musik: mehr gespielte Noten + Komponieren (v2.48) */
+#music-staff { overflow-x: auto; -webkit-overflow-scrolling: touch; scroll-behavior: smooth; }
+#music-staff svg { display: block; }
+.composer { display: flex; flex-direction: column; gap: 10px; margin: 10px 0 14px; padding: 12px; border-radius: 16px; background: color-mix(in srgb, var(--accent) 7%, transparent); }
+.btn.rec-on { background: #dc2626; color: #fff; border-color: #dc2626; animation: recPulse 1.4s ease-in-out infinite; }
+@keyframes recPulse { 50% { box-shadow: 0 0 0 6px rgba(220, 38, 38, .18); } }
+.comp-tempo input[type=range] { flex: 1; min-width: 120px; max-width: 260px; }
+.song-save { margin-top: 18px; }
+.song-save .row .calc-field { flex: 1; margin: 0; }
+.song-list { display: flex; flex-direction: column; gap: 6px; margin-top: 8px; }
+.song { display: flex; align-items: center; gap: 6px; border: 1px solid var(--line, rgba(0,0,0,.1)); border-radius: 12px; padding: 2px 4px 2px 2px; }
+.song.on { border-color: var(--accent); }
+.song-open { flex: 1; text-align: left; min-height: 40px; padding: 6px 10px; background: none; border: 0; color: var(--text); font: inherit; font-weight: 600; cursor: pointer; }

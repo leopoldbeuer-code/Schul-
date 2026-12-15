@@ -1,12 +1,16 @@
 // NextClassmate: schickt eine E-Mail, wenn in einer Klasse ein Beitrag gemeldet wird.
 // Wird von einem Database Webhook (Tabelle class_reports, Ereignis INSERT) aufgerufen.
-// Nötige Secrets (Edge Functions → Secrets): RESEND_API_KEY, MELDE_EMAIL
+// Nötige Secrets (Edge Functions → Secrets): RESEND_API_KEY, MELDE_EMAIL, WEBHOOK_SECRET
 const esc = (s: unknown) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]!));
 
 Deno.serve(async (req) => {
   const key = Deno.env.get('RESEND_API_KEY');
   const to = Deno.env.get('MELDE_EMAIL');
   if (!key || !to) return new Response('Secrets fehlen', { status: 500 });
+  // Nur der Database Webhook darf die Funktion aufrufen (sonst könnte jeder Spam-Mails auslösen).
+  // Secret WEBHOOK_SECRET setzen und beim Webhook als HTTP-Header "x-webhook-secret" mitschicken.
+  const secret = Deno.env.get('WEBHOOK_SECRET');
+  if (!secret || req.headers.get('x-webhook-secret') !== secret) return new Response('nicht erlaubt', { status: 401 });
   let payload: any;
   try { payload = await req.json(); } catch { return new Response('kein JSON', { status: 400 }); }
   if (payload?.table !== 'class_reports' || payload?.type !== 'INSERT') return new Response('ignoriert', { status: 200 });

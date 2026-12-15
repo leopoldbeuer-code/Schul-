@@ -49,22 +49,22 @@ function playMidi(m, dur = 1.2) {
 
 /* --- Notensystem (Violinschlüssel, bei tiefen Tönen Bassschlüssel) --- */
 function staffSvg(notes) {
-  const W = 340, H = 150, top = 40, gap = 10; // Linienabstand
+  const shown = notes.slice(-24);
+  const W = Math.max(340, 80 + shown.length * 38 + 20), H = 150, top = 40, gap = 10; // Linienabstand
   const lowest = notes.length ? Math.min(...notes) : 60;
   const bass = lowest < 57 && notes.every((m) => m < 64);
   // Position: Stammton-Stufen relativ zu e′ (Violin, unterste Linie) bzw. G (Bass, unterste Linie)
   const stepOf = (m) => (Math.floor(m / 12) - 1) * 7 + WHITE_STEP[((m % 12) + 12) % 12];
   const ref = bass ? stepOf(43) : stepOf(64); // G bzw. e′
   const yOf = (m) => top + 4 * gap - (stepOf(m) - ref) * (gap / 2);
-  let svg = `<svg viewBox="0 0 ${W} ${H}" class="staff" role="img" aria-label="Notensystem">`;
+  let svg = `<svg viewBox="0 0 ${W} ${H}" class="staff" style="min-width:${Math.round(W * 0.9)}px" role="img" aria-label="Notensystem">`;
   for (let i = 0; i < 5; i++) svg += `<line x1="8" x2="${W - 8}" y1="${top + i * gap}" y2="${top + i * gap}" class="st-line"/>`;
   svg += bass
     ? `<text x="12" y="${top + 2.6 * gap}" class="st-clef bass">𝄢</text>`
     : `<text x="10" y="${top + 4.2 * gap}" class="st-clef">𝄞</text>`;
-  const shown = notes.slice(-6);
   const chord = shown.length > 1 && mus.chordMode;
   shown.forEach((m, i) => {
-    const x = chord ? 170 : 80 + i * 42, y = yOf(m);
+    const x = chord ? 170 : 80 + i * 38, y = yOf(m);
     // Hilfslinien
     for (let ly = top + 5 * gap; ly <= y + 0.1; ly += gap) svg += `<line x1="${x - 13}" x2="${x + 13}" y1="${ly}" y2="${ly}" class="st-line"/>`;
     for (let ly = top - gap; ly >= y - 0.1; ly -= gap) svg += `<line x1="${x - 13}" x2="${x + 13}" y1="${ly}" y2="${ly}" class="st-line"/>`;
@@ -119,7 +119,8 @@ function renderMusic() {
   const label = (m) => (mus.labels === 'none' ? '' : mus.labels === 'solf' ? solfege(m) : mus.labels === 'oct' ? octaveName(m) : noteName(m));
   const press = (m, btn) => {
     playMidi(m); buzz?.(5);
-    mus.played.push(m); if (mus.played.length > 12) mus.played.shift();
+    mus.played.push(m); if (mus.played.length > 24) mus.played.shift();
+    if (typeof compAdd === 'function') compAdd(m);
     btn.classList.add('down'); setTimeout(() => btn.classList.remove('down'), 160);
     updateMusicInfo();
   };
@@ -186,8 +187,9 @@ function updateMusicInfo() {
   const s = $('#music-staff'), info = $('#music-info');
   if (!s) return;
   s.innerHTML = staffSvg(mus.played);
+  s.scrollLeft = s.scrollWidth; // immer die neuesten Noten zeigen
   const rows = mus.played.length
-    ? [['Zuletzt', `${octaveName(mus.played[mus.played.length - 1])} (${noteName(mus.played[mus.played.length - 1])})`], ['Gespielt', mus.played.slice(-8).map((m) => noteName(m)).join(' – ')], ...analyseNotes(mus.played)]
+    ? [['Zuletzt', `${octaveName(mus.played[mus.played.length - 1])} (${noteName(mus.played[mus.played.length - 1])})`], ['Gespielt', mus.played.slice(-16).map((m) => noteName(m)).join(' – ')], ...analyseNotes(mus.played)]
     : [];
   info.replaceChildren(...(rows.length ? rows.map(([k, v]) => el('div', { class: 'x-row' }, el('span', {}, k), el('b', {}, v))) : [el('p', { class: 'muted small' }, 'Spiel ein paar Töne, dann siehst du sie hier als Noten. Bei zwei Tönen zeige ich das Intervall, bei drei den Akkord.')]));
 }
@@ -272,7 +274,7 @@ function writtenSvg(items, clef, playing = -1) {
 let writtenTimer = [];
 function playWritten(items, onStep) {
   writtenTimer.forEach(clearTimeout); writtenTimer = [];
-  const q = 60000 / 100; // Viertel bei Tempo 100
+  const q = 60000 / (comp.tempo || 100); // Viertel-Schläge pro Minute
   let t = 0;
   items.forEach((n, i) => {
     if (n.bar) return;
@@ -300,6 +302,29 @@ async function exportStaffPng(svgEl) {
   const a = el('a', { href: URL.createObjectURL(blob), download: file.name }); document.body.append(a); a.click(); setTimeout(() => a.remove(), 500);
   toast('Bild gespeichert ✓');
 }
+/* --- Komponieren: mit dem Klavier Noten aufnehmen, Dauer wählen, abspielen und als Lied speichern --- */
+const comp = (() => { let s = {}; try { s = JSON.parse(localStorage.getItem('schulplaner.songs')) || {}; } catch (e) { s = {}; } return { rec: false, dur: 4, tempo: s.tempo || 100, songs: Array.isArray(s.songs) ? s.songs : [], cur: s.cur || null, inp: null, update: null }; })();
+function compSave() { localStorage.setItem('schulplaner.songs', JSON.stringify({ tempo: comp.tempo, songs: comp.songs, cur: comp.cur })); }
+// Ton (MIDI) -> Schreibweise wie in der Schule, z. B. 62 -> d', 66 -> fis', 48 -> c
+function midiToken(m, dur) {
+  const pc = ((m % 12) + 12) % 12, oct = Math.floor(m / 12) - 1;
+  const sharp = ['c', 'cis', 'd', 'dis', 'e', 'f', 'fis', 'g', 'gis', 'a', 'ais', 'h'], flat = ['c', 'des', 'd', 'es', 'e', 'f', 'ges', 'g', 'as', 'a', 'b', 'h'];
+  let n = (mus.flat ? flat : sharp)[pc];
+  if (oct >= 4) n += "'".repeat(oct - 3);
+  else if (oct <= 2) n = n[0].toUpperCase() + n.slice(1) + ','.repeat(Math.max(0, 2 - oct));
+  return n + (dur && dur !== 4 ? `/${dur}` : '');
+}
+function compAdd(m) {
+  if (!comp.rec || !comp.inp) return;
+  const v = comp.inp.value.replace(/\s+$/, '');
+  comp.inp.value = (v ? v + ' ' : '') + midiToken(m, comp.dur);
+  comp.update?.();
+}
+function compUndo() {
+  if (!comp.inp) return;
+  const parts = comp.inp.value.trim().split(/\s+/).filter(Boolean); parts.pop();
+  comp.inp.value = parts.join(' '); comp.update?.();
+}
 function noteWriterCard() {
   mus.wText = mus.wText ?? "c' d' e' f' g'/2 g'/2 | a' a' a' a' g'/1";
   mus.clef = mus.clef || 'violin';
@@ -318,11 +343,40 @@ function noteWriterCard() {
     draw();
   };
   inp.addEventListener('input', update);
+  comp.inp = inp; comp.update = update;
+  const recBtn = el('button', { class: `btn ${comp.rec ? 'rec-on' : 'primary'}`, 'aria-pressed': comp.rec ? 'true' : 'false', onclick: () => {
+    comp.rec = !comp.rec; recBtn.className = `btn ${comp.rec ? 'rec-on' : 'primary'}`; recBtn.setAttribute('aria-pressed', String(comp.rec));
+    recBtn.textContent = comp.rec ? '⏺ Nimmt auf … (stoppen)' : '⏺ Mit dem Klavier aufnehmen';
+    if (comp.rec) { toast('Spiel jetzt auf dem Klavier, jede Taste wird eine Note 🎹'); document.querySelector('.music-card')?.scrollIntoView({ behavior: 'smooth', block: 'center' }); }
+  } }, comp.rec ? '⏺ Nimmt auf … (stoppen)' : '⏺ Mit dem Klavier aufnehmen');
+  const durSeg = el('div', { class: 'segmented small-seg' }, [[1, '𝅝 Ganze'], [2, '𝅗𝅥 Halbe'], [4, '♩ Viertel'], [8, '♪ Achtel']].map(([d, n]) => el('button', { class: comp.dur === d ? 'active' : '', onclick: (e) => { comp.dur = d; $$('button', e.currentTarget.parentElement).forEach((b) => b.classList.toggle('active', b === e.currentTarget)); } }, n)));
+  const tempoVal = el('b', {}, `${comp.tempo}`);
+  const tempo = el('input', { type: 'range', min: 40, max: 200, step: 5, value: comp.tempo, 'aria-label': 'Tempo', oninput: (e) => { comp.tempo = Number(e.target.value); tempoVal.textContent = String(comp.tempo); compSave(); } });
+  const songName = el('input', { class: 'calc-field', placeholder: 'Name deines Liedes', value: comp.cur || '', maxlength: 40 });
+  const songList = el('div', { class: 'song-list' });
+  const drawSongs = () => songList.replaceChildren(...comp.songs.map((sg) => el('div', { class: `song ${comp.cur === sg.name ? 'on' : ''}` },
+    el('button', { class: 'song-open', onclick: () => { comp.cur = sg.name; songName.value = sg.name; inp.value = sg.text; mus.clef = sg.clef || mus.clef; comp.tempo = sg.tempo || comp.tempo; tempo.value = comp.tempo; tempoVal.textContent = String(comp.tempo); compSave(); update(); drawSongs(); } }, '🎵 ', sg.name),
+    el('button', { class: 'icon-btn', 'aria-label': `${sg.name} löschen`, onclick: () => { if (!confirm(`„${sg.name}“ löschen?`)) return; comp.songs = comp.songs.filter((x) => x !== sg); if (comp.cur === sg.name) comp.cur = null; compSave(); drawSongs(); } }, '🗑'))));
+  const saveSong = () => {
+    const name = songName.value.trim() || `Lied ${comp.songs.length + 1}`;
+    const old = comp.songs.find((x) => x.name === name);
+    const data = { name, text: inp.value, clef: mus.clef, tempo: comp.tempo, at: Date.now() };
+    if (old) Object.assign(old, data); else comp.songs.unshift(data);
+    comp.songs = comp.songs.slice(0, 30); comp.cur = name; songName.value = name; compSave(); drawSongs(); toast(`„${name}“ gespeichert ✓`); buzz?.(6);
+  };
+  drawSongs();
+  const composer = el('div', { class: 'composer' },
+    el('div', { class: 'row gap wrap' }, recBtn, el('button', { class: 'btn', onclick: compUndo }, '⌫ Letzte Note weg'),
+      el('button', { class: 'btn', onclick: () => { const v = inp.value.replace(/\s+$/, ''); inp.value = (v ? v + ' ' : '') + (comp.dur === 4 ? 'p' : `p/${comp.dur}`); update(); } }, '𝄽 Pause'),
+      el('button', { class: 'btn', onclick: () => { const v = inp.value.replace(/\s+$/, ''); inp.value = (v ? v + ' ' : '') + '|'; update(); } }, '| Takt')),
+    el('div', { class: 'row gap wrap' }, el('span', { class: 'muted small' }, 'Nächste Note:'), durSeg),
+    el('div', { class: 'row gap wrap comp-tempo' }, el('span', { class: 'muted small' }, 'Tempo:'), tempo, tempoVal, el('span', { class: 'muted small' }, 'Schläge/Min.')));
   const clefSeg = el('div', { class: 'segmented small-seg' }, Object.entries(CLEFS).map(([k, c]) => el('button', { class: mus.clef === k ? 'active' : '', onclick: (e) => { mus.clef = k; saveMusW(); $$('button', e.currentTarget.parentElement).forEach((b) => b.classList.toggle('active', b === e.currentTarget)); draw(); } }, c.name)));
   const ins = (t) => { const s = inp.selectionStart ?? inp.value.length; inp.value = inp.value.slice(0, s) + t + inp.value.slice(inp.selectionEnd ?? s); inp.focus(); inp.setSelectionRange(s + t.length, s + t.length); update(); };
   const card = el('div', { class: 'card' },
-    el('h2', {}, '✍️ Noten schreiben'),
-    el('p', { class: 'muted small' }, 'Tippe Notennamen ein, ich zeichne die Noten. Oktaven wie in der Schule: C (groß), c (klein), c′ (eingestrichen), c″ (zweigestrichen). Statt ′ geht auch ein Apostroph.'),
+    el('h2', {}, '🎼 Komponieren'),
+    el('p', { class: 'muted small' }, 'Drück auf „Aufnehmen“ und spiel auf dem Klavier, jede Taste wird eine Note. Oder tipp die Noten unten ein: C (groß), c (klein), c′ (eingestrichen), c″ (zweigestrichen). Statt ′ geht auch ein Apostroph.'),
+    composer,
     el('div', { class: 'row gap wrap' }, el('span', { class: 'muted small' }, 'Schlüssel:'), clefSeg),
     inp,
     el('div', { class: 'nw-keys' }, ['′', 'is', 'es', '/1', '/2', '/4', '/8', '.', 'p', '|'].map((t) => el('button', { class: 'chip-pick plain', onclick: () => ins(t === '′' ? "'" : t === '|' ? ' | ' : t) }, t === '/1' ? '𝅝 ganze' : t === '/2' ? '𝅗𝅥 halbe' : t === '/4' ? '♩ Viertel' : t === '/8' ? '♪ Achtel' : t === '.' ? '· Punkt' : t === 'p' ? '𝄽 Pause' : t === '|' ? '| Takt' : t === 'is' ? '♯ is' : t === 'es' ? '♭ es' : "′ höher"))),
@@ -331,7 +385,11 @@ function noteWriterCard() {
       el('button', { class: 'btn primary', onclick: () => playWritten(items, (i) => draw(i)) }, '▶ Abspielen'),
       el('button', { class: 'btn', onclick: () => { writtenTimer.forEach(clearTimeout); draw(); } }, '■ Stopp'),
       el('button', { class: 'btn', onclick: () => exportStaffPng(staff.querySelector('svg')).catch(() => toast('Bild ging leider nicht')) }, '🖼 Als Bild'),
-      el('button', { class: 'btn', onclick: () => { inp.value = "c' d' e' f' g' a' h' c''"; update(); } }, 'Tonleiter')));
+      el('button', { class: 'btn', onclick: () => { inp.value = "c' d' e' f' g' a' h' c''"; update(); } }, 'Tonleiter'),
+      el('button', { class: 'btn', onclick: () => { if (inp.value.trim() && !confirm('Neues Lied anfangen? Nicht gespeicherte Noten sind dann weg.')) return; inp.value = ''; comp.cur = null; songName.value = ''; compSave(); update(); drawSongs(); } }, '＋ Neues Lied')),
+    el('div', { class: 'song-save' }, el('h3', { class: 'mini' }, 'Meine Lieder'),
+      el('div', { class: 'row gap' }, songName, el('button', { class: 'btn primary', onclick: saveSong }, '💾 Speichern')),
+      songList));
   setTimeout(update, 0);
   return card;
 }

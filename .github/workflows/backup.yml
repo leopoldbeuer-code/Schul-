@@ -1,0 +1,46 @@
+# Nächtliches Backup der Supabase-Datenbank (verschlüsselt).
+# Einrichten: GitHub → Settings → Secrets and variables → Actions → zwei Secrets anlegen:
+#   SUPABASE_DB_URL   = Supabase → Connect → "Session pooler" Verbindungs-URL (mit deinem Datenbank-Passwort)
+#   BACKUP_PASSWORD   = ein langes, eigenes Passwort (gut aufheben! Ohne kann man das Backup nicht öffnen)
+# Das Backup liegt dann 30 Tage unter Actions → "Datenbank-Backup" → Artifacts.
+# Wiederherstellen: gpg -d backup.sql.gpg > backup.sql  und dann im SQL Editor / mit psql einspielen.
+name: Datenbank-Backup
+on:
+  schedule:
+    - cron: '17 2 * * *'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Secrets vorhanden?
+        id: check
+        env:
+          DB: ${{ secrets.SUPABASE_DB_URL }}
+          PW: ${{ secrets.BACKUP_PASSWORD }}
+        run: |
+          if [ -z "$DB" ] || [ -z "$PW" ]; then echo "Secrets fehlen, Backup übersprungen"; echo "ok=false" >> "$GITHUB_OUTPUT"; else echo "ok=true" >> "$GITHUB_OUTPUT"; fi
+      - uses: supabase/setup-cli@v1
+        if: steps.check.outputs.ok == 'true'
+        with:
+          version: latest
+      - name: Datenbank sichern und verschlüsseln
+        if: steps.check.outputs.ok == 'true'
+        env:
+          DB: ${{ secrets.SUPABASE_DB_URL }}
+          PW: ${{ secrets.BACKUP_PASSWORD }}
+        run: |
+          supabase db dump --db-url "$DB" -f roles.sql --role-only
+          supabase db dump --db-url "$DB" -f schema.sql
+          supabase db dump --db-url "$DB" -f data.sql --use-copy --data-only
+          cat roles.sql schema.sql data.sql > backup.sql
+          gpg --batch --yes --pinentry-mode loopback --passphrase "$PW" --symmetric --cipher-algo AES256 -o backup.sql.gpg backup.sql
+          rm -f roles.sql schema.sql data.sql backup.sql
+      - uses: actions/upload-artifact@v4
+        if: steps.check.outputs.ok == 'true'
+        with:
+          name: backup-${{ github.run_id }}
+          path: backup.sql.gpg
+          retention-days: 30

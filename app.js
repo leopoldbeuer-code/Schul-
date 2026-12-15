@@ -95,7 +95,7 @@ function normalize(data) {
     grades: Array.isArray(data.grades) ? data.grades : [],
     gradeSettings: { scale: null, weight: 50, perSubject: {}, ...(data.gradeSettings || {}) },
     rewards: normalizeRewards(data.rewards, data.settings),
-    dayTimes: data.dayTimes && typeof data.dayTimes === 'object' ? data.dayTimes : {},
+    dayTimes: {}, // früher: eigene Zeiten pro Tag. Führte zu falschen Zeiten, deshalb gilt jetzt überall die Zeit links.
     font: data.font && typeof data.font === 'object' ? data.font : { glyphs: {} },
     decks: Array.isArray(data.decks) ? data.decks : [],
     changes: data.changes && typeof data.changes === 'object' ? data.changes : {},
@@ -209,7 +209,16 @@ function toast(msg) {
   t.textContent = msg;
   t.classList.add('show');
   clearTimeout(toast._t);
-  toast._t = setTimeout(() => t.classList.remove('show'), 2200);
+  // Längere Meldungen bleiben länger stehen; mit der Maus darüber oder Finger drauf pausiert die Meldung
+  const ms = Math.min(6000, 2200 + Math.max(0, String(msg).length - 40) * 40);
+  const hide = () => { toast._t = setTimeout(() => t.classList.remove('show'), ms); };
+  if (!t._hooked) {
+    t._hooked = true;
+    const hold = () => clearTimeout(toast._t), go = () => { clearTimeout(toast._t); toast._t = setTimeout(() => t.classList.remove('show'), 1500); };
+    t.addEventListener('mouseenter', hold); t.addEventListener('mouseleave', go);
+    t.addEventListener('touchstart', hold, { passive: true }); t.addEventListener('touchend', go);
+  }
+  hide();
 }
 
 function nowMinutes() {
@@ -420,7 +429,7 @@ function dailyQuote(d = new Date()) {
 
 // Zeit einer Stunde an einem bestimmten Tag (Tage können eigene Pausen haben)
 function periodTime(d, i) {
-  return state.dayTimes[`${d}-${i}`] || state.periods[i];
+  return state.periods[i];
 }
 function lessonTimes(l) {
   return { start: periodTime(l.d, l.start).start, end: periodTime(l.d, l.start + l.span - 1).end };
@@ -465,6 +474,7 @@ function showView(name) {
   $$('.view').forEach((v) => (v.hidden = v.id !== `view-${name}`));
   $$('.tabbar button').forEach((b) => b.classList.toggle('active', b.dataset.view === name));
   $$('.side-menu button[data-view]').forEach((b) => b.classList.toggle('active', b.dataset.view === name && !b.dataset.sub));
+  $$('.side-menu button[data-go]').forEach((b) => b.classList.toggle('active', name === 'calc' && typeof calc !== 'undefined' && ((b.dataset.go === 'mathe' && calc.mode === 'sprint') || (b.dataset.go === 'rechner' && calc.mode !== 'sprint'))));
   $('#tab-menu')?.classList.toggle('active', !['today', 'timetable', 'homework', 'klasse'].includes(name));
   closeMenu();
   renderMenuAccount();
@@ -514,6 +524,22 @@ $('#top-menu').addEventListener('click', openMenu);
 $('#side-scrim').addEventListener('click', () => closeMenu(true));
 $$('.side-menu button[data-view]').forEach((b) => b.addEventListener('click', () => { if (b.dataset.view === 'cards') openDeckId = null; showView(b.dataset.view); }));
 $('.side-menu [data-go="english"]').addEventListener('click', () => openEnglishTrainer());
+$('.side-menu [data-go="rechner"]').addEventListener('click', () => { if (typeof calc !== 'undefined' && calc.mode === 'sprint') { calc.mode = 'calc'; saveCalc?.(); } showView('calc'); });
+$('.side-menu [data-go="flixshop"]').addEventListener('click', () => { showView('rewards'); setTimeout(() => document.getElementById('flix-shop')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 60); });
+$('.side-menu [data-go="mathe"]').addEventListener('click', () => { if (typeof calc !== 'undefined') { calc.mode = 'sprint'; saveCalc?.(); } showView('calc'); });
+// Eingeklappt: ein Tipp auf die Leiste klappt sie sofort aus (statt gleich zu wechseln). Mit Maus: drüberfahren reicht.
+(() => {
+  const m = $('#side-menu');
+  m.addEventListener('click', (e) => {
+    if (m.classList.contains('open')) return;
+    if (e.target.closest('#sm-toggle')) return;
+    e.preventDefault(); e.stopPropagation(); openMenu();
+  }, true);
+  const hover = window.matchMedia('(hover: hover) and (pointer: fine)');
+  let hoverOpened = false;
+  m.addEventListener('mouseenter', () => { if (!hover.matches || m.classList.contains('open')) return; hoverOpened = true; applyMenu(true); });
+  m.addEventListener('mouseleave', () => { if (!hover.matches || !hoverOpened) return; hoverOpened = false; if (!(menuWide() && menuPinned())) applyMenu(false); });
+})();
 // Wischen nach links schließt das Menü
 (() => { let x0 = null; const m = $('#side-menu');
   m.addEventListener('touchstart', (e) => { x0 = e.touches[0].clientX; }, { passive: true });
@@ -537,7 +563,7 @@ $$('.tabbar button[data-view]').forEach((b) => b.addEventListener('click', () =>
 $('#settings-btn').addEventListener('click', () => showView('settings'));
 $$('.extra-btn').forEach((b) => b.addEventListener('click', () => showView(b.dataset.go)));
 // Gutschein-Codes (Beta: zum Testen; vor dem Start entfernen)
-const VOUCHERS = { 'FLIX-BETA': 5000, 'LEOPOLD': 200 };
+const VOUCHERS = { 'LEOPOLD': 200 };
 $('#redeem-btn').addEventListener('click', () => {
   const code = $('#redeem-code').value.trim().toUpperCase();
   const coins = VOUCHERS[code];
@@ -596,6 +622,7 @@ function render() {
   if (currentView === 'klasse') renderKlasse();
   if (currentView === 'calc' && typeof renderCalc === 'function') renderCalc();
   if (currentView === 'music' && typeof renderMusic === 'function') renderMusic();
+  if ((currentView === 'deutsch' || currentView === 'englisch') && typeof renderFach === 'function') renderFach(currentView);
   renderCoins();
 }
 
@@ -886,7 +913,7 @@ function renderTimetable() {
         l.span === 2 && el('span', { class: 'tag' }, cell.nobreak ? 'Block am Stück' : 'Block'),
         only && el('span', { class: 'tag' }, `nur ${only}`),
         cell.skip && el('span', { class: 'tag' }, { even: 'Entfall gerade KW', odd: 'Entfall ungerade KW', A: 'Entfall A-Woche', B: 'Entfall B-Woche' }[cell.skip])),
-      filled && own && el('span', { class: 'own-time' }, `${own.start}–${own.end}`));
+      filled && l.span === 2 && state.periods[i + 1] && el('span', { class: 'own-time' }, `${state.periods[i].start}–${state.periods[i + 1].end}`));
     })));
     // Pausenzeile nach jeder Stunde (außer der letzten)
     if (i < state.periods.length - 1) {
@@ -900,7 +927,7 @@ function renderTimetable() {
           if (l && l.span === 2 && l.start === i) return null; // Block läuft durch
           const g = gapAfter(d, i);
           const diff = g !== gap;
-          return el('td', { class: `pause-cell ${diff ? 'diff' : ''} ${g >= 10 ? 'long' : ''}`, role: 'button', onclick: () => openPause(i, Object.keys(state.dayTimes).some((k) => k.startsWith(`${d}-`)) ? String(d) : 'all'),
+          return el('td', { class: `pause-cell ${diff ? 'diff' : ''} ${g >= 10 ? 'long' : ''}`, role: 'button', onclick: () => openPause(i, 'all'),
             'aria-label': `Pause am ${DAY_NAMES[d]} nach der ${i + 1}. Stunde: ${g} Minuten` },
             el('span', {}, g > 0 ? `${g} Min.` : '–'));
         })));
@@ -1168,6 +1195,7 @@ function renderSettings() {
 function renderDayTimesNote() {
   const box = $('#tt-daytimes');
   if (!box) return;
+  if (box) { box.replaceChildren(); return; }
   const own = Object.keys(state.dayTimes).filter((k) => {
     const [d, i] = k.split('-').map(Number); const p = state.periods[i];
     return p && d < state.settings.days && (state.dayTimes[k].start !== p.start || state.dayTimes[k].end !== p.end);
@@ -1855,7 +1883,7 @@ const normCode = (c) => c.toUpperCase().replace(/[^A-Z0-9]/g, '').replace(/(.{4}
 
 function authErrorText(e, mode) {
   if (e.code === 'offline') return 'Keine Internetverbindung. Versuch es gleich nochmal.';
-  if (e.status === 429 || e.code === 'over_request_rate_limit') return 'Zu viele Versuche. Warte kurz und probier es dann nochmal.';
+  if (e.status === 429 || e.code === 'over_request_rate_limit' || /too_many/.test(e.message || '')) return 'Zu viele Versuche. Warte kurz und probier es dann nochmal.';
   if (mode === 'login' && (e.code === 'invalid_credentials' || e.status === 400)) return 'Benutzername oder Passwort stimmt nicht.';
   if (e.code === 'user_already_exists' || /already registered|already exists/i.test(e.message)) return 'Diesen Benutzernamen gibt es schon. Nimm bitte einen anderen.';
   if (e.code === 'weak_password') return 'Das Passwort ist zu schwach. Nimm mindestens 8 Zeichen.';
@@ -1974,13 +2002,21 @@ $('#login-account').addEventListener('submit', (e) => {
   if (pw.length < 8) return loginError('Das Passwort braucht mindestens 8 Zeichen.');
   if (loginMode === 'signup' && pw !== f.password2.value) return loginError('Die beiden Passwörter sind nicht gleich.');
   loginError('');
+  const wait = loginWait();
+  if (loginMode === 'login' && wait > 0) return loginError(`Zu viele falsche Versuche. Warte noch ${wait} Sekunden.`);
   withBusy($('#login-submit'), () => (loginMode === 'signup' ? signUp(username, pw) : signIn(username, pw)));
 });
 
+// Nach 5 falschen Passwörtern in 10 Minuten: 60 Sekunden warten (der Server hat zusätzlich eigene Grenzen)
+const LOGIN_FAILS = 'schulplaner.loginFails';
+function loginFails() { try { return (JSON.parse(localStorage.getItem(LOGIN_FAILS)) || []).filter((t) => Date.now() - t < 600000); } catch (e) { return []; } }
+function loginWait() { const f = loginFails(); return f.length >= 5 ? Math.max(0, Math.ceil((f[f.length - 1] + 60000 - Date.now()) / 1000)) : 0; }
+function loginFailed() { const f = loginFails(); f.push(Date.now()); localStorage.setItem(LOGIN_FAILS, JSON.stringify(f.slice(-10))); }
 async function signIn(username, pw, { newRecovery = false } = {}) {
   try {
     const s = await sb('/auth/v1/token?grant_type=password', { method: 'POST', body: { email: usernameToEmail(username), password: pw } });
     saveSession(s);
+    localStorage.removeItem(LOGIN_FAILS);
     adoptUsername();
     await syncAfterLogin();
     if (newRecovery) { await showRecovery(); return; }
@@ -1988,6 +2024,7 @@ async function signIn(username, pw, { newRecovery = false } = {}) {
   } catch (e) {
     // Gibt es den Namen überhaupt? Sonst direkt zum Konto-Erstellen schicken
     if (e.code === 'invalid_credentials' || e.status === 400) {
+      loginFailed();
       try {
         const free = await sb('/rest/v1/rpc/username_available', { method: 'POST', body: { name: username } });
         if (free === true) {
@@ -2551,6 +2588,8 @@ function normalizeRewards(r = {}, settings = {}) {
     freezes: Number(r.freezes) || 0,                 // Serien-Retter im Vorrat
     frozen: Array.isArray(r.frozen) ? r.frozen : [],  // Tage, die ein Serien-Retter gerettet hat
     rescueAsked: r.rescueAsked || '',
+    flixOwned: Array.isArray(r.flixOwned) ? r.flixOwned : [],
+    flixWear: r.flixWear && typeof r.flixWear === 'object' ? r.flixWear : {},
   };
 }
 
@@ -2967,7 +3006,7 @@ function openPause(i, scope) {
   f.scope.replaceChildren(
     el('option', { value: 'all' }, 'Alle Tage'),
     ...Array.from({ length: state.settings.days }, (_, d) => el('option', { value: String(d) }, `Nur ${DAY_NAMES[d]}`)));
-  f.scope.value = scope;
+  f.scope.value = 'all'; f.scope.closest('label').hidden = true; // Pausen gelten immer für alle Tage
   const fillMinutes = () => {
     const sc = f.scope.value;
     f.minutes.value = gapAfter(sc === 'all' ? null : Number(sc), i);
@@ -5164,6 +5203,7 @@ function classErrorText(e) {
   if (e?.code === 'offline') return 'Keine Internetverbindung. Versuch es gleich nochmal.';
   if (/too_many/.test(e?.message || '')) return 'Langsam! Du hast gerade sehr viel gepostet. Warte ein bisschen.';
   if (/not_member/.test(e?.message || '')) return 'Du bist nicht mehr in dieser Klasse.';
+  if (/not_allowed/.test(e?.message || '')) return 'Diese Nachricht ist nicht erlaubt.';
   if (/too_big/.test(e?.message || '')) return 'Das ist zu groß zum Teilen.';
   return 'Das hat nicht geklappt. Versuch es gleich nochmal.';
 }
@@ -5230,6 +5270,7 @@ const ClassStore = {
       const r = await this.rpc('join_class', { pcode: code });
       if (r?.error === 'not_found') return { ok: false, msg: 'Diesen Code gibt es nicht. Prüf ihn nochmal.' };
       if (r?.error === 'banned') return { ok: false, msg: 'Du wurdest aus dieser Klasse entfernt.' };
+      if (r?.error === 'too_many') return { ok: false, msg: 'Zu viele falsche Codes. Versuch es in einer Stunde nochmal.' };
       if (r?.error === 'full') return { ok: false, msg: 'Die Klasse ist voll (60 Mitglieder).' };
       state.klasse.pendingJoin = null;
       this.apply(r);
@@ -5288,7 +5329,7 @@ const ClassStore = {
     const plan = {
       timetable: JSON.parse(JSON.stringify(state.timetable)),
       periods: JSON.parse(JSON.stringify(state.periods)),
-      dayTimes: JSON.parse(JSON.stringify(state.dayTimes || {})),
+      dayTimes: {},
       days: state.settings.days, ab: JSON.parse(JSON.stringify(abSettings())), colors,
     };
     if (await this.srv()) {
@@ -5531,7 +5572,7 @@ let classPlanWeek = 0; // 0 = diese Woche, 1 = nächste
 // Kurz den Plan der Klasse einsetzen, damit die normalen Stundenplan-Funktionen ihn lesen
 function withPlan(snap, fn) {
   const keep = { tt: state.timetable, p: state.periods, dt: state.dayTimes, d: state.settings.days, ab: state.settings.ab };
-  state.timetable = snap.timetable; state.periods = snap.periods; state.dayTimes = snap.dayTimes || {};
+  state.timetable = snap.timetable; state.periods = snap.periods; state.dayTimes = {};
   state.settings.days = snap.days; state.settings.ab = snap.ab;
   try { return fn(); } finally {
     state.timetable = keep.tt; state.periods = keep.p; state.dayTimes = keep.dt; state.settings.days = keep.d; state.settings.ab = keep.ab;
@@ -5543,7 +5584,7 @@ function adoptClassPlan(asked = false) {
   if (!asked && hasOwnPlan() && k.adoptedPlan !== snap.id && !confirm('Dein jetziger Stundenplan wird durch den der Klasse ersetzt. Du kannst ihn danach wieder zurückholen. Übernehmen?')) return;
   if (hasOwnPlan() && !state.planBackup) state.planBackup = { timetable: state.timetable, periods: state.periods, dayTimes: state.dayTimes, days: state.settings.days, ab: state.settings.ab, at: Date.now() };
   const c = (x) => JSON.parse(JSON.stringify(x));
-  state.timetable = c(snap.timetable); state.periods = c(snap.periods); state.dayTimes = c(snap.dayTimes || {});
+  state.timetable = c(snap.timetable); state.periods = c(snap.periods); state.dayTimes = {};
   state.settings.days = snap.days; state.settings.ab = c(snap.ab);
   Object.entries(snap.colors || {}).forEach(([n, col]) => { if (!state.subjects[n]) state.subjects[n] = { color: col }; });
   Object.values(state.timetable).forEach((cell) => cell && ensureSubject(cell.subject));
@@ -5644,7 +5685,7 @@ function classPlanBody() {
         el('div', { class: 'muted small' }, `Geteilt von ${mine ? 'dir' : snap.by} · ${timeAgo(snap.at)}`,
           adopted ? '. Vertretungen der Klasse erscheinen auch in deinem Plan und bei Heute.' : '. Übernimm ihn mit einem Tipp in deinen Plan.')),
       !adopted && el('button', { class: 'btn primary', onclick: () => adoptClassPlan() }, '📥 Übernehmen')),
-    hasOwnPlan() && adopted && (JSON.stringify(state.periods) !== JSON.stringify(snap.periods) || JSON.stringify(state.dayTimes || {}) !== JSON.stringify(snap.dayTimes || {})) &&
+    hasOwnPlan() && adopted && JSON.stringify(state.periods) !== JSON.stringify(snap.periods) &&
       el('div', { class: 'card cp-status new' }, el('div', { class: 'grow' }, el('b', {}, '⏰ Deine Zeiten sind anders als im Klassenplan'),
         el('div', { class: 'muted small' }, 'Du hast Uhrzeiten in deinem Plan geändert. Schick sie an die Klasse, damit alle die richtigen Zeiten sehen.')),
         el('button', { class: 'btn primary', onclick: shareClassPlan }, '🔄 Zeiten aktualisieren')),
@@ -5677,10 +5718,38 @@ const QUICK_MSGS = ['Was haben wir auf? 📚', 'Fällt morgen was aus? 🤔', 'K
 const QUICK_MARK = '⚡ ';
 const isQuick = (p) => typeof p.text === 'string' && p.text.startsWith(QUICK_MARK);
 let quickAt = 0;
+// Antworten auf eine Chat-Nachricht: feste Reaktionen (kein Freitext). Gespeichert als Schnell-Nachricht mit replyTo.
+const CHAT_REACTS = ['✅ Ja', '❌ Nein', '🤷 Weiß nicht', '🙋 Ich auch', '👍 Danke'];
+let reactBusy = false;
+async function chatReact(msg, label, mineR) {
+  if (reactBusy) return;
+  reactBusy = true;
+  try {
+    const same = mineR && mineR.text.slice(QUICK_MARK.length) === label;
+    if (mineR) await ClassStore.remove(mineR);
+    if (!same) { await ClassStore.post({ type: 'frage', subject: '', date: todayIso(), text: QUICK_MARK + label, replyTo: msg.id }); buzz(8); }
+  } catch (x) { toast(classErrorText(x)); }
+  finally { reactBusy = false; renderKlasse(); }
+}
+function chatReactBar(msg, reacts, open) {
+  const k = state.klasse;
+  const groups = CHAT_REACTS.map((label) => ({ label, who: reacts.filter((r) => r.text.slice(QUICK_MARK.length) === label).map((r) => r.author) }));
+  const mineR = reacts.find((r) => r.author === k.username);
+  const myLabel = mineR && mineR.text.slice(QUICK_MARK.length);
+  const shown = open ? groups : groups.filter((g) => g.who.length);
+  if (!shown.length) return null;
+  return el('div', { class: `chat-reacts ${open ? 'open' : ''}` },
+    shown.map((g) => el('button', { class: `chat-react ${myLabel === g.label ? 'on' : ''}`, title: g.who.join(', '),
+      'aria-pressed': myLabel === g.label ? 'true' : 'false',
+      'aria-label': `${g.label}${g.who.length ? ` (${g.who.length}: ${g.who.join(', ')})` : ''}`,
+      onclick: (ev) => { ev.stopPropagation(); chatReact(msg, g.label, mineR); } },
+      el('span', {}, open ? g.label : g.label.split(' ')[0]), g.who.length ? el('b', {}, String(g.who.length)) : null)),
+    open && reacts.length ? el('div', { class: 'chat-react-who muted small' }, groups.filter((g) => g.who.length).map((g) => `${g.label.split(' ')[0]} ${g.who.map((n) => n === k.username ? 'Du' : n).join(', ')}`).join(' · ')) : null);
+}
 let quickOpenAct = null;
 function chatTeaser() {
   const k = state.klasse;
-  const last = k.posts.filter(isQuick).sort((a, b) => new Date(b.created || 0) - new Date(a.created || 0))[0];
+  const last = k.posts.filter((p) => isQuick(p) && !p.replyTo).sort((a, b) => new Date(b.created || 0) - new Date(a.created || 0))[0];
   return el('button', { class: 'card chat-teaser', onclick: () => { klasseTab = 'chat'; renderKlasse(); } },
     el('span', { class: 'chat-head-ico' }, '💬'),
     el('span', { class: 'grow' }, el('b', {}, 'Klassen-Chat'),
@@ -5690,7 +5759,8 @@ function chatTeaser() {
 function quickChatCard() {
   const k = state.klasse;
   const ct = (p) => new Date(p.created || 0).getTime() || 0;
-  const msgs = k.posts.filter(isQuick).sort((a, b) => ct(a) - ct(b)).slice(-40);
+  const msgs = k.posts.filter((p) => isQuick(p) && !p.replyTo).sort((a, b) => ct(a) - ct(b)).slice(-40);
+  const reactsOf = (id) => k.posts.filter((r) => r.replyTo === id && isQuick(r));
   const items = [];
   let lastDay = '', lastAuthor = '';
   for (const p of msgs) {
@@ -5707,6 +5777,7 @@ function quickChatCard() {
         el('div', { class: `chat-bubble ${quickOpenAct === p.id ? 'act' : ''} ${Date.now() - ct(p) < 8000 ? 'fresh' : ''}`, role: 'button', tabindex: 0, 'aria-label': `${mine ? 'Du' : p.author}: ${p.text.slice(QUICK_MARK.length)}`,
           onclick: () => { quickOpenAct = quickOpenAct === p.id ? null : p.id; renderKlasse(); } },
           el('span', { class: 'chat-text' }, p.text.slice(QUICK_MARK.length)), el('span', { class: 'chat-time' }, tm, mine ? ' ✓✓' : '')),
+        chatReactBar(p, reactsOf(p.id), quickOpenAct === p.id),
         quickOpenAct === p.id && el('div', { class: 'chat-act' },
           canDel && el('button', { class: 'btn small-btn', onclick: () => {
             if (!confirm('Diese Nachricht löschen?')) return;
@@ -5729,7 +5800,7 @@ function quickChatCard() {
           catch (x) { quickAt = 0; toast(classErrorText(x)); }
         });
       } }, m))),
-      el('p', { class: 'chat-hint muted small' }, 'Tipp auf eine Nachricht, um sie zu senden')));
+      el('p', { class: 'chat-hint muted small' }, 'Unten tippen = senden · Auf eine Nachricht tippen = mit Ja, Nein … antworten')));
 }
 // Entwurf merken: die Klasse lädt alle 30 Sekunden neu (und wenn man zurück in die App kommt). Ohne Entwurf war das Getippte dann weg.
 let composeDraft = null;
