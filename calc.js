@@ -151,7 +151,8 @@ function renderCalc() {
   }, n)));
   const extra = { ana: typeof renderAna === 'function' && renderAna, geo: typeof renderGeo === 'function' && renderGeo, mat: typeof renderMat === 'function' && renderMat, stoch: typeof renderStoch === 'function' && renderStoch };
   const body = calc.mode === 'eq' ? renderEq() : calc.mode === 'graph' ? renderGraph() : calc.mode === 'stats' ? renderStats() : extra[calc.mode] ? extra[calc.mode]() : renderBasic();
-  box.replaceChildren(tabs, ...[body].flat().filter(Boolean));
+  const musicLink = el('button', { class: 'chip-pick plain music-link', onclick: () => showView('music') }, '🎹 Musik: Klavier und Noten ›');
+  box.replaceChildren(tabs, ...[body].flat().filter(Boolean), musicLink);
   if (calc.mode === 'graph') requestAnimationFrame(drawGraph);
   if (calc.mode === 'calc') updatePreview();
 }

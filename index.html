@@ -27,7 +27,7 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icons/icon-192.png" type="image/png">
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-  <link rel="stylesheet" href="styles.css?v=2.30">
+  <link rel="stylesheet" href="styles.css?v=2.31">
 </head>
 <body>
   <!-- Altersabfrage beim ersten Öffnen -->
@@ -389,6 +389,9 @@
     </section>
 
     <!-- Einstellungen -->
+    <section id="view-music" class="view" data-title="Musik" hidden>
+      <div id="music-main"></div>
+    </section>
     <section id="view-calc" class="view" data-title="Rechner" hidden>
       <div id="calc-main"></div>
     </section>
@@ -405,7 +408,7 @@
         <div class="share-art">📣</div>
         <div class="grow">
           <h2>NextClassmate weiterempfehlen</h2>
-          <p class="muted small">Schick NextClassmate deinen Freunden, zum Beispiel per WhatsApp. Der Text ist schon fertig.</p>
+          <p class="muted small">Schick NextClassmate deinen Freunden, zum Beispiel per WhatsApp. Der Text ist schon fertig, mit dem Code <b>LEOPOLD</b> für 200 Münzen 🎁</p>
           <p class="share-reward small" id="share-reward" hidden></p>
         </div>
         <button class="btn primary" id="share-app">Teilen</button>
@@ -485,7 +488,9 @@
         <h2>Extras</h2>
         <div class="extras">
           <button class="extra-btn" data-go="rewards"><span>🪙</span><b>Belohnungen</b><small>Level, Shop und Fokus</small></button>
+          <button class="extra-btn" data-go="music"><span>🎹</span><b>Musik</b><small>Klavier, Noten, Intervalle</small></button>
         </div>
+        <label class="switch-row"><span><b>🦊 Flix anzeigen</b><small>Dein Fuchs unten in der Ecke. Ziehen wechselt die Seite.</small></span><input type="checkbox" id="flix-toggle" class="switch"></label>
         <div class="redeem-row">
           <input id="redeem-code" placeholder="Gutschein-Code" autocomplete="off" autocapitalize="characters" spellcheck="false">
           <button class="btn" id="redeem-btn">Einlösen</button>
@@ -517,7 +522,7 @@
           <a class="legal-link" href="rechtliches.html#nutzung"><span>📜</span><b>Nutzungsbedingungen</b><small>Regeln, auch für die Klasse</small></a>
         </div>
       </div>
-      <p class="muted small center">NextClassmate · Version 2.30</p>
+      <p class="muted small center">NextClassmate · Version 2.31</p>
     </section>
   </main>
 
@@ -547,6 +552,7 @@
           <option value="2">Block (Doppelstunde)</option>
         </select>
       </label>
+      <label class="check-label" id="nobreak-wrap" hidden><input type="checkbox" name="nobreak" style="width:auto"> Ohne Pause dazwischen (am Stück unterrichtet)</label>
       <label>Regulärer Entfall (fällt regelmäßig aus)
         <select name="skip"></select>
       </label>
@@ -574,8 +580,9 @@
       <label>Gilt für
         <select name="scope"></select>
       </label>
-      <p class="muted small">Die Stunden danach verschieben sich automatisch.</p>
+      <p class="muted small">Die Stunden danach verschieben sich automatisch. Ist die Pause in einem Block gar nicht da? Dann tippe auf den Block und wähle „Ohne Pause dazwischen“.</p>
       <div class="dlg-actions">
+        <button value="remove" class="btn danger-text" id="pause-remove">Pause entfernen</button>
         <button value="reset" class="btn danger-text" id="pause-reset">Tag zurücksetzen</button>
         <span class="spacer"></span>
         <button value="cancel" class="btn">Abbrechen</button>
@@ -885,9 +892,11 @@
   <datalist id="subject-options"></datalist>
   <div id="toast" role="status" aria-live="polite"></div>
 
-  <script src="config.js?v=2.30"></script>
-  <script src="app.js?v=2.30"></script>
-  <script src="calc.js?v=2.30"></script>
-  <script src="calc2.js?v=2.30"></script>
+  <script src="config.js?v=2.31"></script>
+  <script src="app.js?v=2.31"></script>
+  <script src="calc.js?v=2.31"></script>
+  <script src="calc2.js?v=2.31"></script>
+  <script src="music.js?v=2.31"></script>
+  <script src="mascot.js?v=2.31"></script>
 </body>
 </html>

@@ -292,6 +292,131 @@ function lessonsOfDay(d, week) {
   }
   return out;
 }
+/* Spruch des Tages: jeden Tag ein anderer, in fester (gemischter) Reihenfolge */
+const DAILY_QUOTES = [
+  'Rom wurde auch nicht an einem Tag erbaut.',
+  'Übung macht den Meister.',
+  'Auch der längste Weg beginnt mit dem ersten Schritt.',
+  'Fehler sind Beweise, dass du es versuchst.',
+  'Steter Tropfen höhlt den Stein.',
+  'Du musst nicht perfekt sein, nur besser als gestern.',
+  'Aller Anfang ist schwer, aber danach wird es leichter.',
+  'Wer kämpft, kann verlieren. Wer nicht kämpft, hat schon verloren.',
+  'Jeder Experte war mal ein Anfänger.',
+  'Kleine Schritte sind auch Schritte.',
+  'Morgen ist ein neuer Tag.',
+  'Hinfallen ist nicht schlimm. Liegenbleiben schon.',
+  'Glaub an dich, dann schaffst du mehr, als du denkst.',
+  'Disziplin ist, das zu tun, was du gerade nicht willst, für das, was du wirklich willst.',
+  'Das Geheimnis des Vorwärtskommens ist das Anfangen.',
+  'Es ist noch kein Meister vom Himmel gefallen.',
+  'Was du heute kannst besorgen, das verschiebe nicht auf morgen.',
+  'Lernen ist wie Rudern gegen den Strom: Hört man auf, treibt man zurück.',
+  'Wissen ist das Einzige, das mehr wird, wenn man es teilt.',
+  'Geduld ist auch eine Superkraft.',
+  'Ein Problem ist eine Aufgabe, die auf eine Lösung wartet.',
+  'Dein Gehirn ist ein Muskel. Jedes Mal Lernen ist Training.',
+  'Mut heißt nicht, keine Angst zu haben, sondern es trotzdem zu tun.',
+  'Mach es wie die Schildkröte: langsam, aber ans Ziel.',
+  'Erfolg ist die Summe kleiner Anstrengungen, die sich jeden Tag wiederholen.',
+  'Wer immer tut, was er schon kann, bleibt immer das, was er schon ist.',
+  'Du bist stärker, als du denkst.',
+  'Schwierige Wege führen oft zu schönen Zielen.',
+  'Ein Lächeln macht jede Aufgabe ein bisschen leichter.',
+  'Nicht aufgeben! Der Anfang ist immer der schwerste Teil.',
+  'Jede gelöste Aufgabe ist ein kleiner Sieg.',
+  'Fragen kostet nichts. Nicht fragen kann viel kosten.',
+  'Wer nicht fragt, bleibt dumm. Also frag ruhig!',
+  'Heute ist ein guter Tag, um etwas Neues zu lernen.',
+  'Konzentration ist der Schlüssel. Handy weg, Kopf an!',
+  'Pausen sind kein Faulsein, sondern Teil des Lernens.',
+  'Gut geplant ist halb gewonnen.',
+  'Ordnung ist das halbe Leben.',
+  'Ein bisschen jeden Tag ist mehr als viel auf einmal.',
+  'Der beste Zeitpunkt anzufangen war gestern. Der zweitbeste ist jetzt.',
+  'Träume nicht dein Leben, lebe deinen Traum.',
+  'Wo ein Wille ist, ist auch ein Weg.',
+  'Sei stolz auf das, was du schon geschafft hast.',
+  'Vergleich dich nicht mit anderen, sondern mit deinem Ich von gestern.',
+  'Niemand weiß alles, aber jeder weiß etwas.',
+  'Zusammen ist man weniger allein, und lernt mehr.',
+  'Eine schlechte Note ist ein Tipp, wo du noch üben kannst.',
+  'Das Leben ist wie Fahrradfahren: Um die Balance zu halten, musst du in Bewegung bleiben. (Albert Einstein)',
+  'Phantasie ist wichtiger als Wissen. (Albert Einstein)',
+  'Ich habe keine besondere Begabung, sondern bin nur leidenschaftlich neugierig. (Albert Einstein)',
+  'Es ist nicht wenig Zeit, die wir haben, sondern viel Zeit, die wir nicht nutzen. (Seneca)',
+  'Nicht weil es schwer ist, wagen wir es nicht, sondern weil wir es nicht wagen, ist es schwer. (Seneca)',
+  'Wer aufhört, besser zu werden, hat aufgehört, gut zu sein.',
+  'Lerne, als würdest du ewig leben.',
+  'Schritt für Schritt kommt man auch ans Ziel.',
+  'Du schaffst das. Wirklich.',
+  'Mach heute etwas, wofür dein zukünftiges Ich dir danken wird.',
+  'Nach jedem Regen kommt auch wieder Sonne.',
+  'Tief durchatmen. Du hast das im Griff.',
+  'Ein Ziel ohne Plan ist nur ein Wunsch.',
+  'Neugier ist der Anfang von allem Wissen.',
+  'Die Zukunft hängt davon ab, was du heute tust. (Mahatma Gandhi)',
+  'Alles ist schwer, bevor es leicht wird.',
+  'Lieber langsam lernen als gar nicht.',
+  'Wer lacht, lernt besser.',
+  'Auch Umwege erweitern die Ortskenntnis.',
+  'Nur wer losgeht, kommt auch an.',
+  'Hab Mut, dich deines eigenen Verstandes zu bedienen! (Immanuel Kant)',
+  'Gib jedem Tag die Chance, der schönste deines Lebens zu werden. (Mark Twain)',
+  'In zwanzig Jahren wirst du mehr enttäuscht sein über die Dinge, die du nicht getan hast. (Mark Twain)',
+  'Probier es einfach. Mehr als schiefgehen kann es nicht.',
+  'Jeder Tag ist eine neue Chance.',
+  'Konzentrier dich auf das, was du ändern kannst.',
+  'Stress ist nur ein Zeichen, dass dir etwas wichtig ist.',
+  'Du musst nicht alles heute schaffen. Nur den nächsten Schritt.',
+  'Wiederholung ist die Mutter des Lernens.',
+  'Gute Laune ist ansteckend. Steck jemanden an!',
+  'Hilf anderen, dann hilfst du auch dir selbst.',
+  'Ein kluger Kopf weiß, wann er eine Pause braucht.',
+  'Klein anfangen ist besser als nie anfangen.',
+  'Bleib dran! Es lohnt sich.',
+  'Erst die Arbeit, dann das Vergnügen.',
+  'Wer früh plant, hat später mehr Freizeit.',
+  'Mach aus einem Ich kann das nicht ein Ich kann das noch nicht.',
+  'Dein Fleiß von heute ist dein Erfolg von morgen.',
+  'Die besten Ideen kommen beim Ausprobieren.',
+  'Sei mutig genug, schlecht in etwas Neuem zu sein.',
+  'Lernen ist ein Abenteuer, kein Wettrennen.',
+  'Wer die Sterne will, muss nach den Sternen greifen.',
+  'Man lernt nie aus.',
+  'Auch kleine Fortschritte sind Fortschritte.',
+  'Ein guter Tag beginnt mit einem guten Gedanken.',
+  'Glaub nicht alles, was du denkst, besonders nicht „Ich kann das nicht“.',
+  'Wer sich bewegt, denkt besser. Steh mal kurz auf!',
+  'Lass dich nicht entmutigen. Jeder hat mal klein angefangen.',
+  'Heute schwierig, morgen leicht.',
+  'Wissen ist Macht.',
+  'Viele kleine Dinge ergeben etwas Großes.',
+  'Freu dich über jeden Haken auf deiner Liste.',
+  'Gemeinsam sind wir stark.',
+  'Das Leben ist eine Schule. Und du bist ein guter Schüler.',
+  'Mit Ruhe und Geduld geht fast alles.',
+  'Lieber einmal mehr nachfragen als einmal falsch verstehen.',
+  'Du bist auf dem richtigen Weg.',
+  'Ziele erreicht man nicht im Schlaf. Aber genug Schlaf hilft dabei!',
+  'Der Weg ist das Ziel.',
+  'Glück ist, wenn Vorbereitung auf Gelegenheit trifft.',
+  'Heute ist der perfekte Tag für einen Neuanfang.',
+  'Stolpern ist auch eine Bewegung nach vorne.',
+  'Wer neugierig bleibt, bleibt jung.',
+  'Einfach mal machen. Könnte ja gut werden.',
+  'Jede Seite, die du liest, macht dich ein Stück klüger.',
+  'Es gibt keine dummen Fragen.',
+  'Sei der Mitschüler, den du dir selbst wünschst.',
+  'Dein Kopf kann mehr, als du ihm zutraust.',
+];
+function dailyQuote(d = new Date()) {
+  const n = DAILY_QUOTES.length;
+  const day = Math.floor((Date.UTC(d.getFullYear(), d.getMonth(), d.getDate())) / 86400000);
+  // 47 ist teilerfremd zu der Länge, so kommt jeder Spruch einmal dran, bevor sich etwas wiederholt
+  return DAILY_QUOTES[(day * 47) % n];
+}
+
 // Zeit einer Stunde an einem bestimmten Tag (Tage können eigene Pausen haben)
 function periodTime(d, i) {
   return state.dayTimes[`${d}-${i}`] || state.periods[i];
@@ -301,6 +426,8 @@ function lessonTimes(l) {
 }
 // Die einzelnen Stunden eines Blocks (ohne die Pause dazwischen)
 function lessonParts(l) {
+  // Block "am Stück": keine Pause dazwischen, alles ist Unterricht
+  if (l.span > 1 && l.cell && l.cell.nobreak) return [lessonTimes(l)];
   return Array.from({ length: l.span }, (_, k) => periodTime(l.d, l.start + k));
 }
 function lessonMinutes(l) {
@@ -409,6 +536,7 @@ function render() {
   if (currentView === 'cards') renderCards();
   if (currentView === 'klasse') renderKlasse();
   if (currentView === 'calc' && typeof renderCalc === 'function') renderCalc();
+  if (currentView === 'music' && typeof renderMusic === 'function') renderMusic();
   renderCoins();
 }
 
@@ -643,6 +771,7 @@ function renderHero(now) {
       wx && wx.rain >= 60 && el('span', { class: 'chip' }, '☂️ Regenjacke mitnehmen'),
       holiday && el('span', { class: 'chip' }, '🏖 ' + holiday),
       el('span', { class: 'chip clickable', onclick: () => openFocusPicker() }, '⏱ Fokus starten')),
+    el('p', { class: 'daily-quote', title: 'Spruch des Tages' }, el('span', { class: 'dq-k' }, '💬 Spruch des Tages'), `„${dailyQuote(now)}“`),
   );
 }
 
@@ -692,7 +821,7 @@ function renderTimetable() {
       filled && cell.room && el('span', { class: 'r' }, cell.room),
       filled && cell.teacher && el('span', { class: 't' }, cell.teacher),
       filled && (only || l.span === 2 || cell.skip) && el('span', { class: 'tags' },
-        l.span === 2 && el('span', { class: 'tag' }, 'Block'),
+        l.span === 2 && el('span', { class: 'tag' }, cell.nobreak ? 'Block am Stück' : 'Block'),
         only && el('span', { class: 'tag' }, `nur ${only}`),
         cell.skip && el('span', { class: 'tag' }, { even: 'Entfall gerade KW', odd: 'Entfall ungerade KW', A: 'Entfall A-Woche', B: 'Entfall B-Woche' }[cell.skip])),
       filled && own && el('span', { class: 'own-time' }, `${own.start}–${own.end}`));
@@ -1101,6 +1230,10 @@ function openLesson(day, period) {
   f.span.options[0].textContent = `Einzelstunde (${t1.start}–${t1.end})`;
   f.span.options[1].textContent = t2 ? `Block über 2 Stunden (${t1.start}–${t2.end}, Pause zählt nicht)` : 'Block (Doppelstunde)';
   f.span.closest('label').hidden = start + 1 >= state.periods.length;
+  f.nobreak.checked = !!cell.nobreak;
+  const nbWrap = $('#nobreak-wrap');
+  const syncNb = () => { nbWrap.hidden = f.span.value !== '2' || !t2; };
+  f.span.onchange = syncNb; syncNb();
   f.weeks.value = l && /-[AB]$/.test(l.key) ? l.key.slice(-1) : (l ? 'all' : (ttWeek && hasOtherWeek(day, start) ? ttWeek : 'all'));
   f.weeks.closest('label').hidden = !abEnabled();
   f.skip.replaceChildren(...Object.entries(SKIP_OPTIONS).filter(([k]) => abEnabled() || !['A', 'B'].includes(k)).map(([k, n]) => el('option', { value: k }, n)));
@@ -1160,6 +1293,7 @@ setupDialog(dlgLesson, (action, f) => {
       if (span === 2) deleteSlot(day, period + 1, weeks); // Platz für den Block
       const entry = { subject: name, room: f.room.value.trim(), teacher: f.teacher.value.trim() };
       if (span === 2) entry.span = 2;
+      if (span === 2 && f.nobreak.checked) entry.nobreak = true;
       if (f.skip.value) entry.skip = f.skip.value;
       state.timetable[weeks === 'all' ? `${day}-${period}` : `${day}-${period}-${weeks}`] = entry;
     }
@@ -2603,6 +2737,7 @@ function openPause(i, scope) {
     const sc = f.scope.value;
     f.minutes.value = gapAfter(sc === 'all' ? null : Number(sc), i);
     $('#pause-reset').hidden = sc === 'all' || !Object.keys(state.dayTimes).some((k) => k.startsWith(`${sc}-`));
+    $('#pause-remove').hidden = Number(f.minutes.value) <= 0;
   };
   f.scope.onchange = fillMinutes;
   fillMinutes();
@@ -2619,8 +2754,9 @@ setupDialog(dlgPause, (action, f) => {
     save(); render(); toast(`${DAY_NAMES[Number(sc)]} hat wieder die normalen Zeiten`);
     return;
   }
-  if (action !== 'save') return;
-  const want = Math.max(0, Math.round(Number(f.minutes.value) || 0));
+  if (action !== 'save' && action !== 'remove') return;
+  const want = action === 'remove' ? 0 : Math.max(0, Math.round(Number(f.minutes.value) || 0));
+  if (action === 'remove') setTimeout(() => toast('Pause entfernt, die Stunden danach sind nach vorne gerückt'), 50);
   if (sc === 'all') {
     const delta = want - gapAfter(null, i);
     if (!delta) return;
@@ -4778,7 +4914,8 @@ function shareApp() {
   const url = me ? `${APP_URL}?ref=${encodeURIComponent(me.toLowerCase())}` : APP_URL;
   shareText('NextClassmate',
     'Schau mal, was ich gefunden habe! 🦊 NextClassmate ist eine super App für den Schulalltag, quasi dein schlauster Mitschüler: Stundenplan, Hausaufgaben, Noten und Karteikarten an einem Ort. Kostenlos und ohne Werbung.'
-      + (me ? ' Wenn du über diesen Link ein Konto erstellst, bekommst du 50 Münzen geschenkt 🪙' : ' Hier kannst du direkt loslegen:'),
+      + (me ? ' Wenn du über diesen Link ein Konto erstellst, bekommst du 50 Münzen geschenkt 🪙' : '')
+      + ' Und mit dem Code LEOPOLD bekommst du noch 200 Münzen extra (Einstellungen → Gutschein-Code) 🎁 Hier kannst du direkt loslegen:',
     url, 'Text und Link kopiert ✓');
 }
 async function shareInvite() {
