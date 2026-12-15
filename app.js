@@ -4619,16 +4619,17 @@ function renderHwFocus() {
 /* ---------- Einführung (Tutorial) ---------- */
 const TUTORIAL_KEY = 'schulplaner.tutorial';
 const TUT_STEPS = [
-  { art: '🦊', title: 'Willkommen bei NextClassmate!', text: 'Ich bin Flix, dein Lern-Fuchs. In zwei Minuten kennst du alles. Du kannst die Einführung jederzeit in den Einstellungen nochmal ansehen.' },
+  { art: '🦊', title: 'Willkommen bei NextClassmate!', text: 'Ich bin Flix, dein Lern-Fuchs! Ich zeig dir alles, folg mir einfach. In zwei Minuten kennst du dich aus. Du kannst die Einführung jederzeit in den Einstellungen nochmal ansehen.' },
   { art: '▦', view: 'timetable', title: 'Zuerst: dein Stundenplan', text: 'Tippe auf ein leeres Feld und trag Fach, Raum und Lehrer ein. Die Farbe des Fachs wählst du direkt dort aus. Alles andere baut auf dem Plan auf.' },
   { art: '☀︎', view: 'today', title: 'Heute', text: 'Hier siehst du deine Stunden, das Wetter, was fällig ist und was morgen in den Ranzen muss. Mit ⇄ markierst du Ausfall oder Vertretung.' },
   { art: '✎', view: 'homework', title: 'Hausaufgaben', text: 'Trag Aufgaben mit ＋ ein und hak sie ab. Mit dem Fokus-Timer arbeitest du ungestört, mit Regen-, Wald- oder Meer-Szene, und sammelst Münzen.' },
   { art: '❏', view: 'cards', title: 'Karteikarten', text: 'Fotografier deine Vokabelliste, die App macht Karten daraus. Was du schon kannst, kommt seltener dran.' },
-  { art: '✍︎', view: 'font', title: 'Deine Schrift', text: 'Schreib jeden Buchstaben zweimal, dann setzt die App Texte in deiner Handschrift. Größe, Neigung und Farbe stellst du ein und speicherst alles als PDF.' },
   { art: '☺︎', view: 'klasse', title: 'Klasse', text: 'Teilt Hausaufgaben, Tests und euren Stundenplan mit der Klasse. Einer stellt den Plan ein, alle anderen übernehmen ihn mit einem Tipp, und Ausfälle sehen alle sofort. Dafür brauchst du ein Konto (ab 16).' },
   { art: '★', view: 'grades', title: 'Noten', text: 'Trag Noten ein und sieh deinen Schnitt mit Diagramm für jedes Fach. Der Notenrechner sagt dir, welche Note du für dein Ziel brauchst.' },
+  { art: '✍︎', view: 'font', title: 'Deine Schrift', text: 'Schreib jeden Buchstaben zweimal, dann setzt die App Texte in deiner Handschrift. Größe, Neigung und Farbe stellst du ein und speicherst alles als PDF.' },
   { art: '∑', view: 'calc', title: 'Mathe-Rechner', text: 'Ein Rechner für alles bis zum Abitur: Gleichungen mit Rechenweg, Graphen, Ableitungen und Integrale, Vektoren, Matrizen und Stochastik. Die letzten 10 Rechnungen merkt er sich.' },
-  { art: '🪙', title: 'Münzen und Serien', text: 'Für Hausaufgaben, gepackten Ranzen, Fokus und Lernen gibt es Münzen. Damit schaltest du Farben und Diagramme frei. Warst du mal einen Tag nicht da, rettest du deine Serie mit Münzen. Und für jeden Freund, den du einlädst, gibt es 100 Münzen.' },
+  { art: '♪', view: 'music', title: 'Musik', text: 'Ein Mini-Klavier mit Noten darüber. Ich erkenne Intervalle und Akkorde, transponiere für dich, und unter „Noten schreiben“ tippst du Notennamen ein, ich zeichne sie im Violin-, Bass- oder Altschlüssel.' },
+  { art: '🪙', target: '#coin-btn', title: 'Münzen und Serien', text: 'Für Hausaufgaben, gepackten Ranzen, Fokus und Lernen gibt es Münzen. Damit schaltest du Farben und Diagramme frei. Warst du mal einen Tag nicht da, rettest du deine Serie mit Münzen. Und für jeden Freund, den du einlädst, gibt es 100 Münzen.' },
 ];
 let tutStep = 0;
 function showTutorial(fromStart = true) {
@@ -4638,6 +4639,7 @@ function showTutorial(fromStart = true) {
   const card = $('.tut-card');
   card.classList.remove('in'); void card.offsetWidth; card.classList.add('in');
   $('#tut-art').textContent = s.art;
+  setTimeout(() => tutFlix(s), 30);
   $('#tut-title').textContent = s.title;
   $('#tut-text').textContent = s.text;
   $('#tut-dots').replaceChildren(...TUT_STEPS.map((_, i) => el('span', { class: i === tutStep ? 'on' : '' })));
@@ -4645,7 +4647,42 @@ function showTutorial(fromStart = true) {
   $('#tut-skip').hidden = tutStep === TUT_STEPS.length - 1;
   $('#tutorial').hidden = false;
 }
+// Flix führt durch die Einführung: Er läuft zum passenden Tab, zeigt darauf und erklärt
+function tutFlix(s) {
+  const fx = $('#tut-flix'), spot = $('#tut-spot'), card = $('.tut-card');
+  const hasFox = typeof FLIX_SVG === 'string';
+  $('#tutorial').classList.toggle('with-flix', hasFox);
+  if (!hasFox) return;
+  if (!fx.firstChild) { const b = el('div', { class: 'flix-fox' }); b.innerHTML = FLIX_SVG; fx.append(b); }
+  const target = s.target ? $(s.target) : s.view ? $(`.tabbar button[data-view="${s.view}"]`) : null;
+  if (target && target.closest('.tabbar')) target.scrollIntoView({ block: 'nearest', inline: 'center' });
+  const last = tutStep === TUT_STEPS.length - 1;
+  fx.dataset.mood = tutStep === 0 ? 'wave' : last ? 'jump' : target ? 'tip' : 'happy';
+  fx.classList.remove('react'); void fx.offsetWidth; fx.classList.add('react');
+  const cr = card.getBoundingClientRect();
+  if (target) {
+    setTimeout(() => {
+      const r = target.getBoundingClientRect();
+      spot.hidden = false;
+      Object.assign(spot.style, { left: `${r.left - 4}px`, top: `${r.top - 4}px`, width: `${r.width + 8}px`, height: `${r.height + 8}px` });
+      // Flix läuft auf der Karte zu der Stelle über dem Tab
+      const x = Math.min(Math.max(r.left + r.width / 2 - cr.left - 40, 4), cr.width - 84);
+      const old = parseFloat(fx.style.left || '0');
+      fx.classList.toggle('walking', Math.abs(old - x) > 8);
+      fx.style.left = `${x}px`;
+      fx.classList.toggle('below', r.top > cr.bottom); // Ziel ist unter der Karte: Flix zeigt nach unten
+      fx.classList.toggle('above', r.bottom < cr.top);
+      setTimeout(() => fx.classList.remove('walking'), 650);
+    }, 120);
+  } else {
+    spot.hidden = true;
+    fx.classList.remove('below', 'above');
+    fx.style.left = `${cr.width / 2 - 40}px`;
+  }
+}
+window.addEventListener('resize', () => { if (!$('#tutorial').hidden) tutFlix(TUT_STEPS[tutStep]); });
 function endTutorial() {
+  $('#tut-spot').hidden = true;
   $('#tutorial').hidden = true;
   localStorage.setItem(TUTORIAL_KEY, '1');
   showView(Object.keys(state.timetable).length ? 'today' : 'timetable');
