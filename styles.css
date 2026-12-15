@@ -1671,3 +1671,40 @@ dialog.focus-dlg[open] { animation: focusIn .6s var(--ease-spring, ease) both; }
 .bp-label { font-size: 10px; fill: var(--muted); }
 @media (min-width: 760px) { .calc-pad .ck { height: 58px; } #view-calc { max-width: 640px; margin: 0 auto; } }
 @media (max-width: 400px) { .ck { height: 48px; font-size: 16px; } .calc-pad { gap: 6px; } .calc-tabs button { font-size: 12.5px; padding-left: 4px; padding-right: 4px; } }
+
+/* Klassen-Stundenplan 2.23 */
+.cp-intro { text-align: center; display: flex; flex-direction: column; align-items: center; gap: 10px; }
+.cp-intro .cp-big { font-size: 44px; }
+.cp-intro h2 { margin: 0; }
+.cp-status { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.cp-status.ok { border-left: 4px solid var(--good, #2e9e6a); }
+.cp-status.new { border-left: 4px solid var(--accent); }
+.cp-week { display: flex; margin: 4px 0 8px; }
+.cp-week button { flex: 1; }
+.cp-table { min-width: 420px; }
+.cp-table td { height: 48px; padding: 5px 6px; position: relative; }
+.cp-table td.cp-empty { background: transparent; box-shadow: none; cursor: default; border: 1px dashed var(--line); }
+.cp-table th .cp-date { display: block; font-size: 11px; font-weight: 500; }
+.cp-table td.cp-ausfall { opacity: .55; filter: grayscale(.7); }
+.cp-table td.cp-ausfall .s { text-decoration: line-through; }
+.cp-table td.cp-vertretung { outline: 2px solid #f5a524; outline-offset: -2px; }
+.cp-badge { display: inline-block; margin-top: 3px; font-size: 10px; font-weight: 700; padding: 1px 6px; border-radius: 999px; background: rgba(0, 0, 0, .28); color: #fff; }
+.cp-changes { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.cp-chg { display: flex; align-items: center; gap: 10px; }
+.cp-ico { width: 32px; height: 32px; border-radius: 10px; display: grid; place-items: center; font-weight: 800; flex: none; }
+.cp-chg.ausfall .cp-ico { background: color-mix(in srgb, var(--danger) 18%, transparent); color: var(--danger); }
+.cp-chg.vertretung .cp-ico { background: color-mix(in srgb, #f5a524 22%, transparent); color: #b87300; }
+.cp-actions { margin: 4px 0 16px; display: flex; gap: 8px; flex-wrap: wrap; }
+.cp-table th.period { width: 44px; }
+.cp-table .cp-badge { white-space: nowrap; }
+@media (max-width: 600px) {
+  .cp-table { min-width: 0; border-spacing: 3px; }
+  .cp-table th.period { width: 34px; }
+  .cp-table th.period b { font-size: 13px; }
+  .cp-table th.period span { font-size: 10px; }
+  .cp-table td { padding: 4px 4px; height: 44px; border-radius: 8px; }
+  .cp-table td .s { font-size: 11.5px; }
+  .cp-table td .r { font-size: 10px; }
+  .cp-table .cp-badge { font-size: 9px; padding: 1px 4px; }
+  .cp-status .btn { width: 100%; }
+}

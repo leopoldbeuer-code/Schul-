@@ -93,6 +93,7 @@ function normalize(data) {
     cardStats: data.cardStats && typeof data.cardStats === 'object' ? data.cardStats : {},
     stats: data.stats && typeof data.stats === 'object' ? data.stats : {},
     klasse: { username: '', cls: null, members: [], posts: [], reports: [], ...(data.klasse || {}) },
+    ...(data.planBackup && typeof data.planBackup === 'object' ? { planBackup: data.planBackup } : {}),
   };
 }
 
@@ -3813,13 +3814,23 @@ $('#calc-kind').addEventListener('change', calcResult);
 
 /* ---------- Ausfall und Vertretung ---------- */
 function changeKey(date, l) { return `${date}|${l.start}`; }
-function changeOf(date, l) { return state.changes[changeKey(date, l)] || null; }
+function changeOf(date, l) { return state.changes[changeKey(date, l)] || classChangeOf(date, l); }
+// Vertretungen aus der Klasse gelten für alle, die den Klassen-Stundenplan nutzen
+function classFollowing() {
+  const k = state.klasse;
+  return !!(k && k.cls && k.cls.timetable && k.followClass && !isUnder16());
+}
+function classChangeOf(date, l) {
+  if (!classFollowing()) return null;
+  return (state.klasse.cls.changes || {})[changeKey(date, l)] || null;
+}
 const dlgChange = $('#dlg-change');
 let changeCtx = null;
 let changeType = '';
-function openChange(l, date) {
-  changeCtx = { key: changeKey(date, l), l, date };
-  const ch = changeOf(date, l) || {};
+function openChange(l, date, opts = {}) {
+  changeCtx = { key: changeKey(date, l), l, date, classOnly: !!opts.classOnly };
+  const ch = (opts.classOnly ? (state.klasse.cls.changes || {})[changeCtx.key] : changeOf(date, l)) || {};
+  $('#chg-class-wrap').hidden = opts.classOnly || !classFollowing();
   changeType = ch.type || '';
   const f = $('form', dlgChange);
   $('#chg-title').textContent = `${l.cell.subject} · ${lessonLabel(l)} Std.`;
@@ -3841,21 +3852,25 @@ function renderChangeType() {
 $$('#chg-type button').forEach((b) => b.addEventListener('click', () => { changeType = b.dataset.type; renderChangeType(); }));
 setupDialog(dlgChange, (action, f) => {
   if (action !== 'save' || !changeCtx) return;
-  if (!changeType) delete state.changes[changeCtx.key];
-  else {
-    state.changes[changeCtx.key] = {
-      type: changeType,
-      subject: changeType === 'vertretung' ? f.subject.value.trim() : '',
-      teacher: changeType === 'vertretung' ? f.teacher.value.trim() : '',
-      room: changeType === 'vertretung' ? f.room.value.trim() : '',
-      note: f.note.value.trim(),
-    };
+  const entry = changeType ? {
+    type: changeType,
+    subject: changeType === 'vertretung' ? f.subject.value.trim() : '',
+    teacher: changeType === 'vertretung' ? f.teacher.value.trim() : '',
+    room: changeType === 'vertretung' ? f.room.value.trim() : '',
+    note: f.note.value.trim(),
+  } : null;
+  if (!changeCtx.classOnly) {
+    if (!entry) delete state.changes[changeCtx.key];
+    else state.changes[changeCtx.key] = entry;
   }
+  const toClass = changeCtx.classOnly || (classFollowing() && f.forClass.checked);
+  if (toClass) ClassStore.setChange(changeCtx.key, entry);
   // alte Einträge aufräumen
   const limit = iso(addDays(new Date(), -30));
   Object.keys(state.changes).forEach((k) => { if (k.split('|')[0] < limit) delete state.changes[k]; });
   save(); render();
-  toast(changeType === 'ausfall' ? 'Als Ausfall markiert' : changeType === 'vertretung' ? 'Vertretung eingetragen' : 'Stunde wieder normal');
+  toast((changeType === 'ausfall' ? 'Als Ausfall markiert' : changeType === 'vertretung' ? 'Vertretung eingetragen' : 'Stunde wieder normal') + (toClass ? ' · für die Klasse' : ''));
+  if (currentView === 'klasse') renderKlasse();
 });
 // Fächer, die an einem Tag wirklich stattfinden (Ausfall weg, Vertretungsfach dazu)
 function effectiveSubjects(lessons, date) {
@@ -4426,6 +4441,31 @@ const ClassStore = {
     post.helpful.push(k.username);
     save();
   },
+  // Stundenplan der Klasse: ein Mitglied teilt seinen Plan, alle können ihn übernehmen
+  sharePlan() {
+    const k = state.klasse;
+    const colors = {};
+    Object.keys(state.timetable).forEach((key) => { const n = state.timetable[key]?.subject; if (n) colors[n] = subjectColor(n); });
+    k.cls.timetable = {
+      id: uid(), by: k.username, at: Date.now(),
+      timetable: JSON.parse(JSON.stringify(state.timetable)),
+      periods: JSON.parse(JSON.stringify(state.periods)),
+      dayTimes: JSON.parse(JSON.stringify(state.dayTimes || {})),
+      days: state.settings.days, ab: JSON.parse(JSON.stringify(abSettings())), colors,
+    };
+    k.followClass = true; k.adoptedPlan = k.cls.timetable.id;
+    save();
+  },
+  setChange(key, entry) {
+    const c = state.klasse.cls;
+    if (!c) return;
+    c.changes = c.changes || {};
+    if (entry) c.changes[key] = { ...entry, by: state.klasse.username, at: Date.now() };
+    else delete c.changes[key];
+    const limit = iso(addDays(new Date(), -14));
+    Object.keys(c.changes).forEach((x) => { if (x.split('|')[0] < limit) delete c.changes[x]; });
+    save();
+  },
   report(post, reason, note) {
     state.klasse.reports.push({ id: uid(), post: post.id, author: post.author, reason, note, at: Date.now() });
     save();
@@ -4534,7 +4574,7 @@ function renderKlasse() {
   // 3. In der Klasse: oben kompakt, darunter drei Bereiche
   const posts = k.posts.filter((p) => classFilter === 'all' || p.type === classFilter);
   const openQuestions = k.posts.filter((p) => p.type === 'frage' && !k.posts.some((x) => x.replyTo === p.id));
-  const tabs = [['feed', '📰 Neuigkeiten'], ['rank', '🏆 Rangliste'], ['info', '👥 Klasse']];
+  const tabs = [['feed', '📰 Neues'], ['plan', '🗓 Plan'], ['rank', '🏆 Rang'], ['info', '👥 Klasse']];
   const header = el('div', { class: 'k-head card' },
     el('div', { class: 'k-avatar' }, (k.cls.name || '?').slice(0, 2).toUpperCase()),
     el('div', { class: 'grow k-title' },
@@ -4559,6 +4599,8 @@ function renderKlasse() {
         el('button', { class: `chip-pick plain ${classFilter === id ? 'on' : ''}`, onclick: () => { classFilter = id; renderKlasse(); } }, n))),
       posts.length ? feedByDay(posts) : el('div', { class: 'empty-state' }, classFilter === 'all' ? 'Noch nichts hier. Teil die erste Hausaufgabe!' : 'Dazu gibt es noch nichts.'),
     ];
+  } else if (klasseTab === 'plan') {
+    body = classPlanBody();
   } else if (klasseTab === 'rank') {
     body = [rankCard()];
   } else {
@@ -4581,6 +4623,132 @@ function renderKlasse() {
     ];
   }
   fill(box, header, tabBar, ...body);
+}
+/* Klassen-Stundenplan */
+let classPlanWeek = 0; // 0 = diese Woche, 1 = nächste
+// Kurz den Plan der Klasse einsetzen, damit die normalen Stundenplan-Funktionen ihn lesen
+function withPlan(snap, fn) {
+  const keep = { tt: state.timetable, p: state.periods, dt: state.dayTimes, d: state.settings.days, ab: state.settings.ab };
+  state.timetable = snap.timetable; state.periods = snap.periods; state.dayTimes = snap.dayTimes || {};
+  state.settings.days = snap.days; state.settings.ab = snap.ab;
+  try { return fn(); } finally {
+    state.timetable = keep.tt; state.periods = keep.p; state.dayTimes = keep.dt; state.settings.days = keep.d; state.settings.ab = keep.ab;
+  }
+}
+function hasOwnPlan() { return Object.values(state.timetable).some((c) => c && c.subject); }
+function adoptClassPlan() {
+  const k = state.klasse, snap = k.cls.timetable;
+  if (hasOwnPlan() && k.adoptedPlan !== snap.id && !confirm('Dein jetziger Stundenplan wird durch den der Klasse ersetzt. Du kannst ihn danach wieder zurückholen. Übernehmen?')) return;
+  if (hasOwnPlan() && !state.planBackup) state.planBackup = { timetable: state.timetable, periods: state.periods, dayTimes: state.dayTimes, days: state.settings.days, ab: state.settings.ab, at: Date.now() };
+  const c = (x) => JSON.parse(JSON.stringify(x));
+  state.timetable = c(snap.timetable); state.periods = c(snap.periods); state.dayTimes = c(snap.dayTimes || {});
+  state.settings.days = snap.days; state.settings.ab = c(snap.ab);
+  Object.entries(snap.colors || {}).forEach(([n, col]) => { if (!state.subjects[n]) state.subjects[n] = { color: col }; });
+  Object.values(state.timetable).forEach((cell) => cell && ensureSubject(cell.subject));
+  k.followClass = true; k.adoptedPlan = snap.id;
+  save(); confetti(30); buzz([10, 30, 18]);
+  toast('Stundenplan übernommen ✓');
+  render(); renderKlasse();
+}
+function restoreOwnPlan() {
+  const b = state.planBackup;
+  if (!b || !confirm('Deinen alten Stundenplan zurückholen?')) return;
+  state.timetable = b.timetable; state.periods = b.periods; state.dayTimes = b.dayTimes; state.settings.days = b.days; state.settings.ab = b.ab;
+  delete state.planBackup; state.klasse.followClass = false; state.klasse.adoptedPlan = null;
+  save(); toast('Alter Stundenplan ist wieder da'); render(); renderKlasse();
+}
+function shareClassPlan() {
+  const k = state.klasse;
+  if (!hasOwnPlan()) { toast('Trag zuerst deinen Stundenplan unter „Plan“ ein'); return; }
+  if (k.cls.timetable && k.cls.timetable.by !== k.username && !confirm(`Es gibt schon einen Klassen-Stundenplan von ${k.cls.timetable.by}. Durch deinen ersetzen?`)) return;
+  ClassStore.sharePlan();
+  confetti(30); toast('Stundenplan mit der Klasse geteilt ✓');
+  renderKlasse();
+}
+function classPlanGrid(snap, monday) {
+  const changes = state.klasse.cls.changes || {};
+  return withPlan(snap, () => {
+    const week = weekOf(monday);
+    const todayWd = weekdayIndex(new Date());
+    const isThisWeek = iso(monday) === iso(mondayOf(new Date()));
+    const head = el('tr', {}, el('th', { class: 'period' }, week ? `${week}-Woche` : ''),
+      ...Array.from({ length: snap.days }, (_, d) => el('th', { class: isThisWeek && d === todayWd ? 'today' : '' },
+        DAY_SHORT[d], el('span', { class: 'cp-date' }, (() => { const x = addDays(monday, d); return `${x.getDate()}.${x.getMonth() + 1}.`; })()))));
+    let last = 0;
+    snap.periods.forEach((_, i) => { for (let d = 0; d < snap.days; d++) { const l = lessonAt(d, i, week); if (l && l.cell && l.cell.subject) last = Math.max(last, l.start + l.span - 1); } });
+    const rows = snap.periods.slice(0, last + 1).map((p, i) => el('tr', {},
+      el('th', { class: 'period' }, el('b', {}, `${i + 1}.`), el('span', {}, p.start)),
+      ...Array.from({ length: snap.days }, (_, d) => {
+        const l = lessonAt(d, i, week);
+        if (l && l.start < i) return null;
+        const filled = l && l.cell && l.cell.subject;
+        if (!filled) return el('td', { class: 'cp-empty' });
+        const date = iso(addDays(monday, d));
+        const ch = changes[changeKey(date, l)];
+        const subj = ch?.type === 'vertretung' && ch.subject ? ch.subject : l.cell.subject;
+        const lesson = { ...l, cell: { ...l.cell } };
+        return el('td', {
+          class: `filled ${ch ? 'cp-' + ch.type : ''}`, rowspan: l.span === 2 ? 2 : null,
+          style: `--c:${snap.colors?.[subj] || subjectColor(subj)}`, role: 'button',
+          'aria-label': `${DAY_NAMES[d]}, ${lessonLabel(l)} Stunde: ${l.cell.subject}. Tippen für Ausfall oder Vertretung`,
+          onclick: () => openChange(lesson, date, { classOnly: true }),
+        },
+        el('span', { class: 's' }, subj),
+        (ch?.type === 'vertretung' && ch.room) || l.cell.room ? el('span', { class: 'r' }, (ch?.type === 'vertretung' && ch.room) || l.cell.room) : null,
+        ch && el('span', { class: 'cp-badge' }, ch.type === 'ausfall' ? 'fällt aus' : 'Vertr.'));
+      })));
+    return el('div', { class: 'table-wrap' }, el('table', { class: 'timetable cp-table' }, el('thead', {}, head), el('tbody', {}, rows)));
+  });
+}
+function classChangeList(snap, monday) {
+  const changes = state.klasse.cls.changes || {};
+  const from = iso(monday), to = iso(addDays(monday, 6));
+  const items = Object.entries(changes).filter(([key]) => { const d = key.split('|')[0]; return d >= from && d <= to; })
+    .sort(([a], [b]) => a.localeCompare(b, 'de', { numeric: true }));
+  if (!items.length) return el('p', { class: 'muted small' }, 'Keine Ausfälle oder Vertretungen in dieser Woche. Tipp auf eine Stunde, um eine zu melden.');
+  return el('ul', { class: 'cp-changes' }, items.map(([key, ch]) => {
+    const [date, start] = key.split('|');
+    const l = withPlan(snap, () => lessonAt(weekdayIndex(parseIso(date)), +start, weekOf(parseIso(date))));
+    const subject = l?.cell?.subject || `${+start + 1}. Stunde`;
+    return el('li', { class: `cp-chg ${ch.type}` },
+      el('span', { class: 'cp-ico' }, ch.type === 'ausfall' ? '✕' : '⇄'),
+      el('div', { class: 'grow' },
+        el('b', {}, `${formatDate(date, false)} · ${l ? lessonLabel(l) : +start + 1 + '.'} Std. ${subject}`),
+        el('div', { class: 'muted small' }, [ch.type === 'ausfall' ? 'Fällt aus' : `Vertretung${ch.subject && ch.subject !== subject ? ': ' + ch.subject : ''}`,
+          ch.teacher && `bei ${ch.teacher}`, ch.room && `Raum ${ch.room}`, ch.note, `gemeldet von ${ch.by}`].filter(Boolean).join(' · '))),
+      l && el('button', { class: 'icon-btn', 'aria-label': 'Ändern', onclick: () => openChange(l, date, { classOnly: true }) }, '✎'));
+  }));
+}
+function classPlanBody() {
+  const k = state.klasse, snap = k.cls.timetable;
+  if (!snap) {
+    return [el('div', { class: 'card cp-intro' },
+      el('div', { class: 'cp-big' }, '🗓'),
+      el('h2', {}, 'Noch kein Klassen-Stundenplan'),
+      el('p', { class: 'muted small' }, 'Teil deinen Stundenplan mit der Klasse. Die anderen können ihn dann mit einem Tipp übernehmen und müssen nichts selbst eintragen. Ausfälle und Vertretungen sehen danach alle.'),
+      el('button', { class: 'btn primary', onclick: shareClassPlan }, hasOwnPlan() ? '📤 Meinen Stundenplan teilen' : 'Zuerst meinen Plan eintragen'),
+      !hasOwnPlan() && el('button', { class: 'btn', onclick: () => showView('timetable') }, 'Zum Stundenplan'))];
+  }
+  const monday = addDays(mondayOf(new Date()), 7 * classPlanWeek);
+  const adopted = k.followClass && k.adoptedPlan === snap.id;
+  const mine = snap.by === k.username;
+  return [
+    el('div', { class: `card cp-status ${adopted ? 'ok' : 'new'}` },
+      el('div', { class: 'grow' },
+        el('b', {}, adopted ? '✓ Du nutzt den Klassen-Stundenplan' : 'Klassen-Stundenplan verfügbar'),
+        el('div', { class: 'muted small' }, `Geteilt von ${mine ? 'dir' : snap.by} · ${timeAgo(snap.at)}`,
+          adopted ? '. Vertretungen der Klasse erscheinen auch in deinem Plan und bei Heute.' : '. Übernimm ihn mit einem Tipp in deinen Plan.')),
+      !adopted && el('button', { class: 'btn primary', onclick: adoptClassPlan }, '📥 Übernehmen')),
+    el('div', { class: 'segmented cp-week' }, [['0', 'Diese Woche'], ['1', 'Nächste Woche']].map(([v, n]) =>
+      el('button', { class: String(classPlanWeek) === v ? 'active' : '', onclick: () => { classPlanWeek = +v; renderKlasse(); } }, n))),
+    classPlanGrid(snap, monday),
+    el('div', { class: 'card' },
+      el('h2', {}, '⇄ Ausfälle und Vertretungen'),
+      classChangeList(snap, monday)),
+    el('div', { class: 'row gap wrap cp-actions' },
+      el('button', { class: 'btn', onclick: shareClassPlan }, mine ? '🔄 Mit meinem Plan aktualisieren' : '📤 Meinen Plan stattdessen teilen'),
+      state.planBackup && el('button', { class: 'btn', onclick: restoreOwnPlan }, '↩︎ Alten Plan zurückholen')),
+  ];
 }
 // Beiträge nach Tagen gruppieren: Heute, Gestern, ältere
 function feedByDay(posts) {

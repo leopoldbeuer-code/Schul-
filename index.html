@@ -27,7 +27,7 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icons/icon-192.png" type="image/png">
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-  <link rel="stylesheet" href="styles.css?v=2.22">
+  <link rel="stylesheet" href="styles.css?v=2.23">
 </head>
 <body>
   <!-- Altersabfrage beim ersten Öffnen -->
@@ -510,7 +510,7 @@
           <a class="legal-link" href="rechtliches.html#nutzung"><span>📜</span><b>Nutzungsbedingungen</b><small>Regeln, auch für die Klasse</small></a>
         </div>
       </div>
-      <p class="muted small center">NextClassmate · Version 2.22</p>
+      <p class="muted small center">NextClassmate · Version 2.23</p>
     </section>
   </main>
 
@@ -818,6 +818,7 @@
         </div>
       </div>
       <label>Notiz (optional)<input name="note" autocomplete="off" placeholder="z. B. Aufgaben in der Bibliothek"></label>
+      <label class="check-label" id="chg-class-wrap" hidden><input type="checkbox" name="forClass" checked> Für die ganze Klasse teilen 👥</label>
       <div class="dlg-actions">
         <span class="spacer"></span>
         <button value="cancel" class="btn">Abbrechen</button>
@@ -872,8 +873,8 @@
   <datalist id="subject-options"></datalist>
   <div id="toast" role="status" aria-live="polite"></div>
 
-  <script src="config.js?v=2.22"></script>
-  <script src="app.js?v=2.22"></script>
-  <script src="calc.js?v=2.22"></script>
+  <script src="config.js?v=2.23"></script>
+  <script src="app.js?v=2.23"></script>
+  <script src="calc.js?v=2.23"></script>
 </body>
 </html>
