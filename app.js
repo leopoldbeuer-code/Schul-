@@ -79,6 +79,14 @@ function harmonizeSubjects(subjects) {
   }
   return subjects;
 }
+// Ungültige Farbwerte (z. B. aus einer manipulierten Sicherung) durch eine Standardfarbe ersetzen
+function cleanSubjectColors(subjects) {
+  for (const k of Object.keys(subjects)) {
+    const x = subjects[k];
+    if (x && typeof x === 'object' && x.color != null && !/^(#[0-9a-f]{3,8}|var\(--[a-z0-9-]+\))$/i.test(String(x.color).trim())) subjects[k] = { ...x, color: PALETTE[0] };
+  }
+  return subjects;
+}
 function normalize(data) {
   const base = defaultState();
   if (!data || typeof data !== 'object') throw new Error('Ungültige Daten');
@@ -87,7 +95,7 @@ function normalize(data) {
     version: 1,
     settings: { ...base.settings, ...(data.settings || {}), colorsV: 3 },
     periods: Array.isArray(data.periods) && data.periods.length ? data.periods : base.periods,
-    subjects: data.subjects && typeof data.subjects === 'object' ? (oldColors ? harmonizeSubjects(data.subjects) : data.subjects) : {},
+    subjects: data.subjects && typeof data.subjects === 'object' ? cleanSubjectColors(oldColors ? harmonizeSubjects(data.subjects) : data.subjects) : {},
     timetable: data.timetable && typeof data.timetable === 'object' ? data.timetable : {},
     homework: Array.isArray(data.homework) ? data.homework : [],
     events: Array.isArray(data.events) ? data.events : [],
@@ -189,10 +197,16 @@ function formatDate(dateStr, withWeekday = true) {
   return d.toLocaleDateString('de-DE', opts);
 }
 
+// Farben landen auch in SVG-Code (innerHTML). Nur echte Farbwerte zulassen, sonst könnte ein
+// geteilter Klassen-Stundenplan oder eine fremde Sicherungsdatei Code einschleusen (XSS).
+const SAFE_COLOR_RE = /^(#[0-9a-f]{3,8}|var\(--[a-z0-9-]+\))$/i;
+function safeColor(c, fallback = 'var(--muted)') {
+  return typeof c === 'string' && SAFE_COLOR_RE.test(c.trim()) ? c.trim() : fallback;
+}
 function subjectColor(name) {
   if (!name) return 'var(--muted)';
   const s = state.subjects[name];
-  return s ? s.color : 'var(--muted)';
+  return s ? safeColor(s.color) : 'var(--muted)';
 }
 
 // Fach anlegen, falls es noch nicht existiert
@@ -2163,8 +2177,8 @@ async function pushNow(force = false) {
   } finally { syncing = false; refreshAccountCard(); }
 }
 async function fetchRemote() {
-  const a = getAuth();
-  const rows = await sb(`/rest/v1/planner?select=data,updated_at&user_id=eq.${a.userId}`, { token: await accessToken() });
+  // Kein user_id-Filter nötig: Die Datenbank (RLS) liefert nur die Zeile, die zum Token gehört.
+  const rows = await sb('/rest/v1/planner?select=data,updated_at', { token: await accessToken() });
   return rows && rows[0] ? rows[0] : null;
 }
 function applyRemote(row) {
@@ -5586,7 +5600,7 @@ function adoptClassPlan(asked = false) {
   const c = (x) => JSON.parse(JSON.stringify(x));
   state.timetable = c(snap.timetable); state.periods = c(snap.periods); state.dayTimes = {};
   state.settings.days = snap.days; state.settings.ab = c(snap.ab);
-  Object.entries(snap.colors || {}).forEach(([n, col]) => { if (!state.subjects[n]) state.subjects[n] = { color: col }; });
+  Object.entries(snap.colors || {}).forEach(([n, col]) => { if (!state.subjects[n]) state.subjects[n] = { color: safeColor(col, PALETTE[0]) }; });
   Object.values(state.timetable).forEach((cell) => cell && ensureSubject(cell.subject));
   k.followClass = true; k.adoptedPlan = snap.id;
   save(); confetti(30); buzz([10, 30, 18]);

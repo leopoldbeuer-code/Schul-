@@ -2,6 +2,10 @@
 <html lang="de">
 <head>
   <meta charset="utf-8">
+  <!-- Sicherheit: Nur eigene Skripte und bekannte Server erlauben (Schutz gegen eingeschleusten Code).
+       Wenn das kleine Skript unten geändert wird, muss der sha256-Wert neu berechnet werden. -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-WtagJY/v/4w1dxE0i1jb6nXe6Z1zvrtQmgBACSFyq6g=' 'wasm-unsafe-eval' blob:; worker-src 'self' blob:; connect-src 'self' https://nidludwxirhuhipxrvei.supabase.co https://ferien-api.de https://api.open-meteo.com https://geocoding-api.open-meteo.com; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; font-src 'self' data:; media-src 'self' data: blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>NextClassmate – Your smartest classmate.</title>
   <meta name="description" content="Dein Schulalltag an einem Ort: Stundenplan, Hausaufgaben, Noten und Karteikarten. Einfach, schön und kostenlos.">
@@ -28,6 +32,7 @@
   <link rel="icon" href="icons/icon-192.png" type="image/png">
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
   <link rel="stylesheet" href="styles.css?v=2.48">
+  <link rel="stylesheet" href="mobile.css?v=2.48">
   <script>
     /* Farbe sofort setzen, damit beim Laden nichts hell aufblitzt */
     try { var s = (JSON.parse(localStorage.getItem('schulplaner.v1')) || {}).settings || {}, t = s.theme || 'auto';
