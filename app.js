@@ -4866,6 +4866,12 @@ const ClassStore = {
   async rpc(fn, body = {}) {
     return sb(`/rest/v1/rpc/${fn}`, { method: 'POST', token: await accessToken(), body });
   },
+  // Vor jeder Änderung sicherstellen, dass der Server-Modus feststeht.
+  // Früher landete ein Beitrag direkt nach dem Öffnen nur lokal und verschwand beim nächsten Neuladen.
+  async srv() {
+    if (this.canServer() && !this.online) await this.refresh();
+    return this.online;
+  },
   // Klasse vom Server holen und in state.klasse eintragen
   async refresh() {
     if (!this.canServer()) { this.online = false; return; }
@@ -4877,7 +4883,8 @@ const ClassStore = {
       if (e.status === 404 || e.code === 'PGRST202') { this.missing = true; this.online = false; }
       else this.online = true; // offline: zwischengespeicherte Klasse zeigen
     }
-    if (currentView === 'klasse') renderKlasse();
+    const typing = document.activeElement && document.activeElement.closest && document.activeElement.closest('.compose');
+    if (currentView === 'klasse' && !(typing && !this.changed)) renderKlasse();
   },
   apply(r) {
     const k = state.klasse;
@@ -4900,14 +4907,14 @@ const ClassStore = {
   },
   async create(name, desc) {
     const k = state.klasse;
-    if (this.online) { this.apply(await this.rpc('create_class', { pname: name, pdescr: desc })); return; }
+    if (await this.srv()) { this.apply(await this.rpc('create_class', { pname: name, pdescr: desc })); return; }
     k.cls = { id: uid(), name, desc, code: this.makeCode(), owner: k.username, created: todayIso() };
     k.members = [{ name: k.username, points: 0, ranked: true, me: true }];
     k.posts = [];
     save();
   },
   async join(code) {
-    if (!this.online) return { ok: false, msg: this.canServer() ? 'Keine Verbindung zum Server. Versuch es gleich nochmal.' : 'Beitreten mit einem Code klappt, sobald die Server-Verbindung eingerichtet ist. Bis dahin kannst du eine Klasse gründen und alles ausprobieren.' };
+    if (!(await this.srv())) return { ok: false, msg: this.canServer() ? 'Keine Verbindung zum Server. Versuch es gleich nochmal.' : 'Beitreten mit einem Code klappt, sobald die Server-Verbindung eingerichtet ist. Bis dahin kannst du eine Klasse gründen und alles ausprobieren.' };
     if (!/^[A-Z0-9]{6}$/.test(code)) return { ok: false, msg: 'Der Code hat 6 Zeichen, zum Beispiel K7QM2P.' };
     try {
       const r = await this.rpc('join_class', { pcode: code });
@@ -4921,12 +4928,12 @@ const ClassStore = {
   },
   async leave() {
     const k = state.klasse;
-    if (this.online) await this.rpc('leave_class');
+    if (await this.srv()) await this.rpc('leave_class');
     k.cls = null; k.posts = []; k.members = []; k.followClass = false; save();
   },
   async post(p) {
     const k = state.klasse;
-    if (this.online) {
+    if (await this.srv()) {
       const pts = await this.rpc('add_post', { cid: k.cls.id, ptype: p.type, psubject: p.subject, pdate: p.date || null, pbody: p.text, preply: p.replyTo || null });
       await this.refresh();
       return pts;
@@ -4944,16 +4951,16 @@ const ClassStore = {
     if (post.helpful.includes(k.username) || post.author === k.username) return;
     post.helpful.push(k.username);
     save();
-    if (this.online) await this.rpc('mark_helpful', { pid: post.id }).catch(() => {});
+    if (await this.srv()) await this.rpc('mark_helpful', { pid: post.id }).catch(() => {});
   },
   async remove(post) {
     const k = state.klasse;
     k.posts = k.posts.filter((x) => x.id !== post.id); save();
-    if (this.online) await this.rpc('delete_post', { pid: post.id });
+    if (await this.srv()) await this.rpc('delete_post', { pid: post.id });
   },
   async ban(name) {
     const k = state.klasse;
-    if (!this.online) { k.members = k.members.filter((m) => m.name !== name); k.posts = k.posts.filter((p) => p.author !== name); save(); return; }
+    if (!(await this.srv())) { k.members = k.members.filter((m) => m.name !== name); k.posts = k.posts.filter((p) => p.author !== name); save(); return; }
     await this.rpc('ban_member', { cid: k.cls.id, member_name: name });
     await this.refresh();
   },
@@ -4961,7 +4968,7 @@ const ClassStore = {
     const k = state.klasse, me = k.members.find((m) => m.me);
     if (me) me.ranked = on;
     save();
-    if (this.online) await this.rpc('set_ranked', { cid: k.cls.id, on_list: on }).catch(() => {});
+    if (await this.srv()) await this.rpc('set_ranked', { cid: k.cls.id, on_list: on }).catch(() => {});
   },
   // Stundenplan der Klasse: ein Mitglied teilt seinen Plan, alle können ihn übernehmen
   async sharePlan() {
@@ -4974,7 +4981,7 @@ const ClassStore = {
       dayTimes: JSON.parse(JSON.stringify(state.dayTimes || {})),
       days: state.settings.days, ab: JSON.parse(JSON.stringify(abSettings())), colors,
     };
-    if (this.online) {
+    if (await this.srv()) {
       await this.rpc('share_timetable', { cid: k.cls.id, plan });
       await this.refresh();
     } else {
@@ -4991,13 +4998,13 @@ const ClassStore = {
     const limit = iso(addDays(new Date(), -14));
     Object.keys(c.changes).forEach((x) => { if (x.split('|')[0] < limit) delete c.changes[x]; });
     save();
-    if (this.online) {
+    if (await this.srv()) {
       try { await this.rpc('set_change', { cid: c.id, ckey: key, pentry: entry }); }
       catch (e) { toast(classErrorText(e)); }
     }
   },
   async report(post, reason, note) {
-    if (this.online) { await this.rpc('report_post', { pid: post.id, preason: reason, pnote: note }); return; }
+    if (await this.srv()) { await this.rpc('report_post', { pid: post.id, preason: reason, pnote: note }); return; }
     state.klasse.reports.push({ id: uid(), post: post.id, author: post.author, reason, note, at: Date.now() });
     save();
   },
@@ -5364,18 +5371,23 @@ function quickChatCard() {
       });
     } }, m))));
 }
+// Entwurf merken: die Klasse lädt alle 30 Sekunden neu (und wenn man zurück in die App kommt). Ohne Entwurf war das Getippte dann weg.
+let composeDraft = null;
 function composeCard() {
-  const subj = el('input', { list: 'subject-options', placeholder: 'Fach', autocomplete: 'off', value: composeReply?.subject || '' });
-  const date = el('input', { type: 'date', value: composeReply?.date || (composeType === 'frage' || composeType === 'protokoll' ? todayIso() : iso(nextSchoolDay(new Date()))) });
+  const key = `${composeType}|${composeReply?.id || ''}`;
+  if (!composeDraft || composeDraft.key !== key) composeDraft = { key, subject: composeReply?.subject || '', date: composeReply?.date || (composeType === 'frage' || composeType === 'protokoll' ? todayIso() : iso(nextSchoolDay(new Date()))), text: '' };
+  const dr = composeDraft;
+  const subj = el('input', { list: 'subject-options', placeholder: 'Fach', autocomplete: 'off', value: dr.subject, oninput: (e) => { dr.subject = e.target.value; } });
+  const date = el('input', { type: 'date', value: dr.date, onchange: (e) => { dr.date = e.target.value; } });
   const text = el('textarea', { rows: composeType === 'protokoll' ? 5 : 2, maxlength: 1200, placeholder: {
     hw: 'Was ist auf? z. B. Buch S. 42 Nr. 3',
     test: 'Themen, eins pro Zeile',
     protokoll: 'Was war in der Stunde dran? Stichpunkte reichen.',
     frage: 'z. B. Ich war krank. Was habt ihr in Mathe gemacht?',
-  }[composeType] });
+  }[composeType], oninput: (e) => { dr.text = e.target.value; } }, dr.text);
   return el('div', { class: 'card compose' },
     el('div', { class: 'row gap' }, el('b', { class: 'grow' }, `${POST_TYPES[composeType].icon} ${POST_TYPES[composeType].name} teilen`),
-      el('button', { class: 'icon-btn', 'aria-label': 'Schließen', onclick: () => { composeOpen = false; composeReply = null; renderKlasse(); } }, '✕')),
+      el('button', { class: 'icon-btn', 'aria-label': 'Schließen', onclick: () => { composeOpen = false; composeReply = null; composeDraft = null; renderKlasse(); } }, '✕')),
     el('div', { class: 'compose-types' }, Object.entries(POST_TYPES).map(([id, t]) => el('button', {
       class: `ct ${composeType === id ? 'on' : ''}`, onclick: () => { composeType = id; if (id !== 'protokoll') composeReply = null; renderKlasse(); },
     }, el('span', {}, t.icon), t.name))),
@@ -5392,7 +5404,7 @@ function composeCard() {
           let pts;
           try { pts = await ClassStore.post({ type, subject: subj.value.trim(), date: date.value, text: t, replyTo: composeReply?.id || null }); }
           catch (x) { toast(classErrorText(x)); return; }
-          composeReply = null; composeOpen = false;
+          composeReply = null; composeOpen = false; composeDraft = null;
           if (pts) earn(pts, type === 'protokoll' ? 'Protokoll geschrieben' : 'Mit der Klasse geteilt', type === 'protokoll' ? 'plan' : null);
           else toast('Frage gestellt ✓');
           renderKlasse();
