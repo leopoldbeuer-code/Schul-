@@ -2271,7 +2271,7 @@ const FocusScene = {
 window.addEventListener('resize', () => { if (FocusScene.raf) { FocusScene.resize(); FocusScene.seed(); } });
 
 /* ---------- Fokus-Timer ---------- */
-const FOCUS_OPTIONS = [{ min: 15, coins: 5 }, { min: 25, coins: 10 }, { min: 45, coins: 20 }];
+const FOCUS_OPTIONS = [{ min: 15, coins: 15 }, { min: 25, coins: 30 }, { min: 45, coins: 60 }];
 const FOCUS_KEY = 'schulplaner.focus';
 const dlgFocus = $('#dlg-focus');
 let focusTick = null;
