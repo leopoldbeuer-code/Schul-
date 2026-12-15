@@ -2068,3 +2068,31 @@ h1 .beta-badge { font-size: 12px; top: -4px; }
 @keyframes ptr-hop { from { transform: translateY(0) rotate(-12deg); } to { transform: translateY(-6px) rotate(12deg); } }
 .flix.night .fx-tailw { transform: rotate(-14deg); }
 .flix.night.sleepy .fx-all { filter: saturate(.85) brightness(.95); }
+
+/* ---------- Noten schreiben ---------- */
+.nw-staff { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+.nw-staff svg { width: auto; max-width: none; height: 180px; }
+.st-bg { fill: transparent; }
+.st-clef.w { font-size: 62px; }
+.st-clef.w.bass { font-size: 40px; }
+.st-alt * { fill: var(--text); }
+.st-bar { stroke: var(--text); stroke-width: 1.4; opacity: .8; }
+.st-rest { font-size: 30px; fill: var(--text); font-family: 'Noto Music', 'Apple Symbols', serif; }
+.st-note.hollow { fill: var(--card); stroke: var(--text); stroke-width: 2; }
+.st-flag { fill: none; stroke: var(--text); stroke-width: 1.8; }
+.written .st-name { font: 600 12px system-ui, sans-serif; fill: var(--muted); }
+.written .on { fill: var(--accent); stroke: var(--accent); }
+.written .st-note.hollow.on { fill: var(--accent-soft, var(--card)); }
+.nw-input { min-height: 56px; font-family: ui-monospace, Menlo, monospace; margin: 8px 0; resize: vertical; }
+.nw-keys { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+
+/* ---------- Schnell-Chat ---------- */
+.quick-chat { padding: 14px; }
+.quick-msgs { display: flex; flex-wrap: wrap; gap: 8px; padding: 10px 0 0; }
+.quick-msgs::-webkit-scrollbar { display: none; }
+.quick-msg { flex: none; border: 1px solid var(--line); background: var(--bg); color: var(--text); border-radius: 99px; padding: 9px 14px; font-weight: 600; font-size: 14px; cursor: pointer; white-space: nowrap; }
+.quick-msg:active { transform: scale(.94); background: var(--accent-soft, var(--bg)); }
+.post.quick { display: flex; align-items: center; gap: 10px; padding: 10px 12px; }
+.post.quick .quick-body { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.quick-text { margin: 2px 0 0; display: inline-block; align-self: flex-start; background: var(--accent-soft, var(--bg)); padding: 7px 12px; border-radius: 4px 16px 16px 16px; font-weight: 600; }
+.post.quick.mine .quick-text { background: var(--accent); color: #fff; }

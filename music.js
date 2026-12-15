@@ -13,9 +13,9 @@ const CHORDS = [
 ];
 const mus = (() => {
   let s = {}; try { s = JSON.parse(localStorage.getItem('schulplaner.music')) || {}; } catch (e) { s = {}; }
-  return { start: s.start ?? 60, labels: s.labels ?? 'name', flat: !!s.flat, played: [], transIn: s.transIn || 'C D E F G A H C', transBy: s.transBy ?? 2 };
+  return { start: s.start ?? 60, labels: s.labels ?? 'name', flat: !!s.flat, played: [], transIn: s.transIn || 'C D E F G A H C', transBy: s.transBy ?? 2, wText: s.wText, clef: s.clef };
 })();
-function saveMus() { const { start, labels, flat, transIn, transBy } = mus; localStorage.setItem('schulplaner.music', JSON.stringify({ start, labels, flat, transIn, transBy })); }
+function saveMus() { const { start, labels, flat, transIn, transBy, wText, clef } = mus; localStorage.setItem('schulplaner.music', JSON.stringify({ start, labels, flat, transIn, transBy, wText, clef })); }
 // MIDI-Nummer: 60 = c′ (eingestrichenes C)
 const noteName = (m, flat = mus.flat) => (flat ? FLAT_NAMES : NOTE_NAMES)[((m % 12) + 12) % 12];
 function octaveName(m) {
@@ -168,6 +168,7 @@ function renderMusic() {
         el('button', { class: 'btn small-btn', onclick: () => { mus.played = []; updateMusicInfo(); } }, 'Leeren')),
       el('div', { id: 'music-staff', class: 'staff-wrap' }),
       el('div', { id: 'music-info' })),
+    noteWriterCard(),
     el('div', { class: 'card' },
       el('h2', {}, '🔁 Umschreiben (transponieren)'),
       el('p', { class: 'muted small' }, 'Gib Noten ein und wähle, um wie viele Halbtöne sie verschoben werden. +2 = eine große Sekunde höher, −12 = eine Oktave tiefer.'),
@@ -190,3 +191,148 @@ function updateMusicInfo() {
     : [];
   info.replaceChildren(...(rows.length ? rows.map(([k, v]) => el('div', { class: 'x-row' }, el('span', {}, k), el('b', {}, v))) : [el('p', { class: 'muted small' }, 'Spiel ein paar Töne, dann siehst du sie hier als Noten. Bei zwei Tönen zeige ich das Intervall, bei drei den Akkord.')]));
 }
+
+/* --- Noten schreiben: Buchstaben eintippen, Noten erscheinen im gewählten Schlüssel --- */
+// Schreibweise wie in der Schule (Helmholtz): C = große Oktave, c = kleine, c′ (oder c') = eingestrichen, c″ (c'') = zweigestrichen
+// Vorzeichen: cis, dis, fis … (♯) und des, es, as, b … (♭). Dauer mit /: c'/2 = halbe, /1 = ganze, /8 = Achtel. Pause: p oder p/2. Taktstrich: |
+const LETTERS = ['c', 'd', 'e', 'f', 'g', 'a', 'h'];
+const LETTER_SEMI = [0, 2, 4, 5, 7, 9, 11];
+function parseWritten(text) {
+  const out = [];
+  for (const raw of String(text).trim().split(/[\s;]+/).filter(Boolean)) {
+    if (raw === '|') { out.push({ bar: true }); continue; }
+    const m = raw.match(/^([A-Ha-hPpRr])(is|es|s)?(is|es)?([′'″,]*)(\d)?(?:\/(1|2|4|8|16))?(\.)?$/);
+    if (!m) throw new Error(raw);
+    const [, L, a1, a2, marks, sci, dur, dot] = m;
+    const d = { dur: Number(dur || 4), dot: !!dot };
+    if (/[PpRr]/.test(L)) { out.push({ rest: true, ...d }); continue; }
+    let l = L.toLowerCase(), alter = 0;
+    if (l === 'b') { l = 'h'; alter = -1; } // deutsches B = H mit ♭
+    const acc = [a1, a2].filter(Boolean);
+    for (const x of acc) alter += x === 'is' ? 1 : -1; // es/s = ♭, is = ♯
+    if (l === 'h' && acc.includes('es') && alter === -1) { /* hes = b */ }
+    const li = LETTERS.indexOf(l);
+    let oct; // 4 = eingestrichen (c′ = 60)
+    if (sci) oct = Number(sci);
+    else {
+      const up = (marks.match(/'/g) || []).length + (marks.match(/′/g) || []).length + 2 * (marks.match(/″/g) || []).length;
+      const down = (marks.match(/,/g) || []).length;
+      oct = L === L.toUpperCase() ? 2 - down : 3 + up;
+    }
+    const step = oct * 7 + li; // Stammton-Stufe für die Notenzeile
+    out.push({ m: (oct + 1) * 12 + LETTER_SEMI[li] + alter, step, alter, ...d, name: raw });
+  }
+  return out;
+}
+const CLEFS = { violin: { name: '𝄞 Violin', ref: 4 * 7 + 2 }, bass: { name: '𝄢 Bass', ref: 2 * 7 + 4 }, alt: { name: '𝄡 Alt', ref: 3 * 7 + 3 } }; // unterste Linie: e′, G, f
+function writtenSvg(items, clef, playing = -1) {
+  const gap = 12, top = 44, x0 = 74, dx = 40;
+  const W = Math.max(340, x0 + items.length * dx + 24), H = 180;
+  const ref = CLEFS[clef].ref;
+  const yOfStep = (s) => top + 4 * gap - (s - ref) * (gap / 2);
+  let svg = `<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" class="staff written" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Notensystem">`;
+  svg += `<rect x="0" y="0" width="${W}" height="${H}" class="st-bg"/>`;
+  for (let i = 0; i < 5; i++) svg += `<line x1="8" x2="${W - 8}" y1="${top + i * gap}" y2="${top + i * gap}" class="st-line"/>`;
+  if (clef === 'violin') svg += `<text x="10" y="${top + 4.25 * gap}" class="st-clef w">𝄞</text>`;
+  else if (clef === 'bass') svg += `<text x="12" y="${top + 2.7 * gap}" class="st-clef w bass">𝄢</text>`;
+  else { // Altschlüssel selbst gezeichnet (die Mitte zeigt auf c′)
+    const yt = top, yb = top + 4 * gap, ym = top + 2 * gap;
+    svg += `<g class="st-alt"><rect x="14" y="${yt}" width="5" height="${4 * gap}"/><rect x="22" y="${yt}" width="2" height="${4 * gap}"/>`
+      + `<path d="M24 ${ym} L30 ${ym - 5} Q44 ${yt - 4} 40 ${ym - 10} Q37 ${ym - 4} 30 ${ym - 4} Z"/><path d="M24 ${ym} L30 ${ym + 5} Q44 ${yb + 4} 40 ${ym + 10} Q37 ${ym + 4} 30 ${ym + 4} Z"/></g>`;
+  }
+  items.forEach((n, i) => {
+    const x = x0 + i * dx, on = i === playing ? 'on' : '';
+    if (n.bar) { svg += `<line x1="${x}" x2="${x}" y1="${top}" y2="${top + 4 * gap}" class="st-bar"/>`; return; }
+    if (n.rest) {
+      const ym = top + 2 * gap;
+      if (n.dur === 1) svg += `<rect x="${x - 7}" y="${top + gap}" width="14" height="6" class="st-note ${on}"/>`;
+      else if (n.dur === 2) svg += `<rect x="${x - 7}" y="${ym - 6}" width="14" height="6" class="st-note ${on}"/>`;
+      else svg += `<text x="${x}" y="${ym + 8}" text-anchor="middle" class="st-rest ${on}">${n.dur === 4 ? '𝄽' : n.dur === 8 ? '𝄾' : '𝄿'}</text>`;
+      return;
+    }
+    const y = yOfStep(n.step);
+    for (let ly = top + 5 * gap; ly <= y + 0.1; ly += gap) svg += `<line x1="${x - 12}" x2="${x + 12}" y1="${ly}" y2="${ly}" class="st-line"/>`;
+    for (let ly = top - gap; ly >= y - 0.1; ly -= gap) svg += `<line x1="${x - 12}" x2="${x + 12}" y1="${ly}" y2="${ly}" class="st-line"/>`;
+    if (n.alter) svg += `<text x="${x - 20}" y="${y + 6}" class="st-acc">${n.alter > 1 ? '𝄪' : n.alter === 1 ? '♯' : n.alter === -1 ? '♭' : '𝄫'}</text>`;
+    const hollow = n.dur <= 2;
+    svg += `<ellipse cx="${x}" cy="${y}" rx="7.6" ry="5.6" transform="rotate(-20 ${x} ${y})" class="st-note ${hollow ? 'hollow' : ''} ${on}"/>`;
+    if (n.dot) svg += `<circle cx="${x + 12}" cy="${y - 2}" r="2" class="st-note ${on}"/>`;
+    if (n.dur > 1) {
+      const up = y > top + 2 * gap, sx = up ? x + 6.8 : x - 6.8, ey = up ? y - 36 : y + 36;
+      svg += `<line x1="${sx}" x2="${sx}" y1="${y}" y2="${ey}" class="st-stem ${on}"/>`;
+      if (n.dur >= 8) for (let k = 0; k < (n.dur === 16 ? 2 : 1); k++) {
+        const fy = ey + (up ? k * 8 : -k * 8);
+        svg += `<path d="M${sx} ${fy} q9 ${up ? 8 : -8} 7 ${up ? 20 : -20}" class="st-flag ${on}"/>`;
+      }
+    }
+    svg += `<text x="${x}" y="${H - 8}" text-anchor="middle" class="st-name">${escapeHtml(n.name.replace(/\/.*$/, '').replace(/'/g, '′'))}</text>`;
+  });
+  return svg + '</svg>';
+}
+let writtenTimer = [];
+function playWritten(items, onStep) {
+  writtenTimer.forEach(clearTimeout); writtenTimer = [];
+  const q = 60000 / 100; // Viertel bei Tempo 100
+  let t = 0;
+  items.forEach((n, i) => {
+    if (n.bar) return;
+    const len = (4 / n.dur) * q * (n.dot ? 1.5 : 1);
+    writtenTimer.push(setTimeout(() => { onStep(i); if (!n.rest) playMidi(n.m, Math.max(0.35, len / 1000 * 1.1)); }, t));
+    t += len;
+  });
+  writtenTimer.push(setTimeout(() => onStep(-1), t));
+}
+async function exportStaffPng(svgEl) {
+  const css = getComputedStyle(document.documentElement);
+  const ink = css.getPropertyValue('--text').trim() || '#111', bg = '#ffffff';
+  const clone = svgEl.cloneNode(true);
+  // Farben fest eintragen, damit das Bild auch ohne die App-Styles stimmt
+  clone.insertAdjacentHTML('afterbegin', `<style>.st-bg{fill:${bg}}.st-line,.st-bar{stroke:#222;stroke-width:1.2}.st-clef,.st-acc,.st-rest,.st-name{fill:#222;font-family:'Noto Music','Apple Symbols','Segoe UI Symbol',serif}.st-clef{font-size:62px}.st-clef.bass{font-size:40px}.st-acc{font-size:20px}.st-rest{font-size:30px}.st-name{font:600 13px system-ui,sans-serif;fill:#666}.st-note{fill:#222}.st-note.hollow{fill:#fff;stroke:#222;stroke-width:2}.st-stem,.st-flag{stroke:#222;stroke-width:1.8;fill:none}.st-alt *{fill:#222}</style>`);
+  const w = Number(svgEl.getAttribute('width')), h = Number(svgEl.getAttribute('height'));
+  const url = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(new XMLSerializer().serializeToString(clone));
+  const img = new Image();
+  await new Promise((res, rej) => { img.onload = res; img.onerror = rej; img.src = url; });
+  const c = document.createElement('canvas'); c.width = w * 2; c.height = h * 2;
+  const x = c.getContext('2d'); x.scale(2, 2); x.fillStyle = bg; x.fillRect(0, 0, w, h); x.drawImage(img, 0, 0);
+  const blob = await new Promise((r) => c.toBlob(r, 'image/png'));
+  const file = new File([blob], 'Noten.png', { type: 'image/png' });
+  try { if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], title: 'Meine Noten' }); return; } } catch (e) { if (e.name === 'AbortError') return; }
+  const a = el('a', { href: URL.createObjectURL(blob), download: file.name }); document.body.append(a); a.click(); setTimeout(() => a.remove(), 500);
+  toast('Bild gespeichert ✓');
+}
+function noteWriterCard() {
+  mus.wText = mus.wText ?? "c' d' e' f' g'/2 g'/2 | a' a' a' a' g'/1";
+  mus.clef = mus.clef || 'violin';
+  const inp = el('textarea', { class: 'calc-field nw-input', rows: 2, autocomplete: 'off', autocapitalize: 'off', spellcheck: 'false', placeholder: "z. B. c' d' e' fis' g'/2" }, mus.wText);
+  const staff = el('div', { class: 'staff-wrap nw-staff' });
+  const msg = el('div', { class: 'muted small' });
+  let items = [];
+  const draw = (playing = -1) => {
+    staff.innerHTML = writtenSvg(items, mus.clef, playing);
+    if (playing >= 0) { const sv = staff.firstChild; const x = 74 + playing * 40; if (x > staff.scrollLeft + staff.clientWidth - 40 || x < staff.scrollLeft) staff.scrollLeft = x - 60; }
+  };
+  const update = () => {
+    mus.wText = inp.value; saveMusW();
+    try { items = parseWritten(inp.value); msg.textContent = items.length ? `${items.filter((n) => !n.rest && !n.bar).length} Noten` : 'Schreib oben Notennamen hinein.'; msg.className = 'muted small'; }
+    catch (e) { msg.textContent = `„${e.message}“ kenne ich nicht. Beispiele: c′ oder c' · cis′ · es″ · b · H · g'/2 · p (Pause) · |`; msg.className = 'eq-err'; }
+    draw();
+  };
+  inp.addEventListener('input', update);
+  const clefSeg = el('div', { class: 'segmented small-seg' }, Object.entries(CLEFS).map(([k, c]) => el('button', { class: mus.clef === k ? 'active' : '', onclick: (e) => { mus.clef = k; saveMusW(); $$('button', e.currentTarget.parentElement).forEach((b) => b.classList.toggle('active', b === e.currentTarget)); draw(); } }, c.name)));
+  const ins = (t) => { const s = inp.selectionStart ?? inp.value.length; inp.value = inp.value.slice(0, s) + t + inp.value.slice(inp.selectionEnd ?? s); inp.focus(); inp.setSelectionRange(s + t.length, s + t.length); update(); };
+  const card = el('div', { class: 'card' },
+    el('h2', {}, '✍️ Noten schreiben'),
+    el('p', { class: 'muted small' }, 'Tippe Notennamen ein, ich zeichne die Noten. Oktaven wie in der Schule: C (groß), c (klein), c′ (eingestrichen), c″ (zweigestrichen). Statt ′ geht auch ein Apostroph.'),
+    el('div', { class: 'row gap wrap' }, el('span', { class: 'muted small' }, 'Schlüssel:'), clefSeg),
+    inp,
+    el('div', { class: 'nw-keys' }, ['′', 'is', 'es', '/1', '/2', '/4', '/8', '.', 'p', '|'].map((t) => el('button', { class: 'chip-pick plain', onclick: () => ins(t === '′' ? "'" : t === '|' ? ' | ' : t) }, t === '/1' ? '𝅝 ganze' : t === '/2' ? '𝅗𝅥 halbe' : t === '/4' ? '♩ Viertel' : t === '/8' ? '♪ Achtel' : t === '.' ? '· Punkt' : t === 'p' ? '𝄽 Pause' : t === '|' ? '| Takt' : t === 'is' ? '♯ is' : t === 'es' ? '♭ es' : "′ höher"))),
+    staff, msg,
+    el('div', { class: 'row gap wrap' },
+      el('button', { class: 'btn primary', onclick: () => playWritten(items, (i) => draw(i)) }, '▶ Abspielen'),
+      el('button', { class: 'btn', onclick: () => { writtenTimer.forEach(clearTimeout); draw(); } }, '■ Stopp'),
+      el('button', { class: 'btn', onclick: () => exportStaffPng(staff.querySelector('svg')).catch(() => toast('Bild ging leider nicht')) }, '🖼 Als Bild'),
+      el('button', { class: 'btn', onclick: () => { inp.value = "c' d' e' f' g' a' h' c''"; update(); } }, 'Tonleiter')));
+  setTimeout(update, 0);
+  return card;
+}
+function saveMusW() { saveMus(); const s = JSON.parse(localStorage.getItem('schulplaner.music') || '{}'); s.wText = mus.wText; s.clef = mus.clef; localStorage.setItem('schulplaner.music', JSON.stringify(s)); }

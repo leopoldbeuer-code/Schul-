@@ -5151,7 +5151,7 @@ function renderKlasse() {
   }
   // 3. In der Klasse: oben kompakt, darunter drei Bereiche
   const posts = k.posts.filter((p) => classFilter === 'all' || p.type === classFilter);
-  const openQuestions = k.posts.filter((p) => p.type === 'frage' && !k.posts.some((x) => x.replyTo === p.id));
+  const openQuestions = k.posts.filter((p) => p.type === 'frage' && !isQuick(p) && !k.posts.some((x) => x.replyTo === p.id));
   const tabs = [['feed', '📰 Neues'], ['plan', '🗓 Plan'], ['rank', '🏆 Rang'], ['info', '👥 Klasse']];
   const header = el('div', { class: 'k-head card' },
     el('div', { class: 'k-avatar' }, (k.cls.name || '?').slice(0, 2).toUpperCase()),
@@ -5173,6 +5173,7 @@ function renderKlasse() {
         el('div', { class: 'compose-types' }, Object.entries(POST_TYPES).map(([id, t]) => el('button', {
           class: 'ct', onclick: () => openCompose(id),
         }, el('span', {}, t.icon), t.name)))),
+      quickChatCard(),
       el('div', { class: 'feed-filter' }, [['all', 'Alle'], ['hw', 'Hausaufgaben'], ['test', 'Tests'], ['protokoll', 'Protokolle'], ['frage', 'Fragen']].map(([id, n]) =>
         el('button', { class: `chip-pick plain ${classFilter === id ? 'on' : ''}`, onclick: () => { classFilter = id; renderKlasse(); } }, n))),
       posts.length ? feedByDay(posts) : el('div', { class: 'empty-state' }, classFilter === 'all' ? 'Noch nichts hier. Teil die erste Hausaufgabe!' : 'Dazu gibt es noch nichts.'),
@@ -5346,6 +5347,23 @@ function feedByDay(posts) {
   }
   return el('div', { class: 'feed' }, groups.map((g) => [el('p', { class: 'feed-day' }, g.label), ...g.items.map(postCard)]).flat());
 }
+/* Schnell-Chat wie in Spielen: feste Nachrichten mit einem Tipp, ohne freie Texteingabe */
+const QUICK_MSGS = ['Was haben wir auf? 📚', 'Fällt morgen was aus? 🤔', 'Kann jemand die Hausaufgabe schicken? 🙏', 'Bin heute krank 🤒', 'Wann ist der nächste Test? 📝', 'Was brauchen wir morgen? 🎒', 'Hab’s verstanden! 💡', 'Danke! 🙏', 'Viel Glück beim Test! 🍀', 'Bis morgen! 👋'];
+const QUICK_MARK = '⚡ ';
+const isQuick = (p) => typeof p.text === 'string' && p.text.startsWith(QUICK_MARK);
+let quickAt = 0;
+function quickChatCard() {
+  return el('div', { class: 'card quick-chat' },
+    el('div', { class: 'row gap' }, el('b', { class: 'grow' }, '⚡ Schnell-Chat'), el('span', { class: 'muted small' }, 'ein Tipp = gesendet')),
+    el('div', { class: 'quick-msgs' }, QUICK_MSGS.map((m) => el('button', { class: 'quick-msg', onclick: (ev) => {
+      if (Date.now() - quickAt < 15000) { toast('Kurz warten, dann kannst du wieder schreiben ⏳'); return; }
+      quickAt = Date.now();
+      withBusy(ev.currentTarget, async () => {
+        try { await ClassStore.post({ type: 'frage', subject: '', date: todayIso(), text: QUICK_MARK + m, replyTo: null }); buzz(8); toast('Gesendet ✓'); renderKlasse(); }
+        catch (x) { quickAt = 0; toast(classErrorText(x)); }
+      });
+    } }, m))));
+}
 function composeCard() {
   const subj = el('input', { list: 'subject-options', placeholder: 'Fach', autocomplete: 'off', value: composeReply?.subject || '' });
   const date = el('input', { type: 'date', value: composeReply?.date || (composeType === 'frage' || composeType === 'protokoll' ? todayIso() : iso(nextSchoolDay(new Date()))) });
@@ -5388,6 +5406,17 @@ function openCompose(type, replyTo) {
 }
 function postCard(p) {
   const k = state.klasse;
+  if (isQuick(p)) {
+    const mine = p.author === k.username;
+    return el('article', { class: `post quick ${mine ? 'mine' : ''}` },
+      el('span', { class: 'avatar' }, (p.author || '?').slice(0, 1).toUpperCase()),
+      el('div', { class: 'quick-body' }, el('span', { class: 'small muted' }, el('b', {}, p.author), ` · ${timeAgo(p.created)}`), el('p', { class: 'quick-text' }, p.text.slice(QUICK_MARK.length))),
+      (mine || k.cls.owner === k.username) && el('button', { class: 'btn small-btn report', title: 'Löschen', 'aria-label': 'Nachricht löschen', onclick: () => {
+        if (!confirm('Diese Nachricht löschen?')) return;
+        ClassStore.remove(p).then(() => toast('Gelöscht')).catch((x) => toast(classErrorText(x))).finally(renderKlasse);
+      } }, '🗑'),
+      !mine && el('button', { class: 'btn small-btn report', title: 'Melden', 'aria-label': 'Nachricht melden', onclick: () => openReport(p) }, '⚑'));
+  }
   const t = POST_TYPES[p.type];
   const mine = p.author === k.username;
   const taken = p.type === 'hw' ? state.homework.some((h) => h.fromPost === p.id) : p.type === 'test' ? state.events.some((e) => e.fromPost === p.id) : false;

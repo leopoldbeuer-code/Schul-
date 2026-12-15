@@ -83,7 +83,7 @@
     <ul>
       <li>dein Benutzername,</li>
       <li>dein Passwort, nur als nicht umkehrbarer Hash (niemand kann es lesen),</li>
-      <li>dein Wiederherstellungscode, ebenfalls nur als Hash,</li>
+      <li>dein Notfall-Code (zum Zurücksetzen des Passworts), ebenfalls nur als Hash,</li>
       <li>deine App-Daten (siehe Punkt 4), damit sie auf deinen Geräten synchronisiert werden,</li>
       <li>technische Daten der Anmeldung (Zeitpunkt, IP-Adresse) zur Sicherheit.</li>
     </ul>
@@ -100,13 +100,23 @@
     <p>Wenn du ein Foto von einer Vokabelliste machst, wird es direkt auf deinem Gerät ausgewertet. Das Foto wird nicht hochgeladen und nicht gespeichert.</p>
 
     <h3>8. Klasse</h3>
-    <p>Die Klassen-Funktion gibt es nur mit Konto (ab 16). Wenn du eine Klasse gründest oder einer beitrittst, speichern wir auf dem Server (Supabase, siehe oben): den Namen und die Beschreibung der Klasse, den Einladungscode, wer Mitglied ist (dein Benutzername), deine Punkte in der Rangliste, deine Beiträge (Art, Fach, Datum, Text), „Hilfreich“-Markierungen, einen geteilten Stundenplan sowie gemeldete Ausfälle und Vertretungen. Das sehen nur die Mitglieder derselben Klasse. Ausfälle und Vertretungen werden nach 14 Tagen nicht mehr angezeigt.</p>
-    <p>Wenn du einen Beitrag meldest, speichern wir die Meldung (Grund, optionale Notiz, deinen Benutzernamen, den gemeldeten Beitrag), damit wir sie prüfen können. Nach drei Meldungen wird ein Beitrag automatisch ausgeblendet. Der Gründer einer Klasse kann Mitglieder entfernen. Rechtsgrundlage ist die Erfüllung des Nutzungsvertrags (Art. 6 Abs. 1 lit. b DSGVO) und unser berechtigtes Interesse an einer sicheren Klasse (lit. f). Wenn du die Klasse verlässt oder dein Konto löschst, wird deine Mitgliedschaft gelöscht; mit dem Konto werden auch deine Beiträge gelöscht.</p>
+    <p>Die Klassen-Funktion gibt es nur mit Konto (ab 16). Wenn du eine Klasse gründest oder einer beitrittst, speichern wir auf dem Server (Supabase, siehe oben): den Namen und die Beschreibung der Klasse, den Einladungscode, wer Mitglied ist (dein Benutzername), deine Punkte in der Rangliste, deine Beiträge (Art, Fach, Datum, Text) einschließlich der Nachrichten aus dem Schnell-Chat (fest vorgegebene Sätze, kein freier Text), „Hilfreich“-Markierungen, einen geteilten Stundenplan sowie gemeldete Ausfälle und Vertretungen. Das sehen nur die Mitglieder derselben Klasse. Ausfälle und Vertretungen werden nach 14 Tagen nicht mehr angezeigt.</p>
+    <p>Wenn du einen Beitrag meldest, speichern wir die Meldung (Grund, optionale Notiz, deinen Benutzernamen, den gemeldeten Beitrag), damit wir sie prüfen können. Nach drei Meldungen wird ein Beitrag automatisch ausgeblendet. Über neue Meldungen werden wir per E-Mail benachrichtigt. Dafür nutzen wir den Dienst Resend (Resend, Inc., USA). In dieser E-Mail stehen der Grund, die Notiz, der gemeldete Beitrag und die beteiligten Benutzernamen. Für die Übermittlung in die USA nutzen wir die EU-Standardvertragsklauseln. Der Gründer einer Klasse kann Mitglieder entfernen. Rechtsgrundlage ist die Erfüllung des Nutzungsvertrags (Art. 6 Abs. 1 lit. b DSGVO) und unser berechtigtes Interesse an einer sicheren Klasse (lit. f). Wenn du die Klasse verlässt oder dein Konto löschst, wird deine Mitgliedschaft gelöscht; mit dem Konto werden auch deine Beiträge gelöscht.</p>
     <h3>8a. Weiterempfehlen</h3>
     <p>Wenn du die App mit deinem persönlichen Link teilst, enthält er deinen Benutzernamen. Erstellt jemand über diesen Link ein Konto, speichern wir, wer wen eingeladen hat, damit ihr beide die Münzen-Belohnung nur einmal bekommt. Münzen haben keinen Geldwert.</p>
 
-    <h3>9. Erinnerungen</h3>
+    <h3>8b. Gutschein-Codes und Münzen</h3>
+    <p>Gutschein-Codes werden direkt in der App geprüft. Welche Codes du eingelöst hast, wird nur bei deinen App-Daten gespeichert (ohne Konto auf deinem Gerät, mit Konto zusätzlich synchronisiert).</p>
+
+    <h3>9. Erinnerungen und Kalender</h3>
     <p>Erinnerungen werden direkt von deinem Gerät erzeugt. Dafür werden keine Daten an einen Server geschickt.</p>
+    <p>Wenn du einen Test oder eine Hausaufgabe „in den Kalender“ einträgst, erstellt die App auf deinem Gerät eine Kalenderdatei (.ics), die du in deinem Kalender öffnest, zum Beispiel im Apple-Kalender. Dabei wird nichts an uns geschickt. Tippst du auf „Google“, öffnet sich der Google Kalender (Google Ireland Limited, Gordon House, Barrow Street, Dublin 4, Irland) mit dem Titel, dem Datum und der Beschreibung des Termins. Dafür gilt die Datenschutzerklärung von Google.</p>
+
+    <h3>9a. Feedback</h3>
+    <p>Wenn du über „Fehler melden oder Idee schicken“ schreibst, öffnet sich dein E-Mail-Programm. Die E-Mail enthält deine Nachricht, die App-Version und technische Angaben zu deinem Gerät und Browser, damit wir Fehler finden können. Wir nutzen sie nur, um dein Anliegen zu bearbeiten (Art. 6 Abs. 1 lit. f DSGVO), und löschen sie, wenn sie erledigt ist.</p>
+
+    <h3>9b. Was nur auf deinem Gerät passiert</h3>
+    <p>Taschenrechner, Graphen, das Musik-Tool (Klavier, Noten schreiben, Abspielen), der Fokus-Timer, Flix und die Schrift-Funktion laufen komplett auf deinem Gerät. Dafür werden keine Daten an einen Server geschickt.</p>
 
     <h3>10. Kinder und Jugendliche</h3>
     <p>NextClassmate richtet sich an Schülerinnen und Schüler. Beim ersten Öffnen fragen wir, ob du mindestens 16 Jahre alt bist (vgl. Art. 8 DSGVO). Die Antwort wird nur auf deinem Gerät gespeichert. Wer jünger als 16 ist, nutzt NextClassmate ohne Konto und ohne Klassen-Funktion. Dann bleiben alle Daten nur auf dem eigenen Gerät und werden nicht an uns übertragen.</p>
@@ -115,7 +125,7 @@
     <p>Du hast das Recht auf Auskunft (Art. 15), Berichtigung (Art. 16), Löschung (Art. 17), Einschränkung der Verarbeitung (Art. 18), Datenübertragbarkeit (Art. 20, zum Beispiel über „Sicherung speichern“ in den Einstellungen) und Widerspruch (Art. 21 DSGVO). Schreib dafür einfach an <a href="mailto:leopold.beuer@icloud.com">leopold.beuer@icloud.com</a>. Außerdem kannst du dich bei einer Datenschutz-Aufsichtsbehörde beschweren, zum Beispiel bei der Behörde deines Bundeslandes.</p>
 
     <h3>12. Sicherheit</h3>
-    <p>Alle Verbindungen sind per HTTPS verschlüsselt. Passwörter und Wiederherstellungscodes werden nie im Klartext gespeichert.</p>
+    <p>Alle Verbindungen sind per HTTPS verschlüsselt. Passwörter und Notfall-Codes werden nie im Klartext gespeichert.</p>
   </section>
 
   <section id="nutzung">
@@ -131,17 +141,17 @@
     <h3>3. Dein Konto</h3>
     <ul>
       <li>Jeder Benutzername kann nur einmal vergeben werden. Er darf niemanden beleidigen und sich nicht als eine andere Person ausgeben.</li>
-      <li>Halte dein Passwort und deinen Wiederherstellungscode geheim. Du bist für alles verantwortlich, was über dein Konto passiert.</li>
+      <li>Halte dein Passwort und deinen Notfall-Code geheim. Du bist für alles verantwortlich, was über dein Konto passiert.</li>
       <li>Ein Konto und die Klassen-Funktion gibt es ab 16 Jahren. Jüngere nutzen NextClassmate ohne Konto, die Daten bleiben dann auf dem Gerät.</li>
       <li>Du kannst dein Konto jederzeit in den Einstellungen löschen.</li>
     </ul>
 
     <h3>4. Regeln in der Klasse</h3>
-    <p>Wenn du Beiträge teilst (zum Beispiel Hausaufgaben, Tests, Protokolle oder Fragen), gilt:</p>
+    <p>Wenn du Beiträge teilst (zum Beispiel Hausaufgaben, Tests, Protokolle, Fragen, den Stundenplan oder Nachrichten im Schnell-Chat), gilt:</p>
     <ul>
       <li>Kein Mobbing, keine Beleidigungen, keine Drohungen, keine Hetze.</li>
       <li>Keine Fotos, Namen oder Daten von anderen Personen ohne deren Erlaubnis. Das gilt auch für Lehrkräfte.</li>
-      <li>Nichts Verbotenes, Gewalttätiges oder Sexuelles, keine Werbung und kein Spam.</li>
+      <li>Nichts Verbotenes, Gewalttätiges oder Sexuelles, keine Werbung und kein Spam. Das gilt auch für den Schnell-Chat: Bitte nicht dieselbe Nachricht immer wieder schicken.</li>
       <li>Keine Inhalte, an denen andere die Rechte haben, etwa abfotografierte Schulbücher oder Lösungshefte.</li>
       <li>Teile nur, was stimmt. Absichtlich falsche Hausaufgaben oder Termine sind nicht erlaubt.</li>
     </ul>
@@ -151,7 +161,7 @@
     <p>Jeder kann Beiträge melden, die gegen diese Regeln verstoßen. Gemeldete Beiträge werden geprüft. Bei Verstößen können Beiträge gelöscht und Konten vorübergehend oder dauerhaft gesperrt werden. Bei schweren Verstößen kann der Anbieter auch ohne Vorwarnung sperren.</p>
 
     <h3>6. Münzen und Belohnungen</h3>
-    <p>Münzen, Level und freigeschaltete Designs sind nur Spielspaß in der App. Sie haben keinen Geldwert, können nicht gekauft, verkauft oder ausgezahlt werden.</p>
+    <p>Münzen, Level und freigeschaltete Designs sind nur Spielspaß in der App. Sie haben keinen Geldwert, können nicht mit echtem Geld gekauft, verkauft oder ausgezahlt werden. Gutschein-Codes und die Belohnung fürs Weiterempfehlen gibt es nur einmal pro Person. Codes und Belohnungen können jederzeit geändert oder beendet werden. Wer mit Tricks unberechtigt Münzen sammelt, dem können sie wieder abgezogen werden.</p>
 
     <h3>7. Änderungen</h3>
     <p>Diese Bedingungen können angepasst werden, etwa wenn neue Funktionen dazukommen. Über wichtige Änderungen wirst du in der App informiert.</p>
