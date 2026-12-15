@@ -27,7 +27,7 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icons/icon-192.png" type="image/png">
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-  <link rel="stylesheet" href="styles.css?v=2.23">
+  <link rel="stylesheet" href="styles.css?v=2.24">
 </head>
 <body>
   <!-- Altersabfrage beim ersten Öffnen -->
@@ -54,8 +54,12 @@
       <!-- Anmelden / Konto erstellen -->
       <form id="login-account" class="login-email" novalidate>
         <div class="segmented login-seg" role="tablist">
-          <button type="button" data-mode="login" class="active" role="tab">Anmelden</button>
-          <button type="button" data-mode="signup" role="tab">Konto erstellen</button>
+          <button type="button" data-mode="signup" role="tab">✨ Neu hier</button>
+          <button type="button" data-mode="login" class="active" role="tab">🔑 Anmelden</button>
+        </div>
+        <div class="login-mode-head" id="login-mode-head">
+          <h2 id="login-mode-title">Konto erstellen</h2>
+          <p id="login-mode-sub">Neu bei NextClassmate? Denk dir einen Benutzernamen und ein Passwort aus.</p>
         </div>
         <p id="login-offline-note" class="login-note" hidden>🔧 Konten werden gerade eingerichtet. Bis dahin kannst du NextClassmate schon ohne Konto nutzen, deine Daten bleiben dann auf diesem Gerät.</p>
         <input name="username" placeholder="Benutzername" autocomplete="username" autocapitalize="off" autocorrect="off" spellcheck="false" maxlength="20" required>
@@ -64,6 +68,7 @@
         <p id="login-hint" class="login-hint" hidden>3 bis 20 Zeichen: Buchstaben, Zahlen, _ . - · Passwort mindestens 8 Zeichen<br>Mit „Konto erstellen“ stimmst du den <a href="rechtliches.html#nutzung">Nutzungsbedingungen</a> zu. Infos zu deinen Daten: <a href="rechtliches.html#datenschutz">Datenschutz</a>.</p>
         <p id="login-error" class="login-error" role="alert" hidden></p>
         <button class="login-btn primary" type="submit" id="login-submit"><span>Anmelden</span></button>
+        <button class="login-switch" type="button" id="login-switch"></button>
         <div class="login-links">
           <button class="login-back" type="button" id="login-forgot">Passwort vergessen?</button>
           <button class="login-back" type="button" id="login-local">Ohne Konto weiter</button>
@@ -510,7 +515,7 @@
           <a class="legal-link" href="rechtliches.html#nutzung"><span>📜</span><b>Nutzungsbedingungen</b><small>Regeln, auch für die Klasse</small></a>
         </div>
       </div>
-      <p class="muted small center">NextClassmate · Version 2.23</p>
+      <p class="muted small center">NextClassmate · Version 2.24</p>
     </section>
   </main>
 
@@ -873,8 +878,8 @@
   <datalist id="subject-options"></datalist>
   <div id="toast" role="status" aria-live="polite"></div>
 
-  <script src="config.js?v=2.23"></script>
-  <script src="app.js?v=2.23"></script>
-  <script src="calc.js?v=2.23"></script>
+  <script src="config.js?v=2.24"></script>
+  <script src="app.js?v=2.24"></script>
+  <script src="calc.js?v=2.24"></script>
 </body>
 </html>

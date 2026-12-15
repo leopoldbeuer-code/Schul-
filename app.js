@@ -1369,6 +1369,7 @@ async function sb(path, { method = 'GET', body, token, headers = {} } = {}) {
   return data;
 }
 function saveSession(s, username) {
+  try { localStorage.setItem('schulplaner.hadAccount', '1'); } catch (e) { /* egal */ }
   const old = getAuth() || {};
   setAuth({
     mode: 'account',
@@ -1441,8 +1442,22 @@ function setLoginMode(mode) {
   f.password.autocomplete = mode === 'signup' ? 'new-password' : 'current-password';
   $('#login-hint').hidden = mode !== 'signup';
   $('#login-forgot').hidden = mode !== 'login';
-  $('#login-submit span').textContent = mode === 'signup' ? 'Konto erstellen' : 'Anmelden';
+  $('#login-submit span').textContent = mode === 'signup' ? '✨ Konto erstellen' : 'Anmelden';
+  $('#login-mode-title').textContent = mode === 'signup' ? 'Neues Konto erstellen' : 'Willkommen zurück 👋';
+  $('#login-mode-sub').textContent = mode === 'signup'
+    ? 'Du bist neu? Denk dir einen Benutzernamen und ein Passwort aus. Ein Konto brauchst du nur einmal.'
+    : 'Du hast schon ein Konto? Melde dich mit deinem Benutzernamen und Passwort an.';
+  $('#login-switch').innerHTML = mode === 'signup'
+    ? 'Du hast schon ein Konto? <b>Hier anmelden</b>'
+    : 'Noch kein Konto? <b>Neues Konto erstellen</b>';
+  $('#login-account').dataset.mode = mode;
   loginError('');
+}
+$('#login-switch').addEventListener('click', () => setLoginMode(loginMode === 'signup' ? 'login' : 'signup'));
+function loginErrorAction(msg, label, fn) {
+  loginError(msg);
+  const p = $('#login-account .login-error');
+  p.append(el('button', { type: 'button', class: 'login-error-btn', onclick: fn }, label));
 }
 function loginError(msg, form = '#login-account') {
   const p = $(`${form} .login-error`);
@@ -1455,14 +1470,15 @@ function showLogin(prefill = '') {
   $('#login').hidden = false;
   loginPanel('#login-account');
   const f = $('#login-account');
-  setLoginMode('login');
+  // Neue Geräte starten mit "Konto erstellen", wer hier schon ein Konto hatte, mit "Anmelden"
+  setLoginMode(prefill || localStorage.getItem('schulplaner.hadAccount') ? 'login' : 'signup');
   // Ohne Supabase-Werte: nur "Ohne Konto starten" anbieten
   const on = accountsOn();
   $('#login-offline-note').hidden = on;
   $('#login-offline-note').textContent = isUnder16()
     ? '🔒 Unter 16 nutzt du NextClassmate ohne Konto. Das geht genauso gut: Alles bleibt sicher auf diesem Gerät.'
     : '🔧 Konten werden gerade eingerichtet. Bis dahin kannst du NextClassmate schon ohne Konto nutzen, deine Daten bleiben dann auf diesem Gerät.';
-  [f.username, f.password, f.password2, $('.login-seg'), $('#login-submit'), $('#login-hint')].forEach((n) => { if (!on) n.hidden = true; else if (n !== f.password2 && n.id !== 'login-hint') n.hidden = false; });
+  [f.username, f.password, f.password2, $('.login-seg'), $('#login-submit'), $('#login-hint'), $('#login-mode-head'), $('#login-switch')].forEach((n) => { if (!on) n.hidden = true; else if (n !== f.password2 && n.id !== 'login-hint') n.hidden = false; });
   if (!on) $('#login-forgot').hidden = true;
   $('#login-local').textContent = on ? 'Ohne Konto weiter' : 'Ohne Konto starten';
   $('#login-local').classList.toggle('login-btn', !on);
@@ -1525,7 +1541,21 @@ async function signIn(username, pw, { newRecovery = false } = {}) {
     await syncAfterLogin();
     if (newRecovery) { await showRecovery(); return; }
     afterLogin();
-  } catch (e) { loginError(authErrorText(e, 'login')); }
+  } catch (e) {
+    // Gibt es den Namen überhaupt? Sonst direkt zum Konto-Erstellen schicken
+    if (e.code === 'invalid_credentials' || e.status === 400) {
+      try {
+        const free = await sb('/rest/v1/rpc/username_available', { method: 'POST', body: { name: username } });
+        if (free === true) {
+          return loginErrorAction(`Den Namen „${username}“ gibt es noch nicht. Willst du damit ein neues Konto erstellen?`, '✨ Ja, Konto erstellen', () => {
+            const f = $('#login-account'); const pw = f.password.value;
+            setLoginMode('signup'); f.password.value = pw; f.password2.value = ''; f.password2.focus();
+          });
+        }
+      } catch (x) { /* dann normale Meldung */ }
+    }
+    loginError(authErrorText(e, 'login'));
+  }
 }
 async function signUp(username, pw) {
   try {

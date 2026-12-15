@@ -1708,3 +1708,14 @@ dialog.focus-dlg[open] { animation: focusIn .6s var(--ease-spring, ease) both; }
   .cp-table .cp-badge { font-size: 9px; padding: 1px 4px; }
   .cp-status .btn { width: 100%; }
 }
+
+/* Anmelden vs. Konto erstellen 2.24 */
+.login-mode-head h2 { margin: 4px 0 2px; font-size: 22px; }
+.login-mode-head p { margin: 0 0 4px; color: var(--muted); font-size: 14px; line-height: 1.4; }
+#login-account[data-mode="signup"] .login-seg button[data-mode="signup"].active,
+#login-account[data-mode="login"] .login-seg button[data-mode="login"].active { font-weight: 700; }
+.login-switch { border: 1.5px solid var(--line); background: var(--card); color: var(--text); border-radius: 14px; padding: 12px; font-size: 15px; cursor: pointer; }
+.login-switch b { color: var(--accent); }
+.login-switch[hidden] { display: none; }
+.login-error-btn { display: block; width: 100%; margin-top: 8px; border: none; border-radius: 10px; padding: 10px; font-weight: 700; font-size: 15px; background: var(--grad); color: #fff; cursor: pointer; }
+.login-mode-head[hidden] { display: none; }
