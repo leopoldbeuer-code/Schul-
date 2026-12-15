@@ -13,7 +13,7 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icons/icon-192.png" type="image/png">
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-  <link rel="stylesheet" href="styles.css?v=2.4">
+  <link rel="stylesheet" href="styles.css?v=2.5">
 </head>
 <body>
   <!-- Anmeldung -->
@@ -24,25 +24,43 @@
         <img src="icons/icon-192.png" alt="" width="52" height="52">
         <h1>Klassly</h1>
       </div>
-      <div id="login-buttons" class="login-buttons">
-        <button class="login-btn apple" data-method="apple">
-          <svg viewBox="0 0 384 512" aria-hidden="true"><path fill="currentColor" d="M318.7 268.7c-.2-36.7 16.4-64.4 50-84.8-18.8-26.9-47.2-41.7-84.7-44.6-35.5-2.8-74.3 20.7-88.5 20.7-15 0-49.4-19.7-76.4-19.7C63.3 141.2 4 184.8 4 273.5q0 39.3 14.4 81.2c12.8 36.7 59 126.7 107.2 125.2 25.2-.6 43-17.9 75.8-17.9 31.8 0 48.3 17.9 76.4 17.9 48.6-.7 90.4-82.5 102.6-119.3-65.2-30.7-61.7-90-61.7-91.9zm-56.6-164.2c27.3-32.4 24.8-61.9 24-72.5-24.1 1.4-52 16.4-67.9 34.9-17.5 19.8-27.8 44.3-25.6 71.9 26.1 2 49.9-11.4 69.5-34.3z"/></svg>
-          <span>Mit Apple fortfahren</span>
-        </button>
-        <button class="login-btn google" data-method="google">
-          <svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2c-2 1.5-4.5 2.4-7.2 2.4-5.2 0-9.6-3.3-11.3-7.9l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg>
-          <span>Mit Google fortfahren</span>
-        </button>
-        <button class="login-btn email" data-method="email">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" d="M3 6h18v12H3zM3 7l9 6 9-6"/></svg>
-          <span>Mit E-Mail fortfahren</span>
-        </button>
-      </div>
-      <form id="login-email" class="login-email" hidden>
-        <input name="email" type="email" placeholder="deine@email.de" autocomplete="email" required>
-        <button class="login-btn primary" type="submit"><span>Weiter</span></button>
-        <button class="login-back" type="button" id="login-email-back">Zurück</button>
+      <!-- Anmelden / Konto erstellen -->
+      <form id="login-account" class="login-email" novalidate>
+        <div class="segmented login-seg" role="tablist">
+          <button type="button" data-mode="login" class="active" role="tab">Anmelden</button>
+          <button type="button" data-mode="signup" role="tab">Konto erstellen</button>
+        </div>
+        <p id="login-offline-note" class="login-note" hidden>🔧 Konten werden gerade eingerichtet. Bis dahin kannst du Klassly schon ohne Konto nutzen, deine Daten bleiben dann auf diesem Gerät.</p>
+        <input name="username" placeholder="Benutzername" autocomplete="username" autocapitalize="off" autocorrect="off" spellcheck="false" maxlength="20" required>
+        <input name="password" type="password" placeholder="Passwort" autocomplete="current-password" minlength="8" required>
+        <input name="password2" type="password" placeholder="Passwort wiederholen" autocomplete="new-password" hidden>
+        <p id="login-hint" class="login-hint" hidden>3 bis 20 Zeichen: Buchstaben, Zahlen, _ . - · Passwort mindestens 8 Zeichen</p>
+        <p id="login-error" class="login-error" role="alert" hidden></p>
+        <button class="login-btn primary" type="submit" id="login-submit"><span>Anmelden</span></button>
+        <div class="login-links">
+          <button class="login-back" type="button" id="login-forgot">Passwort vergessen?</button>
+          <button class="login-back" type="button" id="login-local">Ohne Konto weiter</button>
+        </div>
       </form>
+      <!-- Passwort vergessen: Wiederherstellungscode -->
+      <form id="login-reset" class="login-email" novalidate hidden>
+        <h2 class="profile-q">Passwort zurücksetzen</h2>
+        <p class="muted small">Gib deinen Benutzernamen und den Wiederherstellungscode ein, den du beim Erstellen deines Kontos bekommen hast.</p>
+        <input name="username" placeholder="Benutzername" autocomplete="username" autocapitalize="off" spellcheck="false" maxlength="20">
+        <input name="code" placeholder="Wiederherstellungscode" autocapitalize="characters" autocorrect="off" spellcheck="false" class="mono">
+        <input name="password" type="password" placeholder="Neues Passwort (mind. 8 Zeichen)" autocomplete="new-password">
+        <p class="login-error" role="alert" hidden></p>
+        <button class="login-btn primary" type="submit"><span>Passwort ändern</span></button>
+        <button class="login-back" type="button" id="login-reset-back">Zurück</button>
+      </form>
+      <!-- Nach dem Erstellen: Code einmal zeigen -->
+      <div id="login-recovery" class="login-email" hidden>
+        <h2 class="profile-q">🔑 Dein Wiederherstellungscode</h2>
+        <p class="muted small">Damit kannst du dein Passwort zurücksetzen, falls du es vergisst. Schreib ihn auf oder mach einen Screenshot. Du siehst ihn nur jetzt.</p>
+        <div class="recovery-code mono" id="recovery-code"></div>
+        <button class="login-btn" type="button" id="recovery-copy"><span>Kopieren</span></button>
+        <button class="login-btn primary" type="button" id="recovery-done"><span>Ich habe ihn notiert</span></button>
+      </div>
       <form id="login-profile" class="login-email" hidden>
         <h2 class="profile-q">Fast geschafft! Erzähl kurz von dir.</h2>
         <input name="name" placeholder="Dein Vorname" autocomplete="given-name" required>
@@ -418,10 +436,11 @@
         </div>
       </div>
 
-      <div class="card">
+      <div class="card" id="account-card">
         <h2>Konto</h2>
-        <p class="muted small" id="account-info"></p>
-        <button id="logout" class="btn">Abmelden</button>
+        <p class="small" id="account-info"></p>
+        <p class="muted small" id="account-sync"></p>
+        <div class="row gap wrap" id="account-actions"></div>
       </div>
 
       <div class="card danger-zone">
@@ -431,7 +450,7 @@
       </div>
 
       <button class="btn wide-btn" id="tutorial-again">Kurze Einführung nochmal ansehen</button>
-      <p class="muted small center">Klassly · Version 2.4</p>
+      <p class="muted small center">Klassly · Version 2.5</p>
     </section>
   </main>
 
@@ -767,9 +786,22 @@
     </form>
   </dialog>
 
+  <dialog id="dlg-sync">
+    <form method="dialog" class="dlg">
+      <h2>Welche Daten behalten?</h2>
+      <p class="muted small">Auf diesem Gerät und in deinem Konto sind unterschiedliche Daten gespeichert. Welche sollen ab jetzt auf allen Geräten gelten?</p>
+      <p class="small" id="sync-compare"></p>
+      <div class="dlg-actions col">
+        <button value="server" class="btn primary">Daten aus meinem Konto laden</button>
+        <button value="local" class="btn">Daten von diesem Gerät behalten</button>
+      </div>
+    </form>
+  </dialog>
+
   <datalist id="subject-options"></datalist>
   <div id="toast" role="status" aria-live="polite"></div>
 
-  <script src="app.js?v=2.4"></script>
+  <script src="config.js?v=2.5"></script>
+  <script src="app.js?v=2.5"></script>
 </body>
 </html>

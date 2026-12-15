@@ -102,6 +102,7 @@ function save() {
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
     if (typeof updateBadge === 'function') updateBadge();
+    try { markDirty(); } catch (e) { /* Sync-Code noch nicht geladen */ }
   } catch (e) {
     toast('Speichern fehlgeschlagen');
   }
@@ -889,10 +890,7 @@ function renderSettings() {
     b.classList.toggle('locked', locked);
     b.textContent = locked ? '🔒' : '';
   });
-  const auth = getAuth();
-  $('#account-info').textContent = auth
-    ? `Angemeldet mit ${METHOD_NAMES[auth.method] || auth.method}${auth.email ? ` (${auth.email})` : ''}. Hinweis: Die Anmeldung ist noch eine Vorschau, deine Daten bleiben weiterhin nur auf diesem Gerät.`
-    : '';
+  refreshAccountCard();
   $$('#theme-switch button').forEach((b) => b.classList.toggle('active', b.dataset.theme === state.settings.theme));
 }
 
@@ -1312,38 +1310,141 @@ setupDialog(dlgBackup, (action, f) => {
   if (action === 'save') return false; // Enter im Erstellen-Modus: offen lassen
 });
 
-/* ---------- Anmeldung (vorerst nur Design, noch ohne echtes Konto) ---------- */
+/* ---------- Konto: Benutzername + Passwort (Supabase) ---------- */
+// Ohne Werte in config.js läuft die App im "Nur dieses Gerät"-Modus.
 const AUTH_KEY = 'schulplaner.auth';
-const LAST_METHOD_KEY = 'schulplaner.lastMethod';
-const METHOD_NAMES = { apple: 'Apple', google: 'Google', email: 'E-Mail' };
+const SYNC_KEY = 'schulplaner.sync';
+const CFG = window.KLASSLY_CONFIG || {};
+const ACCOUNTS_READY = !!(CFG.supabaseUrl && CFG.supabaseAnonKey);
+const API = (CFG.supabaseUrl || '').replace(/\/+$/, '');
+const USERNAME_RE = /^[a-zA-Z0-9_.-]{3,20}$/;
+const AUTH_DOMAIN = CFG.authDomain || 'klassly.local';
 
 function getAuth() {
   try { return JSON.parse(localStorage.getItem(AUTH_KEY)); } catch (e) { return null; }
 }
+function setAuth(a) {
+  if (a) localStorage.setItem(AUTH_KEY, JSON.stringify(a)); else localStorage.removeItem(AUTH_KEY);
+}
+function isAccount() { const a = getAuth(); return !!(a && a.mode === 'account' && ACCOUNTS_READY); }
+function getSync() { try { return JSON.parse(localStorage.getItem(SYNC_KEY)) || {}; } catch (e) { return {}; } }
+function setSync(patch) { localStorage.setItem(SYNC_KEY, JSON.stringify({ ...getSync(), ...patch })); }
+const usernameToEmail = (u) => `${u.toLowerCase()}@${AUTH_DOMAIN}`;
+
+class ApiError extends Error {
+  constructor(status, code, msg) { super(msg || code || String(status)); this.status = status; this.code = code; }
+}
+// Kleiner fetch-Helfer für Supabase (Auth + Datenbank), ganz ohne Zusatz-Bibliothek
+async function sb(path, { method = 'GET', body, token, headers = {} } = {}) {
+  const h = { apikey: CFG.supabaseAnonKey, 'Content-Type': 'application/json', ...headers };
+  if (token) h.Authorization = `Bearer ${token}`;
+  let res;
+  try {
+    res = await fetch(API + path, { method, headers: h, body: body === undefined ? undefined : JSON.stringify(body) });
+  } catch (e) { throw new ApiError(0, 'offline', 'Keine Verbindung'); }
+  const text = await res.text();
+  let data = null;
+  try { data = text ? JSON.parse(text) : null; } catch (e) { data = text; }
+  if (!res.ok) throw new ApiError(res.status, data?.error_code || data?.code || data?.error, data?.msg || data?.message || data?.error_description || '');
+  return data;
+}
+function saveSession(s, username) {
+  const old = getAuth() || {};
+  setAuth({
+    mode: 'account',
+    username: username || s.user?.user_metadata?.username || old.username,
+    userId: s.user?.id || old.userId,
+    access: s.access_token,
+    refresh: s.refresh_token,
+    expires: Date.now() + (s.expires_in || 3600) * 1000,
+  });
+}
+// Gültiges Zugangs-Token holen (läuft nach 1 Stunde ab und wird erneuert)
+async function accessToken() {
+  const a = getAuth();
+  if (!a || a.mode !== 'account') throw new ApiError(401, 'no_session');
+  if (a.expires - Date.now() > 60000) return a.access;
+  try {
+    const s = await sb('/auth/v1/token?grant_type=refresh_token', { method: 'POST', body: { refresh_token: a.refresh } });
+    saveSession(s, a.username);
+    return s.access_token;
+  } catch (e) {
+    if (e.status === 400 || e.status === 401) { sessionExpired(); }
+    throw e;
+  }
+}
+function sessionExpired() {
+  const a = getAuth();
+  setAuth(null);
+  toast('Bitte melde dich erneut an');
+  showLogin(a?.username);
+}
+async function sha256Hex(text) {
+  const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
+  return [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, '0')).join('');
+}
+function makeRecoveryCode() {
+  const abc = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; // ohne 0/O und 1/I
+  const r = crypto.getRandomValues(new Uint8Array(16));
+  const c = [...r].map((n) => abc[n % abc.length]).join('');
+  return c.match(/.{4}/g).join('-');
+}
+const normCode = (c) => c.toUpperCase().replace(/[^A-Z0-9]/g, '').replace(/(.{4})(?=.)/g, '$1-');
+
+function authErrorText(e, mode) {
+  if (e.code === 'offline') return 'Keine Internetverbindung. Versuch es gleich nochmal.';
+  if (e.status === 429 || e.code === 'over_request_rate_limit') return 'Zu viele Versuche. Warte kurz und probier es dann nochmal.';
+  if (mode === 'login' && (e.code === 'invalid_credentials' || e.status === 400)) return 'Benutzername oder Passwort stimmt nicht.';
+  if (e.code === 'user_already_exists' || /already registered|already exists/i.test(e.message)) return 'Diesen Benutzernamen gibt es schon. Nimm bitte einen anderen.';
+  if (e.code === 'weak_password') return 'Das Passwort ist zu schwach. Nimm mindestens 8 Zeichen.';
+  if (/database error/i.test(e.message)) return 'Dieser Benutzername ist nicht möglich oder schon vergeben.';
+  if (e.code === 'signup_disabled') return 'Neue Konten sind gerade ausgeschaltet.';
+  return 'Das hat nicht geklappt. Versuch es gleich nochmal.';
+}
+
+/* --- Anmelde-Bildschirm --- */
+let loginMode = 'login';
 function loadLoginImage() {
   const img = new Image();
   img.onload = () => { $('#login-img').style.backgroundImage = `url("${img.src}")`; $('#login-img').classList.add('photo'); };
   img.src = 'img/login.jpg';
 }
-function showLogin() {
+function loginPanel(id) {
+  ['#login-account', '#login-reset', '#login-recovery', '#login-profile'].forEach((p) => { $(p).hidden = p !== id; });
+  $('.login-legal').hidden = id === '#login-profile' || id === '#login-recovery';
+}
+function setLoginMode(mode) {
+  loginMode = mode;
+  const f = $('#login-account');
+  $$('.login-seg button').forEach((b) => b.classList.toggle('active', b.dataset.mode === mode));
+  f.password2.hidden = mode !== 'signup';
+  f.password.autocomplete = mode === 'signup' ? 'new-password' : 'current-password';
+  $('#login-hint').hidden = mode !== 'signup';
+  $('#login-forgot').hidden = mode !== 'login';
+  $('#login-submit span').textContent = mode === 'signup' ? 'Konto erstellen' : 'Anmelden';
+  loginError('');
+}
+function loginError(msg, form = '#login-account') {
+  const p = $(`${form} .login-error`);
+  p.textContent = msg; p.hidden = !msg;
+  if (msg) buzz?.([20, 40, 20]);
+}
+function showLogin(prefill = '') {
   loadLoginImage();
   document.body.classList.add('logged-out');
   $('#login').hidden = false;
-  $('#login-buttons').hidden = false;
-  $('#login-email').hidden = true;
-  $('#login-profile').hidden = true;
-  $('.login-legal').hidden = false;
-  // Badge "Zuletzt verwendet"
-  $$('.login-badge').forEach((b) => b.remove());
-  const last = localStorage.getItem(LAST_METHOD_KEY);
-  const btn = last && $(`.login-btn[data-method="${last}"]`);
-  if (btn) btn.append(el('span', { class: 'login-badge' }, 'Zuletzt verwendet'));
-}
-function finishLogin(method, email = '') {
-  localStorage.setItem(AUTH_KEY, JSON.stringify({ method, email, at: new Date().toISOString() }));
-  localStorage.setItem(LAST_METHOD_KEY, method);
-  if (!state.profile?.name) { showProfileStep(); return; }
-  enterApp();
+  loginPanel('#login-account');
+  const f = $('#login-account');
+  setLoginMode('login');
+  // Ohne Supabase-Werte: nur "Ohne Konto starten" anbieten
+  $('#login-offline-note').hidden = ACCOUNTS_READY;
+  [f.username, f.password, $('.login-seg'), $('#login-submit')].forEach((n) => { n.hidden = !ACCOUNTS_READY; });
+  if (!ACCOUNTS_READY) $('#login-forgot').hidden = true;
+  $('#login-local').textContent = ACCOUNTS_READY ? 'Ohne Konto weiter' : 'Ohne Konto starten';
+  $('#login-local').classList.toggle('login-btn', !ACCOUNTS_READY);
+  $('#login-local').classList.toggle('primary', !ACCOUNTS_READY);
+  f.username.value = prefill || '';
+  f.password.value = ''; f.password2.value = '';
 }
 function enterApp() {
   document.body.classList.remove('logged-out');
@@ -1351,13 +1452,13 @@ function enterApp() {
   showView('today');
   maybeTutorial();
 }
-// Nach der Anmeldung: Name, Klasse, Bundesland
+function afterLogin() {
+  if (!state.profile?.name) { showProfileStep(); return; }
+  enterApp();
+}
 function showProfileStep() {
   fillGradeSelect($('#login-profile').grade, $('#login-profile').school.value, '');
-  $('#login-buttons').hidden = true;
-  $('#login-email').hidden = true;
-  $('#login-profile').hidden = false;
-  $('.login-legal').hidden = true;
+  loginPanel('#login-profile');
   $('#login-profile').name.focus();
 }
 $('#login-profile').school.addEventListener('change', (e) => fillGradeSelect($('#login-profile').grade, e.target.value, $('#login-profile').grade.value));
@@ -1367,32 +1468,236 @@ $('#login-profile').addEventListener('submit', (e) => {
   state.profile = { name: f.name.value.trim(), school: f.school.value, grade: Number(f.grade.value), land: f.land.value };
   save();
   loadHolidays();
-  $('.login-legal').hidden = false;
-  $('#login-profile').hidden = true;
   enterApp();
 });
-$$('.login-btn[data-method]').forEach((b) => b.addEventListener('click', () => {
-  const m = b.dataset.method;
-  if (m === 'email') {
-    $('#login-buttons').hidden = true;
-    $('#login-email').hidden = false;
-    $('#login-email').email.focus();
-  } else finishLogin(m);
-}));
-$('#login-email').addEventListener('submit', (e) => {
-  e.preventDefault();
-  finishLogin('email', e.target.email.value.trim());
+$$('.login-seg button').forEach((b) => b.addEventListener('click', () => setLoginMode(b.dataset.mode)));
+$('#login-local').addEventListener('click', () => {
+  setAuth({ mode: 'local', at: new Date().toISOString() });
+  afterLogin();
 });
-$('#login-email-back').addEventListener('click', () => {
-  $('#login-buttons').hidden = false;
-  $('#login-email').hidden = true;
+
+async function withBusy(btn, fn) {
+  btn.disabled = true;
+  try { return await fn(); } finally { btn.disabled = false; }
+}
+$('#login-account').addEventListener('submit', (e) => {
+  e.preventDefault();
+  if (!ACCOUNTS_READY) return;
+  const f = e.target;
+  const username = f.username.value.trim();
+  const pw = f.password.value;
+  if (!USERNAME_RE.test(username)) return loginError('Benutzername: 3 bis 20 Zeichen, nur Buchstaben (ohne Umlaute), Zahlen und _ . -');
+  if (pw.length < 8) return loginError('Das Passwort braucht mindestens 8 Zeichen.');
+  if (loginMode === 'signup' && pw !== f.password2.value) return loginError('Die beiden Passwörter sind nicht gleich.');
+  loginError('');
+  withBusy($('#login-submit'), () => (loginMode === 'signup' ? signUp(username, pw) : signIn(username, pw)));
+});
+
+async function signIn(username, pw, { newRecovery = false } = {}) {
+  try {
+    const s = await sb('/auth/v1/token?grant_type=password', { method: 'POST', body: { email: usernameToEmail(username), password: pw } });
+    saveSession(s);
+    adoptUsername();
+    await syncAfterLogin();
+    if (newRecovery) { await showRecovery(); return; }
+    afterLogin();
+  } catch (e) { loginError(authErrorText(e, 'login')); }
+}
+async function signUp(username, pw) {
+  try {
+    const free = await sb('/rest/v1/rpc/username_available', { method: 'POST', body: { name: username } });
+    if (free === false) return loginError('Diesen Benutzernamen gibt es schon. Nimm bitte einen anderen.');
+    const s = await sb('/auth/v1/signup', { method: 'POST', body: { email: usernameToEmail(username), password: pw, data: { username } } });
+    if (!s.access_token) return loginError('Konto erstellt, aber die Anmeldung ist blockiert. In Supabase muss „Confirm email“ ausgeschaltet sein.');
+    saveSession(s, username);
+    adoptUsername();
+    await pushNow(true); // Daten dieses Geräts ins neue Konto
+    await showRecovery();
+  } catch (e) { loginError(authErrorText(e, 'signup')); }
+}
+// Neuen Wiederherstellungscode erzeugen, nur den Hash speichern, Code einmal anzeigen
+async function showRecovery() {
+  const code = makeRecoveryCode();
+  try {
+    const a = getAuth();
+    await sb(`/rest/v1/profiles?id=eq.${a.userId}`, { method: 'PATCH', token: await accessToken(), body: { recovery_hash: await sha256Hex(code.replace(/-/g, '')) }, headers: { Prefer: 'return=minimal' } });
+  } catch (e) { toast('Wiederherstellungscode konnte nicht gespeichert werden'); afterLogin(); return; }
+  document.body.classList.add('logged-out');
+  $('#login').hidden = false;
+  $('#recovery-code').textContent = code;
+  loginPanel('#login-recovery');
+}
+$('#recovery-copy').addEventListener('click', async () => {
+  try { await navigator.clipboard.writeText($('#recovery-code').textContent); toast('Kopiert'); } catch (e) { toast('Bitte markieren und kopieren'); }
+});
+$('#recovery-done').addEventListener('click', () => { $('#recovery-code').textContent = ''; afterLogin(); });
+
+$('#login-forgot').addEventListener('click', () => {
+  const r = $('#login-reset');
+  r.username.value = $('#login-account').username.value.trim();
+  loginPanel('#login-reset');
+  loginError('', '#login-reset');
+  (r.username.value ? r.code : r.username).focus();
+});
+$('#login-reset-back').addEventListener('click', () => loginPanel('#login-account'));
+$('#login-reset').addEventListener('submit', (e) => {
+  e.preventDefault();
+  const f = e.target;
+  const username = f.username.value.trim();
+  const code = normCode(f.code.value);
+  const pw = f.password.value;
+  if (!USERNAME_RE.test(username)) return loginError('Bitte gib deinen Benutzernamen ein.', '#login-reset');
+  if (code.replace(/-/g, '').length !== 16) return loginError('Der Code hat 16 Zeichen, z. B. ABCD-EFGH-JKLM-NPQR.', '#login-reset');
+  if (pw.length < 8) return loginError('Das neue Passwort braucht mindestens 8 Zeichen.', '#login-reset');
+  withBusy($('#login-reset .login-btn.primary'), async () => {
+    try {
+      const ok = await sb('/rest/v1/rpc/reset_password_with_code', { method: 'POST', body: { name: username, code: code.replace(/-/g, ''), new_password: pw } });
+      if (!ok) return loginError('Benutzername oder Code stimmt nicht.', '#login-reset');
+      toast('Passwort geändert');
+      // Der alte Code ist verbraucht: gleich anmelden und einen neuen zeigen
+      await signIn(username, pw, { newRecovery: true });
+    } catch (err) { loginError(authErrorText(err, 'reset'), '#login-reset'); }
+  });
 });
 $('#link-privacy').addEventListener('click', (e) => { e.preventDefault(); toast('Datenschutzerklärung folgt'); });
 $('#link-terms').addEventListener('click', (e) => { e.preventDefault(); toast('AGB folgen'); });
-$('#logout').addEventListener('click', () => {
-  localStorage.removeItem(AUTH_KEY);
-  showLogin();
-});
+
+// Der Konto-Benutzername gilt auch in der Klasse
+function adoptUsername() {
+  const a = getAuth();
+  if (a?.username && state.klasse) { state.klasse.username = a.username; save(); }
+}
+
+/* --- Sync: ein Datensatz pro Konto in der Tabelle "planner" --- */
+let pushTimer = null;
+let syncing = false;
+let applyingRemote = false;
+const hasData = (s) => !!s && (['homework', 'events', 'decks', 'grades'].some((k) => (s[k] || []).length > 0)
+  || Object.keys(s.timetable || {}).length > 0 || Object.keys(s.subjects || {}).length > 0);
+function markDirty() {
+  if (!isAccount() || applyingRemote) return;
+  setSync({ dirty: true });
+  clearTimeout(pushTimer);
+  pushTimer = setTimeout(() => pushNow(), 2000);
+}
+async function pushNow(force = false) {
+  if (!isAccount() || (syncing && !force)) return false;
+  clearTimeout(pushTimer);
+  syncing = true;
+  try {
+    const a = getAuth();
+    const now = new Date().toISOString();
+    await sb('/rest/v1/planner?on_conflict=user_id', {
+      method: 'POST', token: await accessToken(),
+      headers: { Prefer: 'resolution=merge-duplicates,return=minimal' },
+      body: { user_id: a.userId, data: state, updated_at: now },
+    });
+    setSync({ dirty: false, serverAt: now, lastSync: Date.now(), error: '' });
+    return true;
+  } catch (e) {
+    setSync({ error: e.code === 'offline' ? 'offline' : 'fehler' });
+    return false;
+  } finally { syncing = false; refreshAccountCard(); }
+}
+async function fetchRemote() {
+  const a = getAuth();
+  const rows = await sb(`/rest/v1/planner?select=data,updated_at&user_id=eq.${a.userId}`, { token: await accessToken() });
+  return rows && rows[0] ? rows[0] : null;
+}
+function applyRemote(row) {
+  applyingRemote = true;
+  state = normalize(row.data);
+  save();
+  applyingRemote = false;
+  setSync({ dirty: false, serverAt: row.updated_at, lastSync: Date.now(), error: '' });
+  adoptUsername();
+  applyTheme();
+  render();
+}
+// Direkt nach dem Anmelden: Konto-Daten und Geräte-Daten zusammenbringen
+async function syncAfterLogin() {
+  let row = null;
+  try { row = await fetchRemote(); } catch (e) { return; }
+  if (!row || !hasData(row.data)) { await pushNow(true); return; }
+  if (!hasData(state) || JSON.stringify(row.data) === JSON.stringify(state)) { applyRemote(row); return; }
+  const choice = await askWhichData(row);
+  if (choice === 'server') applyRemote(row); else await pushNow(true);
+}
+function askWhichData(row) {
+  const d = $('#dlg-sync');
+  const count = (s) => `${(s.homework || []).length} Hausaufgaben, ${(s.events || []).length} Termine, ${Object.keys(s.subjects || {}).length} Fächer`;
+  $('#sync-compare').innerHTML = `<b>Konto:</b> ${escapeHtml(count(row.data))}<br><b>Dieses Gerät:</b> ${escapeHtml(count(state))}`;
+  return new Promise((resolve) => {
+    const onClose = () => { d.removeEventListener('close', onClose); resolve(d.returnValue === 'local' ? 'local' : 'server'); };
+    d.addEventListener('close', onClose);
+    d.returnValue = '';
+    d.showModal();
+  });
+}
+// Beim Öffnen und beim Zurückkehren zur App: neuere Daten holen bzw. eigene hochladen
+async function syncNow({ quiet = true } = {}) {
+  if (!isAccount() || syncing) return;
+  try {
+    if (getSync().dirty) { await pushNow(); if (!quiet) toast('Synchronisiert'); return; }
+    const row = await fetchRemote();
+    if (row && row.updated_at !== getSync().serverAt && hasData(row.data)) {
+      if (!document.querySelector('dialog[open]')) { applyRemote(row); if (!quiet) toast('Neue Daten geladen'); }
+    } else if (!row) await pushNow();
+    else { setSync({ lastSync: Date.now(), error: '' }); if (!quiet) toast('Alles aktuell'); }
+  } catch (e) {
+    setSync({ error: e.code === 'offline' ? 'offline' : 'fehler' });
+    if (!quiet) toast(e.code === 'offline' ? 'Offline: wird später synchronisiert' : 'Synchronisieren fehlgeschlagen');
+  }
+  refreshAccountCard();
+}
+document.addEventListener('visibilitychange', () => { if (!document.hidden) syncNow(); else if (getSync().dirty) pushNow(); });
+window.addEventListener('online', () => syncNow());
+
+/* --- Konto-Karte in den Einstellungen --- */
+function refreshAccountCard() {
+  const info = $('#account-info'), sync = $('#account-sync'), box = $('#account-actions');
+  if (!info) return;
+  const a = getAuth();
+  const btn = (label, onclick, cls = 'btn') => el('button', { class: cls, onclick }, label);
+  if (isAccount()) {
+    info.replaceChildren('Angemeldet als ', el('b', {}, a.username));
+    const s = getSync();
+    const when = s.lastSync ? new Date(s.lastSync).toLocaleString('de-DE', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : 'noch nie';
+    sync.replaceChildren(el('span', { class: `sync-dot ${s.error || s.dirty ? 'warn' : ''}` }),
+      s.error === 'offline' ? 'Offline, wird synchronisiert, sobald du wieder Internet hast.'
+        : s.error ? 'Letzter Sync hat nicht geklappt.'
+          : `Deine Daten sind auf all deinen Geräten gleich. Zuletzt synchronisiert: ${when}`);
+    box.replaceChildren(
+      btn('Jetzt synchronisieren', () => syncNow({ quiet: false }), 'btn primary'),
+      btn('Neuer Wiederherstellungscode', async () => { await showRecovery(); }),
+      btn('Abmelden', async () => {
+        if (getSync().dirty) await pushNow(true);
+        setAuth(null); setSync({ dirty: false, serverAt: null, lastSync: null });
+        showLogin(a.username);
+      }),
+      btn('Konto löschen', deleteAccount, 'btn danger'));
+  } else {
+    info.textContent = 'Du nutzt Klassly ohne Konto.';
+    sync.textContent = ACCOUNTS_READY
+      ? 'Verknüpfe ein Konto, dann sind deine Daten auf Handy, Tablet und Computer gleich, und nichts geht verloren, wenn du das Gerät wechselst.'
+      : 'Deine Daten sind nur auf diesem Gerät gespeichert. Konten kommen bald.';
+    box.replaceChildren(ACCOUNTS_READY
+      ? btn('Konto verknüpfen', () => { showLogin(); setLoginMode('signup'); }, 'btn primary')
+      : btn('Zum Startbildschirm', () => { setAuth(null); showLogin(); }));
+  }
+}
+$('#dlg-sync').addEventListener('cancel', (e) => e.preventDefault());
+async function deleteAccount() {
+  if (!confirm('Konto wirklich löschen? Deine Daten im Konto werden gelöscht. Auf diesem Gerät bleiben sie erhalten.')) return;
+  try {
+    await sb('/rest/v1/rpc/delete_my_account', { method: 'POST', token: await accessToken(), body: {} });
+    setAuth({ mode: 'local', at: new Date().toISOString() });
+    setSync({ dirty: false, serverAt: null, lastSync: null });
+    toast('Konto gelöscht');
+    refreshAccountCard();
+  } catch (e) { toast('Löschen hat nicht geklappt'); }
+}
+
 
 
 
@@ -4037,6 +4342,7 @@ function gradeTimeline(avgs, scale) {
 
 applyTheme();
 if (!getAuth()) showLogin();
+else if (isAccount()) { adoptUsername(); syncNow(); }
 loadHolidays();
 const startView = location.hash.slice(1);
 showView(['today', 'timetable', 'homework', 'events', 'font', 'grades', 'rewards', 'settings', 'cards', 'klasse'].includes(startView) ? startView : 'today');
