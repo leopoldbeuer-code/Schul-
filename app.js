@@ -1,4 +1,4 @@
-/* Schulplaner – Stundenplan und Hausaufgabenheft
+/* Klassly – Stundenplan, Hausaufgaben, Karteikarten und Klasse
  * Alle Daten bleiben auf dem Gerät (localStorage).
  * Kein Konto, kein Server. Sicherung über einen Sicherungscode.
  */
@@ -1247,11 +1247,11 @@ function renderBackupInfo() {
 }
 $('#backup-save').addEventListener('click', async () => {
   const json = JSON.stringify({ app: 'schulplaner', saved: new Date().toISOString(), data: state }, null, 1);
-  const name = `schulplaner-sicherung-${todayIso()}.json`;
+  const name = `klassly-sicherung-${todayIso()}.json`;
   const file = new File([json], name, { type: 'application/json' });
   const done = () => { localStorage.setItem(BACKUP_KEY, new Date().toISOString()); renderBackupInfo(); toast('Sicherung gespeichert ✓'); };
   if (navigator.canShare && navigator.canShare({ files: [file] })) {
-    try { await navigator.share({ files: [file], title: 'Schulplaner-Sicherung' }); done(); return; }
+    try { await navigator.share({ files: [file], title: 'Klassly-Sicherung' }); done(); return; }
     catch (e) { if (e.name === 'AbortError') return; }
   }
   const a = el('a', { href: URL.createObjectURL(file), download: name });
@@ -2490,7 +2490,7 @@ $('#notify-on').addEventListener('click', async () => {
   renderNotifyInfo();
   if (Notification.permission === 'granted') { updateBadge(); toast('Benachrichtigungen sind an ✓'); }
 });
-$('#notify-test').addEventListener('click', () => notify('Schulplaner', 'So sehen deine Erinnerungen aus. 📚', 'test'));
+$('#notify-test').addEventListener('click', () => notify('Klassly', 'So sehen deine Erinnerungen aus. 📚', 'test'));
 
 // Zahl am App-Symbol: offene Hausaufgaben bis morgen
 function updateBadge() {
@@ -3440,7 +3440,7 @@ function renderHwFocus() {
 /* ---------- Einführung (Tutorial) ---------- */
 const TUTORIAL_KEY = 'schulplaner.tutorial';
 const TUT_STEPS = [
-  { art: '👋', title: 'Willkommen!', text: 'In zwei Minuten kennst du alles. Du kannst die Einführung jederzeit in den Einstellungen nochmal ansehen.' },
+  { art: '🦊', title: 'Willkommen bei Klassly!', text: 'Ich bin Flix, dein Lern-Fuchs. In zwei Minuten kennst du alles. Du kannst die Einführung jederzeit in den Einstellungen nochmal ansehen.' },
   { art: '▦', view: 'timetable', title: 'Zuerst: dein Stundenplan', text: 'Tippe auf ein leeres Feld und trag dein Fach ein. Alles andere (Heute, Hausaufgaben, Noten, Schulranzen) baut darauf auf.' },
   { art: '☀︎', view: 'today', title: 'Heute', text: 'Hier siehst du deine Stunden, was fällig ist und was morgen in den Ranzen muss. Mit ⇄ markierst du Ausfall oder Vertretung.' },
   { art: '✎', view: 'homework', title: 'Hausaufgaben', text: 'Trag Aufgaben mit ＋ ein und hak sie ab. Mit dem Fokus-Timer arbeitest du ungestört und sammelst Münzen.' },
@@ -3712,9 +3712,9 @@ function inviteLink() {
 }
 async function shareInvite() {
   const k = state.klasse;
-  const text = `Komm in unsere Klasse „${k.cls.name}“ im Schulplaner! Code: ${k.cls.code}`;
+  const text = `Komm in unsere Klasse „${k.cls.name}“ bei Klassly! Code: ${k.cls.code}`;
   try {
-    if (navigator.share) { await navigator.share({ title: 'Schulplaner-Klasse', text, url: inviteLink() }); return; }
+    if (navigator.share) { await navigator.share({ title: 'Klassly-Klasse', text, url: inviteLink() }); return; }
   } catch (e) { if (e.name === 'AbortError') return; }
   try { await navigator.clipboard.writeText(`${text}\n${inviteLink()}`); toast('Einladungslink kopiert ✓'); }
   catch (e) { toast(inviteLink()); }

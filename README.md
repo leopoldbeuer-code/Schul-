@@ -1,4 +1,4 @@
-# Schulplaner
+# Klassly
 
 Stundenplan und digitales Hausaufgabenheft – als Web-App (PWA), die sich wie eine App auf dem iPad installieren lässt.
 
