@@ -5915,3 +5915,170 @@ $('#tt-share-class').addEventListener('click', () => shareClassPlan());
     setTimeout(() => location.reload(), 250);
   });
 })();
+
+
+/* ---------- Anleitung: App zum Home-Bildschirm hinzufügen ---------- */
+// Gezeichnete Schritte mit Flix, nur im Browser (nicht in der installierten App).
+const IG_KEY = 'schulplaner.installguide';
+let igStep = 0, igDeferred = null;
+window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); igDeferred = e; });
+function igIsIos() {
+  return /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+}
+// Kleine Bausteine für die Zeichnungen
+const IG_SHARE = (x, y, s = 1, c = '#0a84ff') => `<g transform="translate(${x} ${y}) scale(${s})" fill="none" stroke="${c}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M-6 -3 H-9 V12 H9 V-3 H6"/><path d="M0 4 V-12 M-5 -7 L0 -12 L5 -7"/></g>`;
+const IG_PLUS = (x, y, c = '#1c1c1e') => `<g transform="translate(${x} ${y})" fill="none" stroke="${c}" stroke-width="2" stroke-linecap="round"><rect x="-9" y="-9" width="18" height="18" rx="5"/><path d="M0 -4.5 V4.5 M-4.5 0 H4.5"/></g>`;
+const IG_PULSE = (x, y, r = 20) => `<g class="ig-target" transform="translate(${x} ${y})"><circle r="${r}" class="ig-ring"/><circle r="${r}" class="ig-ring ig-ring2"/></g>`;
+// Pfeil, der auf (x|y) zeigt; dir = Richtung, aus der er kommt
+function igArrow(x, y, dir = 'up') {
+  const rot = { up: 0, down: 180, left: -90, right: 90 }[dir];
+  return `<g transform="translate(${x} ${y}) rotate(${rot})"><g class="ig-arrow"><path d="M0 26 V58" stroke="#ff8a3d" stroke-width="7" stroke-linecap="round"/><path d="M-13 38 L0 22 L13 38" fill="none" stroke="#ff8a3d" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/></g></g>`;
+}
+const IG_APPICON = (x, y, s) => `<image href="icons/icon-192.png" x="${x}" y="${y}" width="${s}" height="${s}" style="clip-path: inset(0 round ${s * 0.23}px)"/>`;
+// Handy-Rahmen um jede Zeichnung
+const igPhone = (inner) => `<svg viewBox="0 0 220 300" class="ig-svg" aria-hidden="true">
+  <rect x="8" y="4" width="204" height="292" rx="30" fill="#1c1c1e"/>
+  <rect x="14" y="10" width="192" height="280" rx="25" fill="#f2f2f7"/>
+  <rect x="84" y="16" width="52" height="14" rx="7" fill="#1c1c1e"/>
+  <svg x="14" y="10" width="192" height="280" viewBox="0 0 192 280" overflow="hidden">${inner}</svg></svg>`;
+// Eine angedeutete Webseite (NextClassmate im Browser)
+const IG_PAGE = `<rect x="0" y="0" width="192" height="280" fill="#fff"/>
+  <rect x="0" y="0" width="192" height="64" fill="#7c5cff"/>
+  ${IG_APPICON(14, 30, 26)}<text x="48" y="48" font-size="12" font-weight="700" fill="#fff" font-family="system-ui">NextClassmate</text>
+  <rect x="12" y="76" width="168" height="44" rx="10" fill="#f2f0ff"/><rect x="22" y="88" width="90" height="8" rx="4" fill="#c9bfff"/><rect x="22" y="102" width="60" height="6" rx="3" fill="#ddd6ff"/>
+  <rect x="12" y="128" width="80" height="54" rx="10" fill="#fff4e8"/><rect x="100" y="128" width="80" height="54" rx="10" fill="#e8f7ef"/>
+  <rect x="12" y="190" width="168" height="10" rx="5" fill="#eee"/>`;
+function igSafariBar() {
+  return `<rect x="0" y="222" width="192" height="58" fill="#f9f9fb" opacity=".97"/><line x1="0" y1="222" x2="192" y2="222" stroke="#d1d1d6"/>
+  <rect x="12" y="230" width="168" height="22" rx="11" fill="#e5e5ea"/><text x="96" y="245" font-size="9" fill="#3c3c43" text-anchor="middle" font-family="system-ui">🔒 leopoldbeuer-code.github.io</text>
+  <g stroke="#0a84ff" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M22 264 l-5 5 l5 5"/><path d="M48 264 l5 5 l-5 5" opacity=".35"/>
+  <path d="M136 262 h10 a2 2 0 0 1 2 2 v10 h-12 a2 2 0 0 1 -2 -2 v-8 a2 2 0 0 1 2 -2z M139 262 v-2 h10 a2 2 0 0 1 2 2 v10 h-3"/><rect x="164" y="262" width="12" height="12" rx="2"/></g>
+  ${IG_SHARE(96, 269, 0.75)}`;
+}
+function igSheetRow(y, label, icon, hi) {
+  return `<rect x="10" y="${y}" width="172" height="30" fill="${hi ? '#eef4ff' : '#fff'}"/>
+  <text x="22" y="${y + 19}" font-size="10.5" fill="#1c1c1e" font-family="system-ui"${hi ? ' font-weight="700"' : ''}>${label}</text>${icon}
+  <line x1="22" y1="${y + 30}" x2="182" y2="${y + 30}" stroke="#e5e5ea"/>`;
+}
+function igShareSheet(expanded) {
+  const apps = [['#34c759', '💬'], ['#0a84ff', '✉️'], ['#25d366', '📱'], ['#ff9500', '📝']];
+  return `${IG_PAGE}<rect x="0" y="0" width="192" height="280" fill="#000" opacity=".25"/>
+  <rect x="0" y="${expanded ? 40 : 96}" width="192" height="260" rx="16" fill="#f2f2f7"/>
+  <rect x="80" y="${expanded ? 46 : 102}" width="32" height="4" rx="2" fill="#c7c7cc"/>
+  ${expanded ? '' : `<g>${apps.map(([c, e], i) => `<rect x="${18 + i * 42}" y="116" width="32" height="32" rx="8" fill="${c}"/><text x="${34 + i * 42}" y="138" font-size="15" text-anchor="middle">${e}</text>`).join('')}</g>`}
+  <rect x="10" y="${expanded ? 58 : 160}" width="172" height="${expanded ? 214 : 96}" rx="10" fill="#fff"/>`;
+}
+function igSteps() {
+  const ios = igIsIos();
+  const ipad = ios && (/iPad/.test(navigator.userAgent) || navigator.maxTouchPoints > 1 && navigator.platform === 'MacIntel');
+  if (!ios) {
+    return [
+      { title: 'Browser-Menü öffnen', text: 'Tippe oben rechts auf die <b>drei Punkte ⋮</b>.', mood: 'tip',
+        svg: igPhone(`${IG_PAGE}<rect x="0" y="0" width="192" height="30" fill="#f1f3f4"/><rect x="10" y="7" width="140" height="16" rx="8" fill="#fff"/>
+          <g fill="#3c4043"><circle cx="176" cy="9" r="2"/><circle cx="176" cy="15" r="2"/><circle cx="176" cy="21" r="2"/></g>${IG_PULSE(176, 15, 13)}${igArrow(176, 15, 'up')}`) },
+      { title: '„App installieren“', text: 'Wähle <b>„App installieren“</b> oder <b>„Zum Startbildschirm hinzufügen“</b>.', mood: 'think',
+        svg: igPhone(`${IG_PAGE}<rect x="0" y="0" width="192" height="280" fill="#000" opacity=".2"/><rect x="60" y="22" width="128" height="150" rx="8" fill="#fff"/>
+          ${['Neuer Tab', 'Verlauf', 'Lesezeichen'].map((t, i) => `<text x="72" y="${46 + i * 26}" font-size="10" fill="#3c4043" font-family="system-ui">${t}</text>`).join('')}
+          <rect x="60" y="120" width="128" height="30" fill="#e8f0fe"/><text x="72" y="139" font-size="10" font-weight="700" fill="#1a73e8" font-family="system-ui">App installieren</text>${IG_PULSE(124, 135, 16)}${igArrow(124, 135, 'up')}`) },
+      { title: '„Installieren“ drücken', text: 'Bestätige mit <b>„Installieren“</b>. Fertig!', mood: 'cheer',
+        svg: igPhone(`${IG_PAGE}<rect x="0" y="0" width="192" height="280" fill="#000" opacity=".3"/><rect x="16" y="90" width="160" height="100" rx="14" fill="#fff"/>
+          ${IG_APPICON(28, 104, 30)}<text x="66" y="124" font-size="11" font-weight="700" fill="#202124" font-family="system-ui">NextClassmate</text>
+          <text x="116" y="174" font-size="10" fill="#1a73e8" font-family="system-ui" text-anchor="middle">Abbrechen</text><rect x="132" y="160" width="38" height="22" rx="11" fill="#1a73e8"/><text x="151" y="175" font-size="8.5" font-weight="700" fill="#fff" font-family="system-ui" text-anchor="middle">Install.</text>
+          ${IG_PULSE(151, 171, 18)}${igArrow(151, 171, 'up')}`) },
+      IG_DONE
+    ];
+  }
+  return [
+    { title: 'Teilen-Symbol antippen', text: ipad
+        ? 'Tippe in Safari <b>oben rechts</b> auf das <b>Teilen-Symbol</b>. (Siehst du es nicht? Dann erst auf <b>⋯</b> tippen.)'
+        : 'Tippe in Safari <b>unten</b> auf das <b>Teilen-Symbol</b>. (Siehst du es nicht? Dann erst auf <b>⋯</b> tippen.)',
+      mood: 'tip', icon: IG_SHARE(0, 0, 1.4),
+      svg: ipad
+        ? igPhone(`${IG_PAGE}<rect x="0" y="0" width="192" height="30" fill="#f9f9fb"/><rect x="40" y="7" width="112" height="16" rx="8" fill="#e5e5ea"/>${IG_SHARE(172, 16, 0.65)}${IG_PULSE(172, 15, 13)}${igArrow(172, 15, 'up')}`)
+        : igPhone(`${IG_PAGE}${igSafariBar()}${IG_PULSE(96, 267, 16)}${igArrow(96, 267, 'down')}`) },
+    { title: 'Auf „Mehr“ tippen', text: 'Im Menü, das aufgeht, tippst du auf den <b>Pfeil nach unten ⌄</b> („Mehr“). Dann siehst du alle Möglichkeiten.', mood: 'think',
+      svg: igPhone(`${igShareSheet(false)}
+        ${igSheetRow(160, 'Kopieren', `<g transform="translate(166 175)" fill="none" stroke="#1c1c1e" stroke-width="1.6"><rect x="-6" y="-4" width="9" height="11" rx="2"/><rect x="-3" y="-7" width="9" height="11" rx="2"/></g>`)}
+        ${igSheetRow(190, 'Zur Leseliste', `<g transform="translate(166 205)" fill="none" stroke="#1c1c1e" stroke-width="1.6"><circle r="7"/><path d="M-3 0 h6"/></g>`)}
+        <rect x="10" y="220" width="172" height="36" fill="#eef4ff"/><text x="22" y="242" font-size="10.5" font-weight="700" fill="#0a84ff" font-family="system-ui">Mehr</text>
+        <path d="M160 234 l6 6 l6 -6" fill="none" stroke="#0a84ff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+        ${IG_PULSE(166, 238, 15)}${igArrow(166, 238, 'down')}`) },
+    { title: '„Zum Home-Bildschirm“', text: 'Scroll ein bisschen und tippe auf <b>„Zum Home-Bildschirm“</b> (mit dem Plus-Kästchen).', mood: 'tip',
+      svg: igPhone(`${igShareSheet(true)}
+        ${['Kopieren', 'Zur Leseliste', 'Lesezeichen hinzufügen', 'Zu Favoriten'].map((t, i) => igSheetRow(58 + i * 30, t, '')).join('')}
+        ${igSheetRow(178, 'Zum Home-Bildschirm', IG_PLUS(166, 193, '#0a84ff'), true)}
+        ${igSheetRow(208, 'Auf Seite suchen', '')}${igSheetRow(238, 'Drucken', '')}
+        ${IG_PULSE(100, 193, 17)}${igArrow(100, 193, 'up')}`) },
+    { title: '„Hinzufügen“ drücken', text: 'Oben rechts auf <b>„Hinzufügen“</b> tippen. Das war’s!', mood: 'cheer',
+      svg: igPhone(`<rect width="192" height="280" fill="#f2f2f7"/>
+        <text x="14" y="92" font-size="10" fill="#0a84ff" font-family="system-ui">Abbrechen</text>
+        <text x="178" y="92" font-size="10.5" font-weight="800" fill="#0a84ff" font-family="system-ui" text-anchor="end">Hinzufügen</text>
+        <rect x="10" y="108" width="172" height="62" rx="10" fill="#fff"/>${IG_APPICON(20, 118, 42)}
+        <text x="72" y="136" font-size="11" fill="#1c1c1e" font-family="system-ui">NextClassmate</text><line x1="72" y1="144" x2="172" y2="144" stroke="#e5e5ea"/>
+        <text x="72" y="160" font-size="7.5" fill="#8e8e93" font-family="system-ui">leopoldbeuer-code.github.io</text>
+        <text x="20" y="190" font-size="7.5" fill="#8e8e93" font-family="system-ui">Ein Symbol wird zu deinem Home-Bildschirm</text>
+        <text x="20" y="200" font-size="7.5" fill="#8e8e93" font-family="system-ui">hinzugefügt, damit du die App schnell öffnest.</text>
+        ${IG_PULSE(150, 88, 18)}${igArrow(150, 84, 'down')}`) },
+    IG_DONE
+  ];
+}
+const IG_DONE = { title: 'Geschafft! 🎉', text: 'Jetzt ist NextClassmate auf deinem Home-Bildschirm. <b>Öffne die App ab jetzt immer von dort</b>, dann klappen auch Erinnerungen.', mood: 'jump', done: true,
+  svg: igPhone(`<defs><linearGradient id="ig-wall" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#5b8cff"/><stop offset="1" stop-color="#b061ff"/></linearGradient></defs>
+    <rect width="192" height="280" fill="url(#ig-wall)"/>
+    ${[0, 1, 2, 3].flatMap((r) => [0, 1, 2, 3].map((c) => (r === 1 && c === 2) ? '' : `<rect x="${18 + c * 42}" y="${44 + r * 52}" width="30" height="30" rx="8" fill="#fff" opacity=".28"/>`)).join('')}
+    <g class="ig-newapp">${IG_APPICON(102, 96, 30)}</g><text x="117" y="138" font-size="7" fill="#fff" text-anchor="middle" font-family="system-ui">NextClassmate</text>
+    ${IG_PULSE(117, 111, 22)}`) };
+
+function showInstallGuide(start = 0) {
+  igStep = start;
+  const d = $('#dlg-install');
+  if (!d.open) d.showModal();
+  renderInstallGuide();
+}
+function renderInstallGuide() {
+  const steps = igSteps(), s = steps[igStep];
+  $('#ig-stage').innerHTML = s.svg;
+  $('#ig-title').textContent = s.title;
+  $('#ig-text').innerHTML = s.text;
+  $('#ig-num').textContent = s.done ? '✓' : `${igStep + 1}`;
+  $('#ig-dots').replaceChildren(...steps.map((_, i) => el('span', { class: i === igStep ? 'on' : '' })));
+  $('#ig-back').hidden = igStep === 0 || s.done;
+  $('#ig-later').hidden = !!s.done;
+  $('#ig-next').textContent = s.done ? 'Super, danke! 🦊' : 'Weiter';
+  $('#ig-direct').hidden = !igDeferred || s.done;
+  const fx = $('#ig-flix');
+  if (typeof FLIX_SVG === 'string') {
+    if (!fx.firstChild) { const b = el('div', { class: 'flix-fox' }); b.innerHTML = FLIX_SVG; fx.append(b); }
+    fx.dataset.mood = s.mood;
+    fx.classList.remove('react'); void fx.offsetWidth; fx.classList.add('react');
+    fx.hidden = false;
+  } else fx.hidden = true;
+  if (s.done) setTimeout(() => typeof confetti === 'function' && confetti(), 250);
+  const st = $('#ig-stage');
+  st.classList.remove('in'); void st.offsetWidth; st.classList.add('in');
+}
+$('#ig-next').addEventListener('click', () => {
+  if (igStep >= igSteps().length - 1) $('#dlg-install').close();
+  else { igStep++; renderInstallGuide(); }
+});
+$('#ig-back').addEventListener('click', () => { if (igStep > 0) { igStep--; renderInstallGuide(); } });
+$('#ig-later').addEventListener('click', () => $('#dlg-install').close());
+$('#ig-direct').addEventListener('click', async () => {
+  if (!igDeferred) return;
+  igDeferred.prompt();
+  const r = await igDeferred.userChoice.catch(() => null);
+  igDeferred = null;
+  if (r && r.outcome === 'accepted') { igStep = igSteps().length - 1; renderInstallGuide(); }
+  else renderInstallGuide();
+});
+$('#dlg-install').addEventListener('close', () => localStorage.setItem(IG_KEY, '1'));
+$('#install-guide-btn').addEventListener('click', () => showInstallGuide(0));
+// Einmal automatisch zeigen: nur im Browser auf Handy/Tablet, nach Einführung und Beta-Hinweis
+function maybeInstallGuide() {
+  if (localStorage.getItem(IG_KEY) || isStandalone() || document.body.classList.contains('logged-out')) return;
+  if (!$('#tutorial').hidden || document.querySelector('dialog[open]') || !localStorage.getItem(BETA_KEY)) return;
+  if (!(igIsIos() || /Android/i.test(navigator.userAgent))) return;
+  showInstallGuide(0);
+}
+$('#dlg-beta').addEventListener('close', () => setTimeout(maybeInstallGuide, 700));
+setTimeout(maybeInstallGuide, 2500);

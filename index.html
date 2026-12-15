@@ -27,7 +27,7 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icons/icon-192.png" type="image/png">
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-  <link rel="stylesheet" href="styles.css?v=2.40">
+  <link rel="stylesheet" href="styles.css?v=2.41">
 </head>
 <body>
   <!-- Altersabfrage beim ersten Öffnen -->
@@ -428,6 +428,7 @@
         <h2>📲 Als App aufs Handy</h2>
         <p class="muted small">Dann hast du ein eigenes Symbol, die App startet ohne Browser-Leiste und funktioniert auch ohne Internet.</p>
         <ol id="install-steps"></ol>
+        <button type="button" class="btn primary" id="install-guide-btn">🦊 Zeig’s mir Schritt für Schritt</button>
       </div>
       <div class="card">
         <h2>Profil</h2>
@@ -533,7 +534,7 @@
         </div>
       </div>
       <p class="center"><button class="btn" id="feedback-btn" type="button">💬 Fehler melden oder Idee schicken</button></p>
-      <p class="muted small center">NextClassmate · Version 2.40 <span class="beta-badge">Beta</span></p>
+      <p class="muted small center">NextClassmate · Version 2.41 <span class="beta-badge">Beta</span></p>
     </section>
   </main>
 
@@ -745,6 +746,19 @@
   </dialog>
 
   <!-- Dialog: Test ansehen -->
+  <dialog id="dlg-install" class="ig-dlg">
+    <div class="dlg">
+      <div class="ig-head"><div class="ig-flix flix" id="ig-flix" aria-hidden="true"></div>
+        <div><p class="muted small ig-kicker">So kommt NextClassmate auf deinen Home-Bildschirm</p><h2><span class="ig-num" id="ig-num">1</span> <span id="ig-title"></span></h2></div></div>
+      <div class="ig-stage" id="ig-stage"></div>
+      <p class="ig-text" id="ig-text"></p>
+      <div class="ig-dots" id="ig-dots"></div>
+      <button type="button" class="btn ig-direct" id="ig-direct" hidden>⚡ Direkt installieren</button>
+      <div class="dlg-actions"><button type="button" class="btn" id="ig-later">Später</button><span class="spacer"></span>
+        <button type="button" class="btn" id="ig-back">Zurück</button><button type="button" class="btn primary" id="ig-next">Weiter</button></div>
+    </div>
+  </dialog>
+
   <dialog id="dlg-beta" class="beta-dlg">
     <form method="dialog" class="dlg">
       <div class="beta-head"><span class="beta-fox">🦊</span><h2>Willkommen in der Beta! <span class="beta-badge">Beta</span></h2></div>
@@ -931,11 +945,11 @@
   <datalist id="subject-options"></datalist>
   <div id="toast" role="status" aria-live="polite"></div>
 
-  <script src="config.js?v=2.40"></script>
-  <script src="app.js?v=2.40"></script>
-  <script src="calc.js?v=2.40"></script>
-  <script src="calc2.js?v=2.40"></script>
-  <script src="music.js?v=2.40"></script>
-  <script src="mascot.js?v=2.40"></script>
+  <script src="config.js?v=2.41"></script>
+  <script src="app.js?v=2.41"></script>
+  <script src="calc.js?v=2.41"></script>
+  <script src="calc2.js?v=2.41"></script>
+  <script src="music.js?v=2.41"></script>
+  <script src="mascot.js?v=2.41"></script>
 </body>
 </html>

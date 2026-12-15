@@ -2124,3 +2124,31 @@ h1 .beta-badge { font-size: 12px; top: -4px; }
 .vt-step.late { border-color: #f59e0b; }
 .vt-plan { background: var(--bg); border-radius: 14px; padding: 10px 12px; }
 .vt-steps { list-style: none; margin: 6px 0 0; padding: 0; display: flex; flex-direction: column; gap: 4px; font-size: 14px; }
+
+/* ---------- Anleitung: Zum Home-Bildschirm ---------- */
+.ig-dlg { max-width: 420px; }
+.ig-head { display: flex; align-items: center; gap: 10px; }
+.ig-head h2 { margin: 2px 0 0; font-size: 1.15rem; display: flex; align-items: center; gap: 8px; }
+.ig-kicker { margin: 0; }
+.ig-num { display: inline-grid; place-items: center; min-width: 28px; height: 28px; border-radius: 50%; background: var(--accent); color: #fff; font-size: .95rem; font-weight: 800; }
+.ig-flix { position: relative !important; inset: auto !important; width: 72px; height: 72px; flex: none; transform: none !important; opacity: 1 !important; pointer-events: none; }
+.ig-flix .flix-fox { width: 72px; height: 72px; }
+.ig-stage { display: grid; place-items: center; margin: 10px 0 4px; }
+.ig-stage.in { animation: igIn .35s cubic-bezier(.2,.9,.3,1.2); }
+.ig-svg { width: min(220px, 60vw); height: auto; filter: drop-shadow(0 12px 24px rgba(0,0,0,.22)); }
+.ig-text { text-align: center; margin: 8px 4px; line-height: 1.45; }
+.ig-dots { display: flex; justify-content: center; gap: 6px; margin: 6px 0 10px; }
+.ig-dots span { width: 8px; height: 8px; border-radius: 4px; background: var(--line, #ccc); transition: width .3s, background .3s; }
+.ig-dots span.on { width: 22px; background: var(--accent); }
+.ig-direct { width: 100%; margin-bottom: 8px; }
+#install-guide-btn { margin-top: 8px; }
+.ig-ring { fill: none; stroke: #ff8a3d; stroke-width: 3; transform-box: fill-box; transform-origin: center; animation: igRing 1.6s ease-out infinite; }
+.ig-ring2 { animation-delay: .8s; }
+.ig-arrow { animation: igArrow 1s ease-in-out infinite; }
+.ig-newapp { transform-box: fill-box; transform-origin: center; animation: igPop .9s cubic-bezier(.2,1.6,.4,1) both, igWiggle 1.4s ease-in-out .9s infinite; }
+@keyframes igIn { from { opacity: 0; transform: translateX(24px) scale(.96); } }
+@keyframes igRing { from { transform: scale(.7); opacity: 1; } to { transform: scale(1.5); opacity: 0; } }
+@keyframes igArrow { 50% { transform: translateY(9px); } }
+@keyframes igPop { from { transform: scale(0); } }
+@keyframes igWiggle { 25% { transform: rotate(-6deg); } 75% { transform: rotate(6deg); } }
+@media (prefers-reduced-motion: reduce) { .ig-ring, .ig-arrow, .ig-newapp, .ig-stage.in { animation: none; } }
