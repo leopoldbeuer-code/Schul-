@@ -1464,3 +1464,9 @@ body { padding-bottom: calc(86px + env(safe-area-inset-bottom)); }
   .tabbar button { font-size: 9.5px; letter-spacing: -.01em; }
   .tabbar .ti { font-size: 17px; }
 }
+
+/* Unterrichtszeiten im Hausaufgabenheft */
+.hm-date { flex-wrap: wrap; row-gap: 2px; min-width: 0; }
+.hm-date .hm-time { font-size: 12px; font-weight: 600; color: var(--accent); background: color-mix(in srgb, var(--accent) 10%, transparent); padding: 2px 8px; border-radius: 999px; white-space: nowrap; }
+.hp-date .hp-time { white-space: nowrap; }
+.hm-count, .hm-head .pill { white-space: nowrap; }

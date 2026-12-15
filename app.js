@@ -708,7 +708,15 @@ function heftDayData(monday, d, week) {
   const order = (h) => { const i = lessons.findIndex((l) => sameSubject(l.cell.subject, h.subject)); return i < 0 ? 99 : i; };
   const hw = state.homework.filter((h) => h.due === ds).sort((a, b) => Number(a.done) - Number(b.done) || order(a) - order(b));
   const tests = state.events.filter((e) => e.date === ds);
-  return { d, date, ds, hw, tests, isToday: ds === todayIso(), open: hw.filter((h) => !h.done).length };
+  return { d, date, ds, hw, tests, hours: schoolHours(ds, lessons), isToday: ds === todayIso(), open: hw.filter((h) => !h.done).length };
+}
+// Unterricht von–bis an einem Tag (ausgefallene Stunden zählen nicht)
+function schoolHours(ds, lessons) {
+  const held = lessons.filter((l) => changeOf(ds, l)?.type !== 'ausfall');
+  if (!held.length) return '';
+  const t = held.map(lessonTimes);
+  const short = (x) => x.replace(/^0/, '');
+  return `${short(t.reduce((a, b) => (a.start < b.start ? a : b)).start)}–${short(t.reduce((a, b) => (a.end > b.end ? a : b)).end)}`;
 }
 function renderHeftWeek(box) {
   const today = new Date();
@@ -746,7 +754,8 @@ function heftModern(days) {
     const empty = !x.hw.length && !x.tests.length;
     return el('section', { class: `hm-day ${x.isToday ? 'today' : ''} ${empty ? 'empty' : ''}`, id: `hw-day-${x.d}` },
       el('div', { class: 'hm-head' },
-        el('div', { class: 'hm-date' }, el('b', {}, DAY_NAMES[x.d]), el('span', {}, x.date.toLocaleDateString('de-DE', { day: 'numeric', month: 'short' }))),
+        el('div', { class: 'hm-date' }, el('b', {}, DAY_NAMES[x.d]), el('span', {}, x.date.toLocaleDateString('de-DE', { day: 'numeric', month: 'short' })),
+          x.hours && el('span', { class: 'hm-time', title: 'Unterricht' }, `🕗 ${x.hours}`)),
         x.isToday && el('span', { class: 'pill' }, 'Heute'),
         el('span', { class: 'spacer' }),
         empty ? el('span', { class: 'hm-free' }, 'frei') : el('span', { class: `hm-count ${x.open ? '' : 'ok'}` }, x.open ? `${x.open} offen` : 'erledigt ✓'),
@@ -771,7 +780,7 @@ function heftPaper(days) {
     days.map((x) => el('section', { class: `hp-day ${x.isToday ? 'today' : ''}`, id: `hw-day-${x.d}` },
       el('div', { class: 'hp-row hp-date' },
         el('span', { class: 'hp-dn' }, DAY_NAMES[x.d]),
-        el('span', { class: 'hp-dd' }, x.date.toLocaleDateString('de-DE', { day: 'numeric', month: 'numeric' }), x.isToday && el('em', {}, ' · heute')),
+        el('span', { class: 'hp-dd' }, x.date.toLocaleDateString('de-DE', { day: 'numeric', month: 'numeric' }), x.hours && el('span', { class: 'hp-time' }, ` · ${x.hours} Uhr`), x.isToday && el('em', {}, ' · heute')),
         el('button', { class: 'hp-add', 'aria-label': `Aufgabe für ${DAY_NAMES[x.d]} eintragen`, onclick: () => openHomework(null, { due: x.ds }) }, '＋')),
       x.tests.map((e) => el('div', { class: 'hp-row hp-test', onclick: () => viewTest(e) },
         el('span', { class: 'hp-subj' }, e.subject || ''),
