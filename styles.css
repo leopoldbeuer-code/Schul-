@@ -2195,3 +2195,64 @@ h1 .beta-badge { font-size: 12px; top: -4px; }
 .chat-card .chat-area { max-height: min(56vh, 520px); min-height: 220px; }
 .k-tabs { overflow-x: auto; }
 .k-tabs button { white-space: nowrap; }
+
+/* ---------- Packliste ---------- */
+.pack-list { width: 100%; margin-top: 10px; padding: 12px; border-radius: 16px; background: color-mix(in srgb, var(--warn) 10%, var(--card)); border: 1px solid color-mix(in srgb, var(--warn) 30%, transparent); display: flex; flex-direction: column; gap: 6px; }
+.pack-list.all-done { background: color-mix(in srgb, var(--ok) 10%, var(--card)); border-color: color-mix(in srgb, var(--ok) 35%, transparent); }
+.pack-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.pack-head b { font-size: 16px; }
+.pack-count { font-weight: 800; font-variant-numeric: tabular-nums; color: var(--muted, #888); margin-left: auto; }
+.pack-bar { flex-basis: 100%; height: 6px; border-radius: 3px; background: color-mix(in srgb, var(--text) 10%, transparent); overflow: hidden; }
+.pack-bar i { display: block; height: 100%; background: var(--ok, #34c759); border-radius: 3px; transition: width .4s; }
+.pack-tip { margin: 2px 0; font-size: 13px; padding: 8px 10px; border-radius: 12px; background: var(--card); border: 1px dashed color-mix(in srgb, var(--warn) 60%, transparent); }
+.pack-subj { border-left: 4px solid var(--c); padding-left: 8px; margin-top: 4px; }
+.pack-subj-head { display: flex; align-items: center; gap: 6px; font-size: 14px; }
+.pack-dot { display: none; }
+.pack-add { margin-left: auto; border: 1px solid var(--line); background: var(--card); color: var(--text); border-radius: 99px; padding: 5px 11px; font: inherit; font-size: 12.5px; font-weight: 700; cursor: pointer; }
+.pack-add.empty { background: var(--accent); border-color: var(--accent); color: #fff; animation: packNudge 2.4s ease-in-out infinite; }
+@keyframes packNudge { 0%, 85%, 100% { transform: none; } 90% { transform: rotate(-4deg) scale(1.06); } 95% { transform: rotate(4deg) scale(1.06); } }
+.pack-row { display: flex; align-items: center; }
+.pack-check { flex: 1; display: flex; align-items: center; gap: 10px; border: 0; background: none; color: inherit; font: inherit; text-align: left; padding: 6px 2px; cursor: pointer; }
+.pack-box { width: 22px; height: 22px; flex: none; border-radius: 7px; border: 2px solid color-mix(in srgb, var(--text) 30%, transparent); display: grid; place-items: center; font-size: 14px; font-weight: 900; color: #fff; transition: background .2s, border-color .2s, transform .2s; }
+.pack-row.on .pack-box { background: var(--ok, #34c759); border-color: var(--ok, #34c759); transform: scale(1.08); }
+.pack-row.on .pack-txt { text-decoration: line-through; opacity: .55; }
+.pack-txt { font-size: 14.5px; font-weight: 600; }
+.pack-del { width: 28px; height: 28px; font-size: 16px; }
+.pack-extra { display: flex; gap: 6px; margin-top: 4px; }
+.pack-extra input { flex: 1; min-width: 0; }
+.pack-done { margin: 4px 0 0; font-weight: 800; color: var(--ok, #34c759); text-align: center; }
+.pack-list .pack-btn { width: 100%; margin-top: 4px; }
+.bring-field { background: color-mix(in srgb, var(--warn) 12%, transparent); border: 1px solid color-mix(in srgb, var(--warn) 35%, transparent); border-radius: 14px; padding: 10px; font-weight: 700; }
+.bring-field .small { font-weight: 400; display: block; margin-top: 4px; }
+.pack-edit { display: flex; flex-direction: column; gap: 6px; margin: 6px 0; } .pack-edit input { flex: 1; min-width: 0; }
+.na-demo { display: flex; gap: 10px; align-items: center; padding: 10px 12px; border-radius: 18px; background: color-mix(in srgb, var(--text) 7%, var(--card)); margin: 10px 0 14px; animation: igIn .5s .3s both; }
+.na-demo img { border-radius: 9px; }
+.na-demo div { display: flex; flex-direction: column; font-size: 13px; }
+.na-actions { display: flex; flex-direction: column; gap: 8px; }
+.na-actions .btn.primary { width: 100%; }
+
+/* ---------- Musik: Noten-Quiz und Metronom ---------- */
+.nq-staff { display: grid; place-items: center; border-radius: 16px; transition: background .25s; }
+.nq-staff svg { max-width: 260px; }
+.nq-staff.ok { background: color-mix(in srgb, var(--ok, #34c759) 16%, transparent); }
+.nq-staff.bad { background: color-mix(in srgb, #ff3b30 14%, transparent); animation: nqShake .35s; }
+@keyframes nqShake { 25% { transform: translateX(-6px); } 75% { transform: translateX(6px); } }
+.nq-btns { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; margin: 10px 0 6px; }
+.nq-btn { border: 1px solid var(--line); background: var(--card); color: var(--text); border-radius: 12px; padding: 12px 0; font: inherit; font-size: 20px; font-weight: 800; cursor: pointer; box-shadow: 0 3px 0 color-mix(in srgb, var(--text) 12%, transparent); }
+.nq-btn:active { transform: translateY(2px); box-shadow: none; }
+.nq-btn.ok { background: var(--ok, #34c759); border-color: var(--ok, #34c759); color: #fff; }
+.nq-btn.bad { background: #ff3b30; border-color: #ff3b30; color: #fff; }
+.nq-fb { min-height: 22px; font-weight: 700; text-align: center; }
+.nq-fb.ok { color: var(--ok, #34c759); } .nq-fb.bad { color: #ff3b30; }
+.nq-stats { display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; font-size: 13px; color: var(--muted, #888); font-weight: 600; }
+.met-top { display: flex; align-items: center; justify-content: center; gap: 16px; margin: 6px 0; }
+.met-val { display: flex; flex-direction: column; align-items: center; min-width: 150px; }
+.met-bpm { font-size: 46px; line-height: 1; font-variant-numeric: tabular-nums; }
+.met-pm { width: 48px; height: 48px; font-size: 24px; border-radius: 50%; padding: 0; }
+.met-range { width: 100%; accent-color: var(--accent); }
+.met-dots { display: flex; justify-content: center; gap: 12px; margin: 12px 0; }
+.met-dot { width: 18px; height: 18px; border-radius: 50%; background: color-mix(in srgb, var(--text) 14%, transparent); transition: transform .08s, background .08s; }
+.met-dot.first { outline: 2px solid color-mix(in srgb, var(--accent) 50%, transparent); outline-offset: 2px; }
+.met-dot.on { background: var(--accent); transform: scale(1.35); }
+.met-dot.first.on { background: #ff8a3d; }
+.met-start { margin-left: auto; min-width: 110px; }

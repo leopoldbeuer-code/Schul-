@@ -102,6 +102,7 @@ function normalize(data) {
     cardStats: data.cardStats && typeof data.cardStats === 'object' ? data.cardStats : {},
     stats: data.stats && typeof data.stats === 'object' ? data.stats : {},
     klasse: { username: '', cls: null, members: [], posts: [], reports: [], ...(data.klasse || {}) },
+    pack: data.pack && typeof data.pack === 'object' ? Object.fromEntries(Object.entries(data.pack).filter(([d]) => d >= iso(new Date(Date.now() - 3 * 864e5)))) : {},
     ...(data.planBackup && typeof data.planBackup === 'object' ? { planBackup: data.planBackup } : {}),
   };
 }
@@ -650,20 +651,7 @@ function renderToday() {
     ? subjects2.map((s) => el('span', { class: 'bag-chip', style: `--c:${subjectColor(s)}` }, s))
     : [el('button', { class: 'bag-empty', onclick: () => showView('timetable') },
         hasPlan ? `Für ${dayName(day2)} ist kein Unterricht eingetragen. Zum Stundenplan ›` : 'Trag deinen Stundenplan ein, dann steht hier, was in den Ranzen muss. Zum Stundenplan ›')]));
-  const bring2 = bringList(subjects2);
-  if (bring2.length) {
-    $('#tomorrow-bag').append(el('div', { class: 'bring-box' },
-      el('span', { class: 'mini-label' }, 'Nicht vergessen'),
-      el('div', { class: 'bring-items' }, bring2.map((b) => el('span', { class: 'bring-item', style: `--c:${subjectColor(b.subject)}` }, bringIcon(b.subject), ' ', b.text)))));
-  }
-  const packed = !!state.rewards.packed[d2];
-  if (subjects2.length) {
-    $('#tomorrow-bag').append(el('button', {
-      class: `pack-btn ${packed ? 'done' : ''}`,
-      disabled: packed,
-      onclick: () => { state.rewards.packed[d2] = true; earn(5, 'Ranzen gepackt', 'pack'); save(); render(); },
-    }, packed ? 'Ranzen gepackt ✓' : 'Ranzen gepackt? Abhaken (+5 🪙)'));
-  }
+  if (subjects2.length) $('#tomorrow-bag').append(packList(d2, subjects2));
   const hw2 = state.homework.filter((h) => h.due === d2).sort((a, b) => Number(a.done) - Number(b.done));
   $('#tomorrow-homework').replaceChildren(...(hw2.length ? hw2.map((h) => miniHomework(h, true)) : [emptyItem('Keine Hausaufgaben.')]));
   const ev2 = state.events.filter((e) => e.date === d2);
@@ -1249,6 +1237,8 @@ function openLesson(day, period) {
   f.subject.value = cell.subject || '';
   f.room.value = cell.room || '';
   f.teacher.value = cell.teacher || '';
+  f.bring.value = (cell.subject && state.subjects[cell.subject]?.bring) || '';
+  f.bring.placeholder = bringDefault(cell.subject) || 'z. B. Zirkel, Geodreieck, Atlas';
   f.span.value = l && l.span === 2 ? '2' : '1';
   // Uhrzeiten direkt anzeigen, damit man sieht, was "Block" bedeutet
   const t1 = periodTime(day, start), t2 = start + 1 < state.periods.length ? periodTime(day, start + 1) : null;
@@ -1316,6 +1306,7 @@ setupDialog(dlgLesson, (action, f) => {
       const span = f.span.value === '2' && period + 1 < state.periods.length ? 2 : 1;
       deleteSlot(day, period, weeks);
       if (span === 2) deleteSlot(day, period + 1, weeks); // Platz für den Block
+      state.subjects[name].bring = f.bring.value.trim();
       const entry = { subject: name, room: f.room.value.trim(), teacher: f.teacher.value.trim() };
       if (span === 2) entry.span = 2;
       if (span === 2 && f.nobreak.checked) entry.nobreak = true;
@@ -4113,24 +4104,54 @@ async function getOcrWorker(lang) {
   return ocrWorker;
 }
 // Foto verkleinern/vergrößern, damit die Schrift gut lesbar ist
-async function prepareImage(file) {
+async function prepareImage(file, crop, flatten = false) {
   const img = new Image();
   const url = URL.createObjectURL(file);
   try {
     img.src = url;
     await img.decode();
   } finally { URL.revokeObjectURL(url); }
-  const long = Math.max(img.naturalWidth, img.naturalHeight);
+  const sw = img.naturalWidth * (crop ? crop.w : 1), sh = img.naturalHeight * (crop ? crop.h : 1);
+  const long = Math.max(sw, sh);
   const scale = long > 2400 ? 2400 / long : long < 1400 ? 1400 / long : 1;
   const c = document.createElement('canvas');
-  c.width = Math.round(img.naturalWidth * scale);
-  c.height = Math.round(img.naturalHeight * scale);
-  const ctx = c.getContext('2d');
-  ctx.filter = 'grayscale(1) contrast(1.25)';
-  ctx.drawImage(img, 0, 0, c.width, c.height);
+  c.width = Math.round(sw * scale);
+  c.height = Math.round(sh * scale);
+  const ctx = c.getContext('2d', { willReadFrequently: true });
+  ctx.filter = flatten ? 'grayscale(1)' : 'grayscale(1) contrast(1.25)';
+  if (crop) ctx.drawImage(img, crop.x * img.naturalWidth, crop.y * img.naturalHeight, crop.w * img.naturalWidth, crop.h * img.naturalHeight, 0, 0, c.width, c.height);
+  else ctx.drawImage(img, 0, 0, c.width, c.height);
+  ctx.filter = 'none';
+  // Schatten und ungleichmäßiges Licht ausgleichen: jedes Pixel durch den weichgezeichneten Hintergrund teilen
+  if (flatten) try {
+    const bg = document.createElement('canvas');
+    const k = 0.25; bg.width = Math.max(1, Math.round(c.width * k)); bg.height = Math.max(1, Math.round(c.height * k));
+    const bctx = bg.getContext('2d', { willReadFrequently: true });
+    bctx.filter = `blur(${Math.round(Math.max(bg.width, bg.height) / 40)}px)`;
+    bctx.drawImage(c, 0, 0, bg.width, bg.height);
+    const B = bctx.getImageData(0, 0, bg.width, bg.height).data;
+    const im = ctx.getImageData(0, 0, c.width, c.height), D = im.data;
+    for (let y = 0; y < c.height; y++) {
+      const by = Math.min(bg.height - 1, Math.floor(y * k));
+      for (let x = 0; x < c.width; x++) {
+        const i = (y * c.width + x) * 4, bi = (by * bg.width + Math.min(bg.width - 1, Math.floor(x * k))) * 4;
+        const v = Math.min(255, (D[i] / Math.max(40, B[bi])) * 255);
+        const o = v > 232 ? 255 : v * 0.7; // Papier weiß, Schrift etwas kräftiger
+        D[i] = D[i + 1] = D[i + 2] = o;
+      }
+    }
+    ctx.putImageData(im, 0, 0);
+  } catch (e) { /* alter Browser: Foto bleibt wie es ist */ }
   return c;
 }
-async function ocrVocab(file, lang, onStatus) {
+function rotateCanvas(c, rot) {
+  const r = document.createElement('canvas'), q = ((rot % 360) + 360) % 360;
+  r.width = q % 180 ? c.height : c.width; r.height = q % 180 ? c.width : c.height;
+  const x = r.getContext('2d');
+  x.translate(r.width / 2, r.height / 2); x.rotate(q * Math.PI / 180); x.drawImage(c, -c.width / 2, -c.height / 2);
+  return r;
+}
+async function ocrVocab(file, lang, onStatus, opts = {}) {
   const STATUS = {
     'loading tesseract core': 'Texterkennung wird geladen …',
     'initializing tesseract': 'Texterkennung startet …',
@@ -4140,17 +4161,30 @@ async function ocrVocab(file, lang, onStatus) {
   };
   ocrLog = (m) => onStatus(STATUS[m.status] || 'Einen Moment …', m.status === 'recognizing text' ? 0.3 + 0.7 * (m.progress || 0) : 0.3 * (m.progress || 0));
   onStatus('Foto wird vorbereitet …', 0.02);
-  const canvas = await prepareImage(file);
   const worker = await getOcrWorker(lang);
-  const { data } = await worker.recognize(canvas, {}, { text: true, blocks: true });
+  const read = async (flatten) => {
+    let canvas = await prepareImage(file, opts.crop, flatten);
+    if (opts.rot) canvas = rotateCanvas(canvas, opts.rot);
+    const { data } = await worker.recognize(canvas, {}, { text: true, blocks: true });
+    return pairsFromOcr(data);
+  };
+  // Wie gut ist das Ergebnis? Vollständige Paare zählen, halbe Zeilen und Kurzschnipsel abziehen
+  const score = (ps) => ps.reduce((n, [q, a]) => n + (q && a ? (q.length > 1 && a.length > 1 ? 1 : 0.3) : -0.5), 0);
+  let best = await read(false);
+  if (best.length < 3 || score(best) < best.length * 0.85) {
+    onStatus('Ich schau noch genauer hin …', 0.6);
+    ocrLog = (m) => m.status === 'recognizing text' && onStatus('Ich schau noch genauer hin …', 0.6 + 0.4 * (m.progress || 0));
+    const second = await read(true);
+    if (score(second) > score(best)) best = second;
+  }
   ocrLog = null;
-  return pairsFromOcr(data);
+  return best;
 }
 
 // Trennzeichen zwischen Vokabel und Übersetzung
 const VOCAB_SEP = /\s*(?:\t|=|;|\|| [-–—]+ |:\s|\s[–—]|[–—]\s| {3,})\s*/;
 function cleanSide(t) {
-  return t.replace(/^[\s|_~•·*»«>\-–—.,]+|[\s|_~•·*»«<\-–—,]+$/g, '').replace(/^\d{1,3}[.)]\s*/, '').replace(/\s{2,}/g, ' ').trim();
+  return t.replace(/\[[^\]]*\]|(^|\s)\/[^/\s][^/]*\/(?=\s|$)/g, ' ').replace(/^[\s|_~•·*»«>\-–—.,]+|[\s|_~•·*»«<\-–—,]+$/g, '').replace(/^\d{1,3}[.)]\s*/, '').replace(/\s{2,}/g, ' ').trim();
 }
 function splitVocabLine(line) {
   const m = line.match(VOCAB_SEP);
@@ -4163,16 +4197,41 @@ function parseVocabText(text) {
     return parts ? [cleanSide(parts[0]), cleanSide(parts[1])] : [cleanSide(line), ''];
   }).filter(([q, a]) => q.length > 0 || a.length > 0);
 }
+// Lautschrift wie [ˈhaʊs] oder /haʊs/ entfernen (auch wenn sie über mehrere Wörter geht)
+function stripPhonetics(words) {
+  const out = [];
+  let inside = null;
+  for (const w of words) {
+    if (inside) { if (w.t.includes(inside)) inside = null; continue; }
+    const m = w.t.match(/^[\[/(]/);
+    if (m && /[\[/]/.test(m[0])) {
+      const close = m[0] === '[' ? ']' : '/';
+      if (!w.t.slice(1).includes(close)) inside = close;
+      continue;
+    }
+    out.push(w);
+  }
+  return out;
+}
 // Aus den erkannten Wörtern (mit Position) Paare machen: links = Vokabel, rechts = Übersetzung
 function pairsFromOcr(data) {
   const lines = [];
   for (const b of data.blocks || []) for (const p of b.paragraphs || []) for (const l of p.lines || []) {
-    const words = (l.words || []).filter((w) => w.text.trim() && w.confidence > 15)
+    let words = (l.words || []).filter((w) => w.text.trim() && w.confidence > 15)
       .map((w) => ({ t: w.text.trim(), x0: w.bbox.x0, x1: w.bbox.x1, c: w.confidence }));
+    const lh = Math.max(8, l.bbox.y1 - l.bbox.y0);
+    // Störungen weg: kurze, unsichere Schnipsel (Linien, Ränder, Spiralbindung) und Lautschrift [ ... ] / ... /
+    words = words.filter((w, i) => !(w.t.replace(/[^\p{L}\d]/gu, '').length <= 2 && w.c < 72 && !/^(a|I|to|of|in|on|at|be|do|go|le|la|un|et|il|y|à|de|du|el|en|es|lo|me|se|tu|ad|et|in|ut)$/i.test(w.t)));
+    words = stripPhonetics(words);
+    // einzelne kurze Schnipsel weit rechts (z. B. Heftrand) weglassen
+    while (words.length > 1) {
+      const w = words[words.length - 1], g = w.x0 - words[words.length - 2].x1;
+      if (w.t.length <= 3 && g > lh * 2.2) words.pop(); else break;
+    }
     if (!words.length) continue;
     // Zeilen, bei denen sich die Erkennung sehr unsicher ist (z. B. Ränder), weglassen
     if (mean(words.map((w) => w.c)) < 50) continue;
-    lines.push({ words, h: Math.max(8, l.bbox.y1 - l.bbox.y0), text: words.map((w) => w.t).join(' ') });
+    lines.push({ words, h: lh, text: words.map((w) => w.t).join(' ') });
   }
   // 1. Lücken messen: die größte Lücke in einer Zeile trennt meist die Spalten
   const splits = [];
@@ -4193,7 +4252,10 @@ function pairsFromOcr(data) {
     let q, a;
     const textSplit = splitVocabLine(words.join(' ').replace(/ ([=;|]) /g, '$1'));
     const sepWord = ln.words.findIndex((w, i) => i > 0 && i < ln.words.length - 1 && /^[-–—=:;|]+$/.test(w.t));
+    const cuts = [];
+    for (let i = 1; i < ln.words.length; i++) if (ln.words[i].x0 - ln.words[i - 1].x1 > ln.h * 1.1) cuts.push(i);
     if (sepWord > 0) { q = words.slice(0, sepWord).join(' '); a = words.slice(sepWord + 1).join(' '); }
+    else if (cuts.length >= 2) { q = words.slice(0, cuts[0]).join(' '); a = words.slice(cuts[0], cuts[1]).join(' '); } // 3 Spalten: die dritte ist meist ein Beispielsatz
     else if (ln.gapAt > 0) { q = words.slice(0, ln.gapAt).join(' '); a = words.slice(ln.gapAt).join(' '); }
     else if (textSplit) { [q, a] = textSplit; }
     else if (colX != null) {
@@ -4768,6 +4830,71 @@ function maybeTutorial() {
   if (!localStorage.getItem(TUTORIAL_KEY) && !document.body.classList.contains('logged-out')) setTimeout(() => showTutorial(true), 400);
 }
 
+
+/* ---------- Packliste für morgen ---------- */
+// Aus Stundenplan, „Mitbringen“ pro Fach, Hausaufgaben und Tests; alles zum Abhaken
+function splitBring(t) { return String(t || '').split(/\s*[,;\n]\s*|\s+und\s+/).map((x) => x.trim()).filter(Boolean); }
+function packItems(date, subjects) {
+  const items = [];
+  subjects.forEach((s) => {
+    if (!/^(sport|schwimm)/i.test(s)) items.push({ key: `s:${s}`, subject: s, text: `${s}-Sachen (Buch, Heft)`, base: true });
+    const own = state.subjects[s]?.bring;
+    splitBring(own != null && own !== '' ? own : bringDefault(s)).forEach((t) => items.push({ key: `b:${s}:${t.toLowerCase()}`, subject: s, text: t }));
+  });
+  state.homework.filter((h) => h.due === date).forEach((h) => items.push({ key: `h:${h.id}`, subject: h.subject, text: h.kind === 'vortrag' ? `Vortrag: ${h.text} (Folien/Plakat)` : `Hausaufgabe ${h.subject} einpacken`, hw: h }));
+  state.events.filter((e) => e.date === date).forEach((e) => items.push({ key: `e:${e.id}`, subject: e.subject, text: `Für den Test ${e.subject}: Stifte, Lineal, Lernzettel` }));
+  const pk = state.pack?.[date];
+  (pk?.extra || []).forEach((t, i) => items.push({ key: `x:${i}:${t}`, text: t, extra: i }));
+  return items;
+}
+let packEditing = null, packDraft = null;
+function packList(date, subjects) {
+  state.pack = state.pack || {};
+  const pk = state.pack[date] || (state.pack[date] = { checked: {}, extra: [] });
+  const items = packItems(date, subjects);
+  const done = items.filter((i) => pk.checked[i.key]).length;
+  const packed = !!state.rewards.packed[date];
+  const missingBring = subjects.filter((s) => !(state.subjects[s]?.bring) && !bringDefault(s));
+  const toggle = (it) => {
+    pk.checked[it.key] = !pk.checked[it.key]; buzz(6); save();
+    const all = packItems(date, subjects).every((i) => pk.checked[i.key]);
+    if (all && !state.rewards.packed[date]) { state.rewards.packed[date] = true; earn(5, 'Ranzen gepackt', 'pack'); confetti(30); }
+    render();
+  };
+  const editBring = (s) => { packEditing = s; render(); setTimeout(() => $('.pack-edit input')?.focus(), 30); };
+  const bringEditor = (s) => {
+    const inp = el('input', { value: packDraft ?? state.subjects[s]?.bring ?? bringDefault(s), oninput: (e) => { packDraft = e.target.value; }, placeholder: 'z. B. Zirkel, Geodreieck, Atlas', 'aria-label': `Was du für ${s} mitbringen musst`, enterkeyhint: 'done' });
+    const ok = () => { if (packEditing !== s) return; packEditing = null; packDraft = null; ensureSubject(s); state.subjects[s].bring = inp.value.trim(); save(); render(); if (inp.value.trim()) toast(`Gemerkt: Für ${s} steht das jetzt immer auf der Packliste ✓`); };
+    inp.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); ok(); } });
+    return el('div', { class: 'pack-edit' }, el('span', { class: 'muted small' }, `🎒 Was brauchst du für ${s}? Mehreres mit Komma trennen.`), el('div', { class: 'row gap' }, inp, el('button', { class: 'btn primary small-btn', onclick: ok }, 'Fertig')));
+  };
+  const box = el('div', { class: `pack-list ${packed ? 'all-done' : ''}` },
+    el('div', { class: 'pack-head' }, el('b', {}, '🎒 Packliste'), el('span', { class: 'pack-count' }, `${done}/${items.length}`),
+      el('div', { class: 'pack-bar' }, el('i', { style: `width:${items.length ? Math.round(done / items.length * 100) : 0}%` }))),
+    missingBring.length > 0 && el('p', { class: 'pack-tip' }, '💡 ', el('b', {}, 'Tipp: '), 'Tipp bei einem Fach auf ', el('b', {}, '„＋ Mitbringen“'), ' und trag ein, was du dafür brauchst. Dann steht es jedes Mal automatisch hier.'),
+    ...subjects.map((s) => el('div', { class: 'pack-subj', style: `--c:${subjectColor(s)}` },
+      el('div', { class: 'pack-subj-head' }, el('span', { class: 'pack-dot' }), el('b', {}, s),
+        packEditing !== s && el('button', { class: `pack-add ${state.subjects[s]?.bring || bringDefault(s) ? '' : 'empty'}`, onclick: () => editBring(s) }, state.subjects[s]?.bring || bringDefault(s) ? '✎ Mitbringen' : '＋ Mitbringen')),
+      packEditing === s && bringEditor(s),
+      items.filter((i) => i.subject === s && !i.extra && i.extra !== 0).map((it) => packRow(it, pk, toggle)))),
+    ...items.filter((i) => !subjects.includes(i.subject) && i.extra == null).map((it) => packRow(it, pk, toggle)),
+    ...items.filter((i) => i.extra != null).map((it) => packRow(it, pk, toggle, () => { pk.extra.splice(it.extra, 1); delete pk.checked[it.key]; save(); render(); })),
+    (() => {
+      const inp = el('input', { placeholder: '＋ Nur für morgen, z. B. Elternbrief, Geld', 'aria-label': 'Etwas nur für morgen einpacken', enterkeyhint: 'done' });
+      const add = () => { const v = inp.value.trim(); if (!v) return; pk.extra.push(v); save(); render(); };
+      inp.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); add(); } });
+      return el('div', { class: 'pack-extra' }, inp, el('button', { class: 'btn small-btn', onclick: add }, 'Dazu'));
+    })(),
+    packed ? el('p', { class: 'pack-done' }, '✓ Ranzen gepackt! Super 🦊')
+      : el('button', { class: 'pack-btn', onclick: () => { items.forEach((i) => { pk.checked[i.key] = true; }); state.rewards.packed[date] = true; earn(5, 'Ranzen gepackt', 'pack'); save(); render(); } }, 'Alles eingepackt (+5 🪙)'));
+  return box;
+}
+function packRow(it, pk, toggle, del) {
+  const on = !!pk.checked[it.key];
+  return el('div', { class: `pack-row ${on ? 'on' : ''}` },
+    el('button', { class: 'pack-check', role: 'checkbox', 'aria-checked': String(on), onclick: () => toggle(it) }, el('span', { class: 'pack-box' }, on ? '✓' : ''), el('span', { class: 'pack-txt' }, it.text)),
+    del && el('button', { class: 'icon-btn pack-del', 'aria-label': 'Entfernen', onclick: del }, '×'));
+}
 
 /* ---------- Mitbringen pro Fach ---------- */
 function bringDefault(subject) {
@@ -6146,3 +6273,40 @@ function maybeInstallGuide() {
 }
 $('#dlg-beta').addEventListener('close', () => setTimeout(maybeInstallGuide, 700));
 setTimeout(maybeInstallGuide, 2500);
+
+/* ---------- In der Home-App ab und zu fragen, ob Erinnerungen an sollen ---------- */
+// Nur in der installierten App, nur solange noch nicht entschieden, höchstens alle 3 Tage.
+// Die System-Abfrage kommt erst nach einem Tipp auf „Ja“ (so verlangt es iOS).
+const NA_KEY = 'schulplaner.notifyAsk';
+function naState() { try { return JSON.parse(localStorage.getItem(NA_KEY)) || {}; } catch (e) { return {}; } }
+function maybeAskNotify() {
+  if (!isStandalone() || !notifySupported() || Notification.permission !== 'default') return;
+  const st = naState();
+  if (st.never || (st.next && Date.now() < st.next)) return;
+  if (document.body.classList.contains('logged-out') || !$('#tutorial').hidden || document.querySelector('dialog[open]')) { setTimeout(maybeAskNotify, 20000); return; }
+  const fx = $('#na-flix');
+  if (typeof FLIX_SVG === 'string' && !fx.firstChild) { const b = el('div', { class: 'flix-fox' }); b.innerHTML = FLIX_SVG; fx.append(b); }
+  fx.dataset.mood = 'wave';
+  $('#dlg-notify-ask').showModal();
+}
+function naLater(days) {
+  const st = naState();
+  localStorage.setItem(NA_KEY, JSON.stringify({ ...st, next: Date.now() + days * 864e5, asked: (st.asked || 0) + 1 }));
+  $('#dlg-notify-ask').close();
+}
+$('#na-later').addEventListener('click', () => { naLater(3); toast('Okay, ich frag in ein paar Tagen nochmal 🦊'); });
+$('#na-never').addEventListener('click', () => { localStorage.setItem(NA_KEY, JSON.stringify({ never: true })); $('#dlg-notify-ask').close(); toast('Alles klar. Du kannst es in den Einstellungen jederzeit einschalten.'); });
+$('#na-yes').addEventListener('click', async () => {
+  try { await Notification.requestPermission(); } catch (e) { /* alte Browser */ }
+  $('#dlg-notify-ask').close();
+  if (Notification.permission === 'granted') {
+    localStorage.setItem(NA_KEY, JSON.stringify({ never: true }));
+    updateBadge(); toast('Erinnerungen sind an ✓'); if (typeof confetti === 'function') confetti(30);
+  } else if (Notification.permission === 'denied') {
+    localStorage.setItem(NA_KEY, JSON.stringify({ never: true }));
+    toast('Kein Problem. Einschalten geht später in den iPhone-Einstellungen unter „Mitteilungen“.');
+  } else naLater(3);
+  if (typeof renderNotifyInfo === 'function') renderNotifyInfo();
+});
+$('#dlg-notify-ask').addEventListener('cancel', () => naLater(3));
+setTimeout(maybeAskNotify, 15000);

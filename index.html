@@ -27,7 +27,7 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icons/icon-192.png" type="image/png">
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-  <link rel="stylesheet" href="styles.css?v=2.43">
+  <link rel="stylesheet" href="styles.css?v=2.44">
 </head>
 <body>
   <!-- Altersabfrage beim ersten Öffnen -->
@@ -534,7 +534,7 @@
         </div>
       </div>
       <p class="center"><button class="btn" id="feedback-btn" type="button">💬 Fehler melden oder Idee schicken</button></p>
-      <p class="muted small center">NextClassmate · Version 2.43 <span class="beta-badge">Beta</span></p>
+      <p class="muted small center">NextClassmate · Version 2.44 <span class="beta-badge">Beta</span></p>
     </section>
   </main>
 
@@ -559,6 +559,7 @@
       <div class="color-field"><span>Farbe für dieses Fach</span><div class="color-pick" id="lesson-colors" role="radiogroup" aria-label="Fachfarbe"></div></div>
       <label>Raum<input name="room" autocomplete="off" placeholder="z. B. 204"></label>
       <label>Lehrkraft<input name="teacher" autocomplete="off" placeholder="z. B. Fr. Müller"></label>
+      <label class="bring-field">🎒 Mitbringen für dieses Fach<input name="bring" autocomplete="off" placeholder="z. B. Zirkel, Geodreieck, Atlas"><span class="muted small">Steht dann automatisch auf deiner Packliste für den Tag.</span></label>
       <label>Länge
         <select name="span">
           <option value="1">Einzelstunde</option>
@@ -759,6 +760,19 @@
     </div>
   </dialog>
 
+  <dialog id="dlg-notify-ask" class="ig-dlg">
+    <div class="dlg">
+      <div class="ig-head"><div class="ig-flix flix" id="na-flix" aria-hidden="true"></div>
+        <div><h2>Soll ich dich erinnern? 🔔</h2></div></div>
+      <p>Ich kann dir Bescheid sagen, wenn <b>morgen Hausaufgaben fällig</b> sind oder <b>ein Test</b> ansteht. Und am App-Symbol siehst du, wie viele Aufgaben noch offen sind.</p>
+      <div class="na-demo"><img src="icons/icon-192.png" alt="" width="36" height="36"><div><b>NextClassmate</b><span>Morgen: Mathe-Hausaufgabe und Englisch-Test 📚</span></div></div>
+      <div class="na-actions">
+        <button type="button" class="btn primary" id="na-yes">🔔 Ja, Erinnerungen einschalten</button>
+        <div class="row gap"><button type="button" class="btn grow" id="na-later">Später</button><button type="button" class="btn grow" id="na-never">Nie wieder fragen</button></div>
+      </div>
+    </div>
+  </dialog>
+
   <dialog id="dlg-beta" class="beta-dlg">
     <form method="dialog" class="dlg">
       <div class="beta-head"><span class="beta-fox">🦊</span><h2>Willkommen in der Beta! <span class="beta-badge">Beta</span></h2></div>
@@ -945,11 +959,11 @@
   <datalist id="subject-options"></datalist>
   <div id="toast" role="status" aria-live="polite"></div>
 
-  <script src="config.js?v=2.43"></script>
-  <script src="app.js?v=2.43"></script>
-  <script src="calc.js?v=2.43"></script>
-  <script src="calc2.js?v=2.43"></script>
-  <script src="music.js?v=2.43"></script>
-  <script src="mascot.js?v=2.43"></script>
+  <script src="config.js?v=2.44"></script>
+  <script src="app.js?v=2.44"></script>
+  <script src="calc.js?v=2.44"></script>
+  <script src="calc2.js?v=2.44"></script>
+  <script src="music.js?v=2.44"></script>
+  <script src="mascot.js?v=2.44"></script>
 </body>
 </html>

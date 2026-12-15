@@ -336,3 +336,115 @@ function noteWriterCard() {
   return card;
 }
 function saveMusW() { saveMus(); const s = JSON.parse(localStorage.getItem('schulplaner.music') || '{}'); s.wText = mus.wText; s.clef = mus.clef; localStorage.setItem('schulplaner.music', JSON.stringify(s)); }
+
+/* --- Noten lesen üben: eine Note erscheint, du tippst den richtigen Namen --- */
+const NQ_RANGE = { violin: [4 * 7 + 0, 5 * 7 + 5], bass: [2 * 7 + 2, 4 * 7 + 0] }; // c′–a″ bzw. E–c′ (Stammton-Stufen)
+const nq = (() => { let s = {}; try { s = JSON.parse(localStorage.getItem('schulplaner.notequiz')) || {}; } catch (e) { s = {}; } return { clef: s.clef || 'violin', best: s.best || 0, streak: 0, right: 0, total: 0, cur: null, locked: false }; })();
+function nqSave() { localStorage.setItem('schulplaner.notequiz', JSON.stringify({ clef: nq.clef, best: nq.best })); }
+function nqNext() {
+  const [lo, hi] = NQ_RANGE[nq.clef];
+  let step;
+  do { step = lo + Math.floor(Math.random() * (hi - lo + 1)); } while (nq.cur && step === nq.cur.step);
+  const oct = Math.floor(step / 7), li = step % 7;
+  nq.cur = { step, m: (oct + 1) * 12 + LETTER_SEMI[li], dur: 4, name: '', letter: LETTERS[li], oct };
+  nq.locked = false;
+}
+function noteQuizCard() {
+  if (!nq.cur) nqNext();
+  const staff = el('div', { class: 'staff-wrap nq-staff' });
+  const fb = el('div', { class: 'nq-fb' });
+  const stats = el('div', { class: 'nq-stats' });
+  const draw = (state) => {
+    staff.innerHTML = writtenSvg([{ ...nq.cur, name: state ? octLabel(nq.cur) : '' }], nq.clef);
+    staff.classList.toggle('ok', state === 'ok'); staff.classList.toggle('bad', state === 'bad');
+    stats.replaceChildren(el('span', {}, `🔥 ${nq.streak} richtig hintereinander`), el('span', {}, `🏆 Rekord ${nq.best}`), el('span', {}, `${nq.right}/${nq.total}`));
+  };
+  const octLabel = (n) => { const L = n.letter; return n.oct <= 2 ? L.toUpperCase() + (n.oct === 2 ? '' : ',') : L + ['', '′', '″', '‴'][n.oct - 3]; };
+  const answer = (letter, btn) => {
+    if (nq.locked) return;
+    nq.locked = true; nq.total++;
+    playMidi(nq.cur.m, 0.8);
+    if (letter === nq.cur.letter) {
+      nq.right++; nq.streak++;
+      if (nq.streak > nq.best) { nq.best = nq.streak; nqSave(); }
+      btn.classList.add('ok'); fb.textContent = ['Richtig! 🎉', 'Super! ⭐', 'Genau! 👍', 'Klasse! 🦊'][nq.total % 4] + ` Das ist ${octLabel(nq.cur)}.`; fb.className = 'nq-fb ok';
+      if (nq.streak % 10 === 0 && typeof earn === 'function') earn(3, `${nq.streak} Noten richtig`, null);
+      buzz?.(8); draw('ok');
+      setTimeout(() => { nqNext(); btns.forEach((b) => b.classList.remove('ok', 'bad')); fb.textContent = ''; fb.className = 'nq-fb'; draw(); }, 900);
+    } else {
+      nq.streak = 0;
+      btn.classList.add('bad'); btns.find((b) => b.dataset.l === nq.cur.letter)?.classList.add('ok');
+      fb.textContent = `Fast! Das war ${octLabel(nq.cur)} (${nq.cur.letter.toUpperCase()}). Weiter mit der nächsten.`; fb.className = 'nq-fb bad';
+      buzz?.([20, 40, 20]); draw('bad');
+      setTimeout(() => { nqNext(); btns.forEach((b) => b.classList.remove('ok', 'bad')); fb.textContent = ''; fb.className = 'nq-fb'; draw(); }, 1800);
+    }
+  };
+  const btns = LETTERS.map((l) => el('button', { class: 'nq-btn', 'data-l': l, onclick: (e) => answer(l, e.currentTarget) }, l.toUpperCase()));
+  const clefSeg = el('div', { class: 'segmented small-seg' }, [['violin', '𝄞 Violin'], ['bass', '𝄢 Bass']].map(([k, n]) => el('button', { class: nq.clef === k ? 'active' : '', onclick: (e) => {
+    nq.clef = k; nqSave(); nq.cur = null; nqNext(); $$('button', e.currentTarget.parentElement).forEach((b) => b.classList.toggle('active', b === e.currentTarget)); draw();
+  } }, n)));
+  setTimeout(() => draw(), 0);
+  return el('div', { class: 'card nq-card' },
+    el('div', { class: 'row gap wrap' }, el('h2', { class: 'grow' }, '🎯 Noten lesen üben'), clefSeg),
+    el('p', { class: 'muted small' }, 'Welche Note ist das? Tipp auf den Buchstaben. Alle 10 richtigen in Folge gibt es Münzen.'),
+    staff, el('div', { class: 'nq-btns' }, btns), fb, stats);
+}
+
+/* --- Metronom --- */
+const met = { bpm: 90, beats: 4, on: false, beat: 0, next: 0, timer: null, taps: [] };
+try { Object.assign(met, JSON.parse(localStorage.getItem('schulplaner.metronome')) || {}, { on: false, timer: null, taps: [] }); } catch (e) { /* egal */ }
+function metSave() { localStorage.setItem('schulplaner.metronome', JSON.stringify({ bpm: met.bpm, beats: met.beats })); }
+function metClick(t, accent) {
+  const o = actx.createOscillator(), g = actx.createGain();
+  o.frequency.value = accent ? 1500 : 1000; o.type = 'square';
+  g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(accent ? 0.35 : 0.2, t + 0.002); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.05);
+  o.connect(g); g.connect(actx.destination); o.start(t); o.stop(t + 0.06);
+}
+function metTick() {
+  while (met.next < actx.currentTime + 0.12) {
+    const b = met.beat, t = met.next;
+    metClick(t, b === 0);
+    setTimeout(() => { $$('.met-dot').forEach((d, i) => d.classList.toggle('on', i === b)); }, Math.max(0, (t - actx.currentTime) * 1000));
+    met.beat = (met.beat + 1) % met.beats;
+    met.next += 60 / met.bpm;
+  }
+}
+function metToggle(btn) {
+  actx = actx || new (window.AudioContext || window.webkitAudioContext)();
+  if (actx.state === 'suspended') actx.resume();
+  met.on = !met.on;
+  clearInterval(met.timer);
+  if (met.on) { met.beat = 0; met.next = actx.currentTime + 0.06; metTick(); met.timer = setInterval(metTick, 25); }
+  else $$('.met-dot').forEach((d) => d.classList.remove('on'));
+  if (btn) btn.textContent = met.on ? '■ Stopp' : '▶ Start';
+}
+function metronomeCard() {
+  const val = el('b', { class: 'met-bpm' }, String(met.bpm));
+  const tempoName = (b) => b < 60 ? 'Largo (sehr langsam)' : b < 76 ? 'Adagio (langsam)' : b < 108 ? 'Andante / Moderato' : b < 120 ? 'Allegretto' : b < 168 ? 'Allegro (schnell)' : 'Presto (sehr schnell)';
+  const nm = el('span', { class: 'muted small' }, tempoName(met.bpm));
+  const dots = el('div', { class: 'met-dots' });
+  const drawDots = () => dots.replaceChildren(...Array.from({ length: met.beats }, (_, i) => el('span', { class: `met-dot ${i === 0 ? 'first' : ''}` })));
+  const setBpm = (v) => { met.bpm = Math.max(30, Math.min(240, Math.round(v))); val.textContent = met.bpm; nm.textContent = tempoName(met.bpm); range.value = met.bpm; metSave(); };
+  const range = el('input', { type: 'range', min: 30, max: 240, value: met.bpm, class: 'met-range', oninput: (e) => setBpm(Number(e.target.value)) });
+  drawDots();
+  const startBtn = el('button', { class: 'btn primary met-start', onclick: (e) => metToggle(e.currentTarget) }, met.on ? '■ Stopp' : '▶ Start');
+  return el('div', { class: 'card met-card' },
+    el('h2', {}, '⏱ Metronom'),
+    el('div', { class: 'met-top' }, el('button', { class: 'btn met-pm', onclick: () => setBpm(met.bpm - 1) }, '−'), el('div', { class: 'met-val' }, val, el('span', {}, 'Schläge pro Minute'), nm), el('button', { class: 'btn met-pm', onclick: () => setBpm(met.bpm + 1) }, '+')),
+    range, dots,
+    el('div', { class: 'row gap wrap' },
+      el('div', { class: 'segmented small-seg' }, [2, 3, 4, 6].map((n) => el('button', { class: met.beats === n ? 'active' : '', onclick: (e) => { met.beats = n; met.beat = 0; metSave(); drawDots(); $$('button', e.currentTarget.parentElement).forEach((b) => b.classList.toggle('active', b === e.currentTarget)); } }, `${n}/4`))),
+      el('button', { class: 'btn', onclick: () => { const now = performance.now(); met.taps = met.taps.filter((t) => now - t < 2500); met.taps.push(now); if (met.taps.length >= 2) { const d = (met.taps[met.taps.length - 1] - met.taps[0]) / (met.taps.length - 1); setBpm(60000 / d); } } }, '👆 Tippen'),
+      startBtn));
+}
+// Karten in die Musik-Seite einhängen (nach dem Noten-Schreiber)
+(() => {
+  const orig = renderMusic;
+  renderMusic = function () {
+    orig();
+    const box = $('#music-main'); if (!box) return;
+    const writer = [...box.children].find((c) => c.querySelector && c.querySelector('.nw-input'));
+    const cards = [noteQuizCard(), metronomeCard()];
+    if (writer) writer.after(...cards); else box.append(...cards);
+  };
+})();
