@@ -6356,10 +6356,14 @@ function maybeInstallGuide() {
   if (localStorage.getItem(IG_KEY) || isStandalone() || document.body.classList.contains('logged-out')) return;
   if (!$('#tutorial').hidden || document.querySelector('dialog[open]') || !localStorage.getItem(BETA_KEY)) return;
   if (!(igIsIos() || /Android/i.test(navigator.userAgent))) return;
+  // Erst ankommen lassen: erst wenn der Stundenplan eingetragen ist und man ihn wieder verlassen hat
+  if (igPlanCount() < 5 || currentView === 'timetable' || document.querySelector('dialog[open]')) return;
   showInstallGuide(0);
 }
-$('#dlg-beta').addEventListener('close', () => setTimeout(maybeInstallGuide, 700));
-setTimeout(maybeInstallGuide, 2500);
+function igPlanCount() { return Object.values(state.timetable || {}).filter((c) => c && c.subject).length; }
+// beim Start (z. B. am nächsten Tag) und beim Wechsel weg vom Stundenplan prüfen
+setTimeout(maybeInstallGuide, 4000);
+{ const sv = showView; showView = function (name) { const from = currentView; sv(name); if (from === 'timetable' && name !== 'timetable') setTimeout(maybeInstallGuide, 1500); }; }
 
 /* ---------- In der Home-App ab und zu fragen, ob Erinnerungen an sollen ---------- */
 // Nur in der installierten App, nur solange noch nicht entschieden, höchstens alle 3 Tage.
