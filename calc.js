@@ -419,6 +419,7 @@ function renderGraph() {
   const canvas = el('canvas', { id: 'graph-canvas', class: 'graph-canvas', 'aria-label': 'Funktionsgraph' });
   const card = el('div', { class: 'card graph-card' },
     el('div', { class: 'fx-rows' }, rows),
+    el('div', { class: 'graph-legend', id: 'graph-legend', hidden: true }),
     el('div', { class: 'graph-wrap' }, canvas, el('div', { class: 'graph-tip', id: 'graph-tip', hidden: true })),
     el('div', { class: 'row gap wrap graph-tools' },
       el('button', { class: 'btn small-btn', onclick: () => zoomGraph(1.5) }, '＋ Zoom'),
@@ -480,6 +481,40 @@ function drawGraph() {
       py = sy;
     }
     ctx.stroke();
+  }
+  // Beschriftung direkt an jeder Kurve, z. B. „f: sin(x)“
+  const fns = graphFns();
+  const placed = [];
+  ctx.font = 'bold 12px system-ui, sans-serif';
+  for (const g of fns) {
+    if (!g || !g.fn) continue;
+    const text = `${g.name}: ${calc.fx[g.i].trim().replace(/^\s*([fgh]\s*\(\s*x\s*\)|y)\s*=\s*/, '')}`;
+    const label = text.length > 22 ? text.slice(0, 21) + '…' : text;
+    const tw = ctx.measureText(label).width + 14, th = 20;
+    let spot = null;
+    for (const frac of [0.82, 0.7, 0.9, 0.6, 0.5, 0.4, 0.3, 0.2, 0.12]) {
+      const px = Math.round(w * frac), y = g.fn(ux(px)), sy = Y(y);
+      if (!Number.isFinite(y) || sy < 6 || sy > h - 6) continue;
+      let lx = Math.min(px - tw / 2, w - tw - 4), ly = sy - th - 8;
+      if (ly < 4) ly = sy + 8;
+      lx = Math.max(4, lx);
+      if (placed.some((r) => lx < r.x + r.w && lx + tw > r.x && ly < r.y + r.h && ly + th > r.y)) continue;
+      spot = { x: lx, y: ly, px, sy }; break;
+    }
+    if (!spot) continue;
+    placed.push({ x: spot.x, y: spot.y, w: tw, h: th });
+    ctx.fillStyle = g.color;
+    ctx.beginPath(); ctx.roundRect ? ctx.roundRect(spot.x, spot.y, tw, th, 10) : ctx.rect(spot.x, spot.y, tw, th); ctx.fill();
+    ctx.beginPath(); ctx.arc(spot.px, spot.sy, 3.5, 0, 6.283); ctx.fill();
+    ctx.fillStyle = '#fff'; ctx.textBaseline = 'middle'; ctx.fillText(label, spot.x + 7, spot.y + th / 2 + 0.5); ctx.textBaseline = 'alphabetic';
+  }
+  // Legende über dem Graphen
+  const leg = $('#graph-legend');
+  if (leg) {
+    const items = fns.filter(Boolean).map((g) => el('span', { class: `gl-item ${g.err ? 'err' : ''}`, style: `--c:${g.color}` },
+      el('i', {}), el('b', {}, `${g.name}(x)`), ` = ${calc.fx[g.i].trim().replace(/^\s*([fgh]\s*\(\s*x\s*\)|y)\s*=\s*/, '')}`, g.err ? ' ⚠︎' : ''));
+    leg.replaceChildren(...items);
+    leg.hidden = !items.length;
   }
   // besondere Punkte
   for (const p of graphPoints) {
