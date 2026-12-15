@@ -1810,6 +1810,7 @@ function enterApp() {
   updateShareCard();
   showView('today');
   maybeTutorial();
+  setTimeout(maybeBetaNotice, 900);
 }
 function afterLogin() {
   if (!state.profile?.name) { showProfileStep(); return; }
@@ -4648,7 +4649,19 @@ function endTutorial() {
   $('#tutorial').hidden = true;
   localStorage.setItem(TUTORIAL_KEY, '1');
   showView(Object.keys(state.timetable).length ? 'today' : 'timetable');
+  setTimeout(maybeBetaNotice, 500);
 }
+/* Beta-Hinweis: einmal zeigen */
+const BETA_KEY = 'schulplaner.beta';
+function maybeBetaNotice() {
+  if (localStorage.getItem(BETA_KEY) || document.body.classList.contains('logged-out') || !$('#tutorial').hidden || document.querySelector('dialog[open]')) return;
+  $('#dlg-beta').showModal();
+}
+$('#dlg-beta').addEventListener('close', () => localStorage.setItem(BETA_KEY, '1'));
+$('#feedback-btn').addEventListener('click', () => {
+  const body = `\n\n---\nVersion: ${document.querySelector('#view-settings .muted.small.center')?.textContent.match(/Version [\d.]+/)?.[0] || ''}\nGerät: ${navigator.userAgent}`;
+  location.href = `mailto:leopold.beuer@icloud.com?subject=${encodeURIComponent('NextClassmate Beta: Feedback')}&body=${encodeURIComponent('Was ist passiert oder was wünschst du dir?' + body)}`;
+});
 $('#tut-next').addEventListener('click', () => {
   if (tutStep >= TUT_STEPS.length - 1) endTutorial();
   else { tutStep++; showTutorial(false); }
@@ -5729,6 +5742,7 @@ setTimeout(() => { if (getAuth() && document.body.classList.contains('logged-out
 const startView = location.hash.slice(1);
 showView(['today', 'timetable', 'homework', 'events', 'font', 'grades', 'rewards', 'settings', 'cards', 'klasse'].includes(startView) ? startView : 'today');
 maybeTutorial();
+setTimeout(maybeBetaNotice, 1200);
 
 // Jede Minute aktualisieren (z. B. "Jetzt"-Markierung)
 setInterval(() => { if (currentView === 'today' && !document.querySelector('dialog[open]')) renderToday(); }, 60000);
@@ -5736,3 +5750,45 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden && !d
 
 // Plan-Tab: Stundenplan mit einem Tipp für die ganze Klasse hochladen
 $('#tt-share-class').addEventListener('click', () => shareClassPlan());
+
+/* ---------- Ziehen zum Aktualisieren (wichtig in der Homescreen-App ohne Neu-laden-Knopf) ---------- */
+(function pullToRefresh() {
+  const ptr = el('div', { class: 'ptr', 'aria-hidden': 'true' }, el('span', { class: 'ptr-fox' }, '🦊'), el('span', { class: 'ptr-text' }, 'Ziehen zum Aktualisieren'));
+  document.body.append(ptr);
+  const LIMIT = 80;
+  let y0 = null, dy = 0, busy = false;
+  const blocked = () => busy || document.body.classList.contains('logged-out') || document.querySelector('dialog[open]') || !$('#tutorial').hidden || window.scrollY > 0;
+  window.addEventListener('touchstart', (e) => {
+    // nicht im Graphen, auf dem Klavier oder in Listen, die selbst scrollen
+    if (blocked() || e.touches.length !== 1 || e.target.closest('canvas, .piano, .table-wrap, .tabbar, input, textarea, .flix')) { y0 = null; return; }
+    y0 = e.touches[0].clientY; dy = 0;
+  }, { passive: true });
+  window.addEventListener('touchmove', (e) => {
+    if (y0 == null) return;
+    dy = e.touches[0].clientY - y0;
+    if (dy <= 0 || window.scrollY > 0) { ptr.style.transform = ''; ptr.classList.remove('show', 'ready'); return; }
+    const d = Math.min(130, dy * 0.55);
+    ptr.classList.add('show');
+    ptr.style.transform = `translate(-50%, ${d}px)`;
+    $('.ptr-fox', ptr).style.transform = `rotate(${d * 4}deg)`;
+    const ready = d >= LIMIT * 0.75;
+    ptr.classList.toggle('ready', ready);
+    $('.ptr-text', ptr).textContent = ready ? 'Loslassen zum Aktualisieren' : 'Ziehen zum Aktualisieren';
+  }, { passive: true });
+  window.addEventListener('touchend', async () => {
+    if (y0 == null) return;
+    y0 = null;
+    if (!ptr.classList.contains('ready')) { ptr.style.transform = ''; ptr.classList.remove('show'); return; }
+    busy = true;
+    ptr.classList.add('loading'); ptr.style.transform = 'translate(-50%, 70px)';
+    $('.ptr-fox', ptr).style.transform = '';
+    $('.ptr-text', ptr).textContent = 'Wird aktualisiert …';
+    if (typeof buzz === 'function') buzz(10);
+    try {
+      if (typeof isAccount === 'function' && isAccount() && typeof syncNow === 'function') await Promise.race([syncNow({ quiet: true }), new Promise((r) => setTimeout(r, 4000))]);
+      if (swReg) await Promise.race([swReg.update(), new Promise((r) => setTimeout(r, 2500))]).catch(() => {});
+    } catch (e) { /* trotzdem neu laden */ }
+    // neu laden holt auch eine neue Version der App
+    setTimeout(() => location.reload(), 250);
+  });
+})();

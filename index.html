@@ -27,7 +27,7 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icons/icon-192.png" type="image/png">
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-  <link rel="stylesheet" href="styles.css?v=2.35">
+  <link rel="stylesheet" href="styles.css?v=2.36">
 </head>
 <body>
   <!-- Altersabfrage beim ersten Öffnen -->
@@ -49,7 +49,7 @@
     <div class="login-sheet">
       <div class="login-brand">
         <img src="icons/icon-192.png" alt="" width="52" height="52">
-        <div><h1>NextClassmate</h1><p class="login-slogan">Your smartest classmate.</p></div>
+        <div><h1>NextClassmate <span class="beta-badge">Beta</span></h1><p class="login-slogan">Your smartest classmate.</p></div>
       </div>
       <!-- Anmelden / Konto erstellen -->
       <form id="login-account" class="login-email" novalidate>
@@ -530,7 +530,8 @@
           <a class="legal-link" href="rechtliches.html#nutzung"><span>📜</span><b>Nutzungsbedingungen</b><small>Regeln, auch für die Klasse</small></a>
         </div>
       </div>
-      <p class="muted small center">NextClassmate · Version 2.35</p>
+      <p class="center"><button class="btn" id="feedback-btn" type="button">💬 Fehler melden oder Idee schicken</button></p>
+      <p class="muted small center">NextClassmate · Version 2.36 <span class="beta-badge">Beta</span></p>
     </section>
   </main>
 
@@ -733,6 +734,19 @@
   </dialog>
 
   <!-- Dialog: Test ansehen -->
+  <dialog id="dlg-beta" class="beta-dlg">
+    <form method="dialog" class="dlg">
+      <div class="beta-head"><span class="beta-fox">🦊</span><h2>Willkommen in der Beta! <span class="beta-badge">Beta</span></h2></div>
+      <p>NextClassmate ist noch ganz neu und in der <b>Beta-Phase</b>. Das heißt: Es kann noch Fehler geben, und manches ändert sich noch.</p>
+      <ul class="beta-list">
+        <li>💾 <b>Sichere ab und zu deine Daten:</b> Mit einem Konto passiert das automatisch, sonst unter Einstellungen → Sicherung.</li>
+        <li>🐞 <b>Fehler gefunden oder eine Idee?</b> Unter Einstellungen → „Fehler melden oder Idee schicken“. Jede Meldung hilft!</li>
+        <li>✨ Neue Funktionen kommen regelmäßig dazu.</li>
+      </ul>
+      <div class="dlg-actions"><span class="spacer"></span><button value="ok" class="btn primary">Verstanden, los geht’s!</button></div>
+    </form>
+  </dialog>
+
   <dialog id="dlg-test-view">
     <form method="dialog" class="dlg">
       <div class="row gap"><span class="pill" id="tv-type"></span><span class="spacer"></span><span class="tv-count" id="tv-count"></span></div>
@@ -906,11 +920,11 @@
   <datalist id="subject-options"></datalist>
   <div id="toast" role="status" aria-live="polite"></div>
 
-  <script src="config.js?v=2.35"></script>
-  <script src="app.js?v=2.35"></script>
-  <script src="calc.js?v=2.35"></script>
-  <script src="calc2.js?v=2.35"></script>
-  <script src="music.js?v=2.35"></script>
-  <script src="mascot.js?v=2.35"></script>
+  <script src="config.js?v=2.36"></script>
+  <script src="app.js?v=2.36"></script>
+  <script src="calc.js?v=2.36"></script>
+  <script src="calc2.js?v=2.36"></script>
+  <script src="music.js?v=2.36"></script>
+  <script src="mascot.js?v=2.36"></script>
 </body>
 </html>

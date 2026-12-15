@@ -164,7 +164,11 @@ function flixType(node, text) {
   step();
   flixTypeT = setInterval(step, 28);
 }
+// Nachts (22 bis 6 Uhr) schläft Flix und schickt dich ins Bett
+function flixNight(d = new Date()) { const h = d.getHours(); return h >= 22 || h < 6; }
+const FLIX_BED = ['Psst … es ist schon spät. Zeit fürs Bett! 😴🌙', 'Gähn … Ich schlaf schon fast. Du solltest auch ins Bett! 🛏️', 'Genug für heute! Ausgeschlafen lernt es sich viel besser. 🌙', 'Handy weg und ab ins Bett. Morgen bist du fit! 💤'];
 function flixTap() {
+  if (flixNight()) { if (typeof buzz === 'function') buzz(6); flix.wasSleepy = false; return flixSay(flixPick(FLIX_BED), 'stretch', { force: true }); }
   const list = [...(FLIX_TIPS[currentView] || []), ...FLIX_TIPS.any];
   if (typeof buzz === 'function') buzz(6);
   const w = $('#flix'), b = $('#flix .flix-bubble');
@@ -236,6 +240,7 @@ window.addEventListener('scroll', () => {
     const h = new Date().getHours(), n = state.profile?.name;
     const hi = `${h < 11 ? 'Guten Morgen' : h < 17 ? 'Hey' : 'Guten Abend'}${n ? `, ${n}` : ''}! 🦊`;
     const today = new Date().toDateString();
+    if (flixNight()) { flixSay(`${n ? `${n}, ` : ''}es ist schon spät. Zeit fürs Bett! Ich schlafe jetzt auch. 😴🌙`, 'stretch', { ms: 5000 }); return; }
     // einmal am Tag sagt Flix den Spruch des Tages
     if (flix.quoteDay !== today && typeof dailyQuote === 'function') {
       flix.quoteDay = today; saveFlix();
@@ -259,7 +264,8 @@ window.addEventListener('scroll', () => {
   // Nach einer Weile ohne Tippen wird Flix müde und schläft ein
   setInterval(() => {
     const w = $('#flix'); if (!w) return;
-    w.classList.toggle('sleepy', Date.now() - flix.lastAct > 60000 && $('.flix-bubble', w).hidden);
+    w.classList.toggle('sleepy', $('.flix-bubble', w).hidden && (flixNight() || Date.now() - flix.lastAct > 60000));
+    w.classList.toggle('night', flixNight());
   }, 5000);
   // Einstellungen: Schalter
   const t = $('#flix-toggle');

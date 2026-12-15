@@ -2046,3 +2046,25 @@ svg.bubbles { width: 100%; display: block; margin: 0 auto; }
 .rec-check input { width: 22px !important; height: 22px; flex: none; margin: 0; accent-color: var(--accent); }
 #recovery-done:disabled { opacity: .45; cursor: not-allowed; }
 .rec-later { text-align: center; margin-top: 8px; }
+
+/* ---------- Beta ---------- */
+.beta-badge { display: inline-block; vertical-align: middle; font-size: 11px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; padding: 3px 8px; border-radius: 99px;
+  background: linear-gradient(135deg, #f59e0b, #f97316); color: #fff; box-shadow: 0 2px 8px rgba(249,115,22,.35); position: relative; top: -2px; }
+h1 .beta-badge { font-size: 12px; top: -4px; }
+.beta-head { display: flex; align-items: center; gap: 12px; }
+.beta-head h2 { margin: 0; }
+.beta-fox { font-size: 40px; animation: tabHop .6s var(--ease-spring, ease); }
+.beta-list { list-style: none; padding: 0; margin: 8px 0; display: flex; flex-direction: column; gap: 10px; font-size: 14px; line-height: 1.4; }
+.beta-list li { background: var(--bg); padding: 10px 12px; border-radius: 14px; }
+
+/* ---------- Ziehen zum Aktualisieren ---------- */
+.ptr { position: fixed; top: calc(env(safe-area-inset-top) - 54px); left: 50%; transform: translate(-50%, 0); z-index: 60; display: flex; align-items: center; gap: 8px;
+  padding: 8px 14px 8px 10px; border-radius: 99px; background: var(--card); border: 1px solid var(--line); box-shadow: 0 8px 24px rgba(30,15,80,.18); font-size: 13px; font-weight: 700; color: var(--muted);
+  opacity: 0; pointer-events: none; transition: opacity .2s, transform .3s cubic-bezier(.3,1.4,.5,1); }
+.ptr.show { opacity: 1; transition: opacity .2s; }
+.ptr.ready { color: var(--accent); }
+.ptr-fox { font-size: 22px; display: inline-block; }
+.ptr.loading .ptr-fox { animation: ptr-hop .5s ease-in-out infinite alternate; }
+@keyframes ptr-hop { from { transform: translateY(0) rotate(-12deg); } to { transform: translateY(-6px) rotate(12deg); } }
+.flix.night .fx-tailw { transform: rotate(-14deg); }
+.flix.night.sleepy .fx-all { filter: saturate(.85) brightness(.95); }
