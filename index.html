@@ -13,7 +13,7 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icons/icon-192.png" type="image/png">
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-  <link rel="stylesheet" href="styles.css?v=2.11">
+  <link rel="stylesheet" href="styles.css?v=2.12">
 </head>
 <body>
   <!-- Anmeldung -->
@@ -249,30 +249,40 @@
           <p class="muted small" id="font-status"></p>
           <textarea id="font-text" rows="4" class="font-input" placeholder="Tippe oder füge hier deinen Text ein, z. B. deinen Lernzettel …"></textarea>
           <div class="font-options">
-            <div class="segmented" id="font-paper">
-              <button data-paper="lined" class="active">Liniert</button>
-              <button data-paper="grid">Kariert</button>
-              <button data-paper="blank">Blanko</button>
-              <button data-paper="card">Karteikarte</button>
-            </div>
-            <div class="row gap wrap">
-              <div class="pen-colors" id="font-colors">
-                <button data-color="#1e3a8a" class="active" style="background:#1e3a8a" aria-label="Blau"></button>
-                <button data-color="#111111" style="background:#111111" aria-label="Schwarz"></button>
-                <button data-color="#b91c1c" style="background:#b91c1c" aria-label="Rot"></button>
-                <button data-color="#047857" style="background:#047857" aria-label="Grün"></button>
-                <button data-color="#7c3aed" style="background:#7c3aed" aria-label="Lila"></button>
+            <div class="fo-group">
+              <span class="fo-label">Papier</span>
+              <div class="segmented" id="font-paper">
+                <button data-paper="lined" class="active">Liniert</button>
+                <button data-paper="grid">Kariert</button>
+                <button data-paper="blank">Blanko</button>
+                <button data-paper="card">Karteikarte</button>
               </div>
-              <label class="size-label">Größe <input type="range" id="font-size" min="24" max="72" step="2" value="40"></label>
-              <label class="size-label">Abstand <input type="range" id="font-gap" min="0" max="20" step="1" value="6"></label>
-              <label class="size-label">Neigung <input type="range" id="font-slant" min="-20" max="40" step="2" value="0"></label>
             </div>
+            <div class="fo-group">
+              <span class="fo-label">Stift <b id="font-color-name">Königsblau</b></span>
+              <div class="pen-colors" id="font-colors"></div>
+            </div>
+            <div class="fo-sliders">
+              <label class="fo-slider"><span>Größe <output id="font-size-out"></output></span>
+                <input type="range" id="font-size" min="6" max="20" step="0.5" value="9"></label>
+              <label class="fo-slider"><span>Neigung <output id="font-slant-out"></output></span>
+                <input type="range" id="font-slant" min="-15" max="30" step="1" value="0"></label>
+              <label class="fo-slider"><span>Buchstabenabstand <output id="font-gap-out"></output></span>
+                <input type="range" id="font-gap" min="0" max="20" step="1" value="6"></label>
+              <label class="fo-slider"><span>Stiftdicke <output id="font-weight-out"></output></span>
+                <input type="range" id="font-weight" min="0.5" max="2" step="0.1" value="1"></label>
+              <label class="fo-slider"><span>Natürlich <output id="font-vary-out"></output></span>
+                <input type="range" id="font-vary" min="0" max="2" step="0.1" value="1"></label>
+            </div>
+            <button type="button" class="btn small-btn" id="font-reset">Zurücksetzen</button>
           </div>
         </div>
-        <div class="paper-wrap"><canvas id="font-canvas" class="paper"></canvas></div>
+        <p class="muted small center" id="font-pages"></p>
+        <div class="paper-wrap" id="font-pages-wrap"></div>
         <div class="row gap wrap font-actions">
-          <button class="btn primary" id="font-save">Als Bild speichern</button>
-          <button class="btn" id="font-print">Drucken / PDF</button>
+          <button class="btn primary" id="font-pdf">📄 Als PDF speichern</button>
+          <button class="btn" id="font-save">🖼️ Als Bild</button>
+          <button class="btn" id="font-print">🖨️ Drucken</button>
         </div>
       </div>
 
@@ -457,7 +467,7 @@
           <a class="legal-link" href="rechtliches.html#nutzung"><span>📜</span><b>Nutzungsbedingungen</b><small>Regeln, auch für die Klasse</small></a>
         </div>
       </div>
-      <p class="muted small center">Klassly · Version 2.11</p>
+      <p class="muted small center">Klassly · Version 2.12</p>
     </section>
   </main>
 
@@ -808,7 +818,7 @@
   <datalist id="subject-options"></datalist>
   <div id="toast" role="status" aria-live="polite"></div>
 
-  <script src="config.js?v=2.11"></script>
-  <script src="app.js?v=2.11"></script>
+  <script src="config.js?v=2.12"></script>
+  <script src="app.js?v=2.12"></script>
 </body>
 </html>

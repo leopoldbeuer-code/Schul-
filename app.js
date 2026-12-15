@@ -2331,8 +2331,6 @@ const BASE = 0.72, XH = 0.45, ASC = 0.18;
 let capIndex = 0;
 let capStrokes = [];
 let fontMode = 'write';
-let fontPaper = 'lined';
-let fontColor = '#1e3a8a';
 
 function glyphs() { return state.font.glyphs; }
 
@@ -2489,6 +2487,7 @@ function layoutText(text, size, maxWidth, ctxFallback) {
   const spacing = Number($('#font-gap')?.value ?? 6) / 100;
   const gap = size * spacing, space = size * (0.26 + spacing);
   const lines = [];
+  const lastVariant = {};
   let k = 0; // Zähler für die Auswahl der Variante
   for (const para of text.split('\n')) {
     let line = [], lineW = 0;
@@ -2498,8 +2497,12 @@ function layoutText(text, size, maxWidth, ctxFallback) {
         const vs = variantsOf(glyphs()[ch] || glyphs()[ch.toLowerCase()]);
         k++;
         if (vs.length) {
-          // abwechselnd die 1. oder 2. Version nehmen, damit es natürlich aussieht
-          const strokes = vs[Math.floor(seeded(k * 3 + 1) * vs.length) % vs.length];
+          // 1. oder 2. Version: selten zweimal hintereinander dieselbe, damit es nicht kopiert aussieht
+          const prev = lastVariant[ch];
+          let vi = Math.floor(seeded(k * 3 + 1) * vs.length) % vs.length;
+          if (vs.length > 1 && prev === vi && seeded(k * 5 + 2) < 0.75) vi = (vi + 1) % vs.length;
+          lastVariant[ch] = vi;
+          const strokes = vs[vi];
           const b = glyphBox(strokes);
           return { ch, g: { strokes }, b, w: b.w * size + gap };
         }
@@ -2517,69 +2520,147 @@ function layoutText(text, size, maxWidth, ctxFallback) {
   return lines;
 }
 
-const fontCanvas = $('#font-canvas');
-function drawPaper(ctx, w, h, lineH, top, left) {
-  ctx.fillStyle = fontPaper === 'card' ? '#fffdf5' : '#ffffff';
+/* --- Meine Schrift: echte Größe in mm, A4-Seiten, PDF --- */
+const MM = 96 / 25.4; // Pixel pro Millimeter (bei 96 dpi)
+const PAPER_SIZES = { a4: { w: 210, h: 297, pt: [595.28, 841.89] }, card: { w: 148, h: 105, pt: [419.53, 297.64] } };
+const PEN_COLORS = [
+  ['#2747c9', 'Königsblau'], ['#1b1b1f', 'Schwarz'], ['#5d6169', 'Bleistift'], ['#0f7b86', 'Türkis'],
+  ['#1e7a4e', 'Grün'], ['#6b3fc9', 'Lila'], ['#c2185b', 'Pink'], ['#c62828', 'Rot'],
+];
+const FONT_DEFAULTS = { paper: 'lined', color: '#2747c9', size: 9, slant: 0, gap: 6, weight: 1, vary: 1 };
+function fontOpts() {
+  state.settings.font = { ...FONT_DEFAULTS, ...(state.settings.font || {}) };
+  return state.settings.font;
+}
+function setFontOpt(k, v) { fontOpts()[k] = v; save(); }
+
+// Seiten-Maße in Pixeln (logisch); Karteikarte = A6 quer
+function pageGeom(paper) {
+  const sz = paper === 'card' ? PAPER_SIZES.card : PAPER_SIZES.a4;
+  const lineH = fontOpts().size * MM;
+  return {
+    w: sz.w * MM, h: sz.h * MM, pt: sz.pt, lineH, size: lineH / 0.75,
+    left: (paper === 'lined' ? 22 : paper === 'card' ? 10 : 15) * MM,
+    right: (paper === 'card' ? 10 : 15) * MM,
+    top: (paper === 'card' ? 16 : 15) * MM,
+    bottom: (paper === 'card' ? 6 : 15) * MM,
+  };
+}
+function drawPaper(ctx, g, paper) {
+  const { w, h, lineH, top, left } = g;
+  ctx.fillStyle = paper === 'card' ? '#fffdf6' : '#ffffff';
   ctx.fillRect(0, 0, w, h);
-  if (fontPaper === 'lined' || fontPaper === 'card') {
-    ctx.strokeStyle = fontPaper === 'card' ? '#bfdbfe' : '#c7d2fe'; ctx.lineWidth = 1.5;
-    for (let y = top + lineH * BASE; y < h - 4; y += lineH) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke(); }
-    if (fontPaper === 'card') {
-      ctx.strokeStyle = '#fca5a5'; ctx.lineWidth = 2;
-      ctx.beginPath(); ctx.moveTo(0, top * 0.75); ctx.lineTo(w, top * 0.75); ctx.stroke();
-    } else {
-      ctx.strokeStyle = '#fca5a5'; ctx.lineWidth = 1.5;
-      ctx.beginPath(); ctx.moveTo(left - 10, 0); ctx.lineTo(left - 10, h); ctx.stroke();
-    }
-  } else if (fontPaper === 'grid') {
-    const step = lineH / 4;
-    ctx.strokeStyle = '#dbe3ef'; ctx.lineWidth = 1;
-    for (let x = 0; x < w; x += step) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke(); }
-    for (let y = 0; y < h; y += step) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke(); }
+  if (paper === 'lined' || paper === 'card') {
+    ctx.strokeStyle = paper === 'card' ? '#b9d3f7' : '#bcc8f2'; ctx.lineWidth = 1;
+    for (let y = top + lineH * BASE; y < h - 4; y += lineH) { ctx.beginPath(); ctx.moveTo(paper === 'card' ? 0 : 0, y); ctx.lineTo(w, y); ctx.stroke(); }
+    ctx.strokeStyle = '#f19999'; ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    if (paper === 'card') { ctx.moveTo(0, top * 0.7); ctx.lineTo(w, top * 0.7); }
+    else { ctx.moveTo(left - 4 * MM, 0); ctx.lineTo(left - 4 * MM, h); }
+    ctx.stroke();
+  } else if (paper === 'grid') {
+    const step = 5 * MM; // echte 5-mm-Kästchen
+    ctx.strokeStyle = '#d5deec'; ctx.lineWidth = 0.8;
+    for (let x = step / 2; x < w; x += step) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke(); }
+    for (let y = step / 2; y < h; y += step) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke(); }
   }
 }
-function renderHandwriting() {
-  const dpr = Math.min(window.devicePixelRatio || 1, 2);
-  const cssW = Math.min(fontCanvas.parentElement.clientWidth || 700, 1000);
-  const size = Number($('#font-size').value) * 1.6; // Feldhöhe
-  const lineH = size * 0.75;
-  const left = fontPaper === 'lined' ? 46 : 24, top = fontPaper === 'card' ? 46 : 20;
-  const measure = fontCanvas.getContext('2d');
-  const text = $('#font-text').value || (Object.keys(glyphs()).length ? 'Hallo! Das ist meine Handschrift.' : '');
-  const lines = layoutText(text, size, cssW - left - 24, measure);
-  let cssH = Math.max(top + lines.length * lineH + lineH * 0.6, fontPaper === 'card' ? cssW * 0.6 : 240);
-  fontCanvas.width = cssW * dpr; fontCanvas.height = cssH * dpr;
-  fontCanvas.style.width = `${cssW}px`; fontCanvas.style.height = `${cssH}px`;
-  const ctx = fontCanvas.getContext('2d');
-  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  drawPaper(ctx, cssW, cssH, lineH, top, left);
-  let n = 0;
+const FALLBACK_FONT = '"Segoe Print", "Bradley Hand", "Noteworthy", "Comic Sans MS", cursive';
+// Text in Seiten aufteilen
+function fontPagesLayout() {
+  const o = fontOpts();
+  const g = pageGeom(o.paper);
+  const measure = document.createElement('canvas').getContext('2d');
+  const text = $('#font-text').value || (Object.keys(glyphs()).length ? 'Hallo! Das ist meine Handschrift.' : 'Hallo! So sieht dein Text aus. Nimm unter „Buchstaben aufnehmen“ deine eigene Schrift auf.');
+  const lines = layoutText(text, g.size, g.w - g.left - g.right, measure);
+  const per = Math.max(1, Math.floor((g.h - g.top - g.bottom) / g.lineH));
+  const pages = [];
+  for (let i = 0; i < lines.length; i += per) pages.push(lines.slice(i, i + per));
+  if (!pages.length) pages.push([]);
+  return { g, pages, o };
+}
+// Eine Seite zeichnen; k = Auflösung (Pixel pro logischem Pixel)
+function paintFontPage(canvas, g, lines, o, k, pageNo) {
+  canvas.width = Math.round(g.w * k); canvas.height = Math.round(g.h * k);
+  const ctx = canvas.getContext('2d');
+  ctx.setTransform(k, 0, 0, k, 0, 0);
+  drawPaper(ctx, g, o.paper);
+  const size = g.size;
+  const slant = Math.tan((o.slant * Math.PI) / 180);
+  const width = Math.max(0.9, size * 0.02) * o.weight;
+  const v = o.vary; // wie stark die Schrift natürlich schwankt (0 = exakt gleich)
+  const lineW = g.w - g.left - g.right;
+  let n = pageNo * 10007;
   lines.forEach((line, li) => {
-    const boxTop = top + li * lineH + lineH * BASE - size * BASE; // Grundlinie auf die Linie legen
+    const boxTop = g.top + li * g.lineH + g.lineH * BASE - size * BASE; // Grundlinie auf die Linie
+    const drift = (seeded(li * 13 + pageNo * 31 + 3) - 0.5) * size * 0.035 * v; // Zeile läuft leicht schräg
     for (const word of line) {
-      let x = left + word.x;
+      let x = g.left + word.x;
+      ctx.globalAlpha = 1 - seeded(n + 91) * 0.1 * v; // Tinte mal etwas heller
       for (const c of word.chars) {
         n++;
-        const jy = (seeded(n) - 0.5) * size * 0.025;
-        const rot = (seeded(n + 7) - 0.5) * 0.05;
-        const slant = Number($('#font-slant').value) / 100; // Neigung nach rechts
+        const jy = (seeded(n) - 0.5) * size * 0.03 * v + drift * ((x - g.left) / lineW);
+        const jx = (seeded(n + 3) - 0.5) * size * 0.02 * v;
+        const rot = (seeded(n + 7) - 0.5) * 0.06 * v;
+        const sc = 1 + (seeded(n + 11) - 0.5) * 0.08 * v; // mal etwas größer, mal kleiner
+        const ph = seeded(n + 17) * 6.28, amp = size * 0.006 * v;
+        const baseY = boxTop + BASE * size;
         if (c.g) {
-          const ox = x - c.b.min * size;
-          const cx = x + (c.b.w * size) / 2, cy = boxTop + BASE * size;
+          const ox = x - c.b.min * size + jx;
+          const cx = x + (c.b.w * size) / 2;
           drawStrokes(ctx, c.g.strokes, ([px, py]) => {
-            let X = ox + px * size + (BASE - py) * size * slant, Y = boxTop + py * size + jy;
-            const dx = X - cx, dy = Y - cy;
-            return [cx + dx * Math.cos(rot) - dy * Math.sin(rot), cy + dx * Math.sin(rot) + dy * Math.cos(rot)];
-          }, Math.max(1.4, size * 0.022), fontColor);
+            // leichtes Zittern wie mit echter Hand
+            const wx = Math.sin(py * 9 + ph) * amp, wy = Math.cos(px * 7 + ph) * amp;
+            const X = ox + px * size + (BASE - py) * size * slant + wx, Y = boxTop + py * size + wy;
+            const dx = (X - cx) * sc, dy = (Y - baseY) * sc;
+            return [cx + dx * Math.cos(rot) - dy * Math.sin(rot), baseY + jy + dx * Math.sin(rot) + dy * Math.cos(rot)];
+          }, width * (1 + (seeded(n + 23) - 0.5) * 0.15 * v), o.color);
         } else {
-          ctx.fillStyle = fontColor;
-          ctx.font = `${size * 0.5}px "Segoe Print", "Bradley Hand", "Noteworthy", cursive`;
-          ctx.fillText(c.ch, x, boxTop + BASE * size + jy);
+          ctx.save();
+          ctx.translate(x, baseY + jy);
+          ctx.transform(1, 0, -slant, 1, 0, 0); // Neigung auch für die Ersatzschrift
+          ctx.fillStyle = o.color;
+          ctx.font = `${o.weight > 1.3 ? 'bold ' : ''}${size * 0.5}px ${FALLBACK_FONT}`;
+          ctx.fillText(c.ch, 0, 0);
+          ctx.restore();
         }
         x += c.w;
       }
     }
   });
+  ctx.globalAlpha = 1;
+  return canvas;
+}
+function renderHandwriting() {
+  const wrap = $('#font-pages-wrap');
+  if (!wrap) return;
+  const { g, pages, o } = fontPagesLayout();
+  const dispW = Math.min(wrap.clientWidth || 700, g.w);
+  const k = (dispW / g.w) * Math.min(window.devicePixelRatio || 1, 2);
+  const canvases = pages.map((lines, i) => {
+    const c = paintFontPage(document.createElement('canvas'), g, lines, o, k, i);
+    c.className = 'paper'; c.style.width = `${dispW}px`;
+    return c;
+  });
+  wrap.replaceChildren(...canvases);
+  $('#font-pages').textContent = `${o.paper === 'card' ? 'Karteikarte (A6)' : 'A4'} · ${pages.length} ${pages.length === 1 ? (o.paper === 'card' ? 'Karte' : 'Seite') : (o.paper === 'card' ? 'Karten' : 'Seiten')} · so groß wie auf echtem Papier`;
+  // Werte neben den Reglern
+  $('#font-size-out').textContent = `${String(o.size).replace('.', ',')} mm${o.size >= 8 && o.size <= 10 ? ' · wie im Schulheft' : ''}`;
+  $('#font-slant-out').textContent = o.slant === 0 ? 'gerade' : `${o.slant > 0 ? 'nach rechts' : 'nach links'} ${Math.abs(o.slant)}°`;
+  $('#font-gap-out').textContent = o.gap <= 3 ? 'eng' : o.gap <= 9 ? 'normal' : 'weit';
+  $('#font-vary-out').textContent = o.vary < 0.3 ? 'wie gedruckt' : o.vary <= 1.2 ? 'natürlich' : 'locker';
+  $('#font-weight-out').textContent = o.weight < 0.8 ? 'fein' : o.weight <= 1.2 ? 'normal' : o.weight <= 1.6 ? 'kräftig' : 'Filzstift';
+}
+function syncFontControls() {
+  const o = fontOpts();
+  $('#font-size').value = o.size; $('#font-slant').value = o.slant; $('#font-gap').value = o.gap; $('#font-weight').value = o.weight; $('#font-vary').value = o.vary;
+  $$('#font-paper button').forEach((x) => x.classList.toggle('active', x.dataset.paper === o.paper));
+  const box = $('#font-colors');
+  box.replaceChildren(...PEN_COLORS.map(([c, name]) => el('button', {
+    class: c === o.color ? 'active' : '', style: `--ink:${c}`, 'aria-label': name, title: name,
+    onclick: () => { setFontOpt('color', c); buzz?.(6); syncFontControls(); renderHandwriting(); },
+  })));
+  $('#font-color-name').textContent = (PEN_COLORS.find(([c]) => c === o.color) || [0, 'Eigene Farbe'])[1];
 }
 
 function renderFont() {
@@ -2591,41 +2672,89 @@ function renderFont() {
   $('#font-status').replaceChildren(done
     ? `${done} von ${GLYPH_CHARS.length} Zeichen sind in deiner Handschrift. Fehlende Zeichen erscheinen in einer Ersatzschrift.`
     : el('span', {}, 'Du hast noch keine Buchstaben geschrieben. ', el('a', { href: '#', onclick: (e) => { e.preventDefault(); fontMode = 'letters'; renderFont(); } }, 'Jetzt deine Buchstaben aufnehmen ›')));
+  syncFontControls();
   renderHandwriting();
 }
 $$('#font-mode button').forEach((b) => b.addEventListener('click', () => { fontMode = b.dataset.mode; renderFont(); }));
-$$('#font-paper button').forEach((b) => b.addEventListener('click', () => {
-  fontPaper = b.dataset.paper;
-  $$('#font-paper button').forEach((x) => x.classList.toggle('active', x === b));
-  renderHandwriting();
-}));
-$$('#font-colors button').forEach((b) => b.addEventListener('click', () => {
-  fontColor = b.dataset.color;
-  $$('#font-colors button').forEach((x) => x.classList.toggle('active', x === b));
-  renderHandwriting();
-}));
-$('#font-size').addEventListener('input', renderHandwriting);
-$('#font-gap').addEventListener('input', renderHandwriting);
-$('#font-slant').addEventListener('input', renderHandwriting);
-$('#font-text').addEventListener('input', renderHandwriting);
+$$('#font-paper button').forEach((b) => b.addEventListener('click', () => { setFontOpt('paper', b.dataset.paper); syncFontControls(); renderHandwriting(); }));
+[['#font-size', 'size'], ['#font-slant', 'slant'], ['#font-gap', 'gap'], ['#font-weight', 'weight'], ['#font-vary', 'vary']].forEach(([id, key]) => {
+  $(id).addEventListener('input', (e) => { fontOpts()[key] = Number(e.target.value); renderHandwriting(); });
+  $(id).addEventListener('change', () => save());
+});
+$('#font-reset').addEventListener('click', () => {
+  state.settings.font = { ...FONT_DEFAULTS, paper: fontOpts().paper, color: fontOpts().color }; save();
+  syncFontControls(); renderHandwriting(); toast('Zurückgesetzt');
+});
+let fontTextTimer = null;
+$('#font-text').addEventListener('input', () => { clearTimeout(fontTextTimer); fontTextTimer = setTimeout(renderHandwriting, 120); });
 window.addEventListener('resize', () => { if (currentView === 'font' && fontMode === 'write') renderHandwriting(); });
 
-$('#font-save').addEventListener('click', () => {
-  fontCanvas.toBlob(async (blob) => {
-    const file = new File([blob], 'meine-schrift.png', { type: 'image/png' });
-    if (navigator.canShare && navigator.canShare({ files: [file] })) {
-      try { await navigator.share({ files: [file], title: 'Meine Schrift' }); return; } catch (e) { if (e.name === 'AbortError') return; }
-    }
-    const a = el('a', { href: URL.createObjectURL(blob), download: 'meine-schrift.png' });
-    document.body.append(a); a.click(); a.remove();
-  }, 'image/png');
+// Seiten in hoher Auflösung (ca. 240 dpi) für PDF, Bild und Druck
+function fontExportPages(k = 2.5) {
+  const { g, pages, o } = fontPagesLayout();
+  return { g, canvases: pages.map((lines, i) => paintFontPage(document.createElement('canvas'), g, lines, o, k, i)) };
+}
+const canvasBlob = (c, type, q) => new Promise((res) => c.toBlob(res, type, q));
+// Kleines PDF ohne Bibliothek: jede Seite ist ein JPEG-Bild
+async function buildPdf(canvases, pt) {
+  const enc = new TextEncoder();
+  const chunks = []; let len = 0; const offs = [];
+  const push = (x) => { const b = typeof x === 'string' ? enc.encode(x) : x; chunks.push(b); len += b.length; };
+  const obj = (id, fn) => { offs[id] = len; push(`${id} 0 obj\n`); fn(); push('\nendobj\n'); };
+  push('%PDF-1.4\n%âãÏÓ\n');
+  const n = canvases.length;
+  obj(1, () => push('<< /Type /Catalog /Pages 2 0 R >>'));
+  obj(2, () => push(`<< /Type /Pages /Count ${n} /Kids [${canvases.map((_, i) => `${3 + 3 * i} 0 R`).join(' ')}] >>`));
+  for (let i = 0; i < n; i++) {
+    const c = canvases[i], id = 3 + 3 * i;
+    const jpg = new Uint8Array(await (await canvasBlob(c, 'image/jpeg', 0.9)).arrayBuffer());
+    const [pw, ph] = pt;
+    obj(id, () => push(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${pw} ${ph}] /Resources << /XObject << /Im${i} ${id + 2} 0 R >> >> /Contents ${id + 1} 0 R >>`));
+    const cs = `q ${pw} 0 0 ${ph} 0 0 cm /Im${i} Do Q`;
+    obj(id + 1, () => push(`<< /Length ${cs.length} >>\nstream\n${cs}\nendstream`));
+    obj(id + 2, () => { push(`<< /Type /XObject /Subtype /Image /Width ${c.width} /Height ${c.height} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${jpg.length} >>\nstream\n`); push(jpg); push('\nendstream'); });
+  }
+  const xref = len, total = 3 + 3 * n;
+  let x = `xref\n0 ${total}\n0000000000 65535 f \n`;
+  for (let id = 1; id < total; id++) x += `${String(offs[id]).padStart(10, '0')} 00000 n \n`;
+  push(x + `trailer\n<< /Size ${total} /Root 1 0 R /Info << /Title (Meine Schrift - Klassly) /Producer (Klassly) >> >>\nstartxref\n${xref}\n%%EOF\n`);
+  return new Blob(chunks, { type: 'application/pdf' });
+}
+async function shareOrDownload(blob, name, title) {
+  const file = new File([blob], name, { type: blob.type });
+  if (navigator.canShare && navigator.canShare({ files: [file] })) {
+    try { await navigator.share({ files: [file], title }); return; } catch (e) { if (e.name === 'AbortError') return; }
+  }
+  const url = URL.createObjectURL(blob);
+  const a = el('a', { href: url, download: name });
+  document.body.append(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 30000);
+}
+$('#font-pdf').addEventListener('click', async (e) => {
+  const btn = e.currentTarget; btn.disabled = true;
+  try {
+    const { g, canvases } = fontExportPages();
+    const blob = await buildPdf(canvases, g.pt);
+    await shareOrDownload(blob, 'meine-schrift.pdf', 'Meine Schrift');
+    buzz?.(10);
+  } catch (err) { toast('PDF konnte nicht erstellt werden'); }
+  btn.disabled = false;
+});
+$('#font-save').addEventListener('click', async () => {
+  const { canvases } = fontExportPages(2);
+  // alle Seiten untereinander in ein Bild
+  const out = document.createElement('canvas');
+  out.width = canvases[0].width; out.height = canvases.reduce((a, c) => a + c.height, 0) + (canvases.length - 1) * 20;
+  const ctx = out.getContext('2d'); ctx.fillStyle = '#e9e6f2'; ctx.fillRect(0, 0, out.width, out.height);
+  let y = 0; canvases.forEach((c) => { ctx.drawImage(c, 0, y); y += c.height + 20; });
+  await shareOrDownload(await canvasBlob(out, 'image/png'), 'meine-schrift.png', 'Meine Schrift');
 });
 $('#font-print').addEventListener('click', () => {
-  const img = $('#print-img') || el('img', { id: 'print-img', alt: '' });
-  img.src = fontCanvas.toDataURL('image/png');
-  document.body.append(img);
+  const { canvases } = fontExportPages(2);
+  $$('.print-page').forEach((x) => x.remove());
+  canvases.forEach((c) => { const img = el('img', { class: 'print-page', alt: '' }); img.src = c.toDataURL('image/png'); document.body.append(img); });
   document.body.classList.add('printing');
-  setTimeout(() => { window.print(); document.body.classList.remove('printing'); }, 100);
+  setTimeout(() => { window.print(); document.body.classList.remove('printing'); $$('.print-page').forEach((x) => x.remove()); }, 150);
 });
 
 

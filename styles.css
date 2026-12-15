@@ -1478,3 +1478,31 @@ body { padding-bottom: calc(86px + env(safe-area-inset-bottom)); }
 .legal-link small { color: var(--muted); font-size: 12.5px; }
 .legal-link:active { transform: scale(.97); }
 .login-hint a { color: var(--accent); }
+
+/* ---------- Meine Schrift 2.12 ---------- */
+.font-options { gap: 14px; margin-top: 14px; }
+.fo-group { display: flex; flex-direction: column; gap: 8px; }
+.fo-label { font-size: 13px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
+.fo-label b { text-transform: none; letter-spacing: 0; color: var(--text); margin-left: 6px; font-weight: 600; }
+#font-paper { overflow-x: auto; }
+#font-paper button { white-space: nowrap; }
+.pen-colors { flex-wrap: wrap; gap: 10px; }
+.pen-colors button { width: 36px; height: 36px; border-radius: 50%; background: var(--ink); border: 3px solid var(--card); box-shadow: 0 0 0 1px var(--line), 0 2px 6px color-mix(in srgb, var(--ink) 35%, transparent); cursor: pointer; position: relative; transition: transform .15s var(--ease-spring, ease); }
+.pen-colors button.active { box-shadow: 0 0 0 2.5px var(--ink), 0 4px 12px color-mix(in srgb, var(--ink) 45%, transparent); transform: scale(1.08); }
+.pen-colors button.active::after { content: '✓'; position: absolute; inset: 0; display: grid; place-items: center; color: #fff; font-size: 16px; font-weight: 800; }
+.fo-sliders { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px 20px; }
+.fo-slider { display: flex; flex-direction: column; gap: 4px; font-size: 14px; font-weight: 600; }
+.fo-slider span { display: flex; justify-content: space-between; gap: 8px; }
+.fo-slider output { color: var(--accent); font-weight: 600; font-size: 13px; }
+.fo-slider input[type=range] { width: 100%; height: 28px; accent-color: var(--accent); }
+#font-reset { align-self: flex-start; }
+#font-pages { margin: 14px 0 0; }
+#font-pages-wrap { display: flex; flex-direction: column; align-items: center; gap: 14px; margin: 10px 0 14px; }
+#font-pages-wrap .paper { border-radius: 6px; box-shadow: 0 1px 2px rgba(0,0,0,.08), 0 10px 30px rgba(40, 20, 90, .16); max-width: 100%; height: auto; }
+.print-page { display: none; }
+@media print {
+  @page { size: auto; margin: 0; }
+  body.printing > *:not(.print-page) { display: none !important; }
+  body.printing .print-page { display: block; width: 100%; page-break-after: always; break-after: page; }
+}
+@media (max-width: 480px) { .pen-colors { gap: 8px; } .pen-colors button { width: 31px; height: 31px; } }
