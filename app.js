@@ -1895,16 +1895,45 @@ async function showRecovery() {
   try {
     const a = getAuth();
     await sb(`/rest/v1/profiles?id=eq.${a.userId}`, { method: 'PATCH', token: await accessToken(), body: { recovery_hash: await sha256Hex(code.replace(/-/g, '')) }, headers: { Prefer: 'return=minimal' } });
-  } catch (e) { toast('Wiederherstellungscode konnte nicht gespeichert werden'); afterLogin(); return; }
+  } catch (e) { toast('Notfall-Code konnte nicht gespeichert werden'); afterLogin(); return; }
   document.body.classList.add('logged-out');
   $('#login').hidden = false;
   $('#recovery-code').textContent = code;
   loginPanel('#login-recovery');
 }
+// Code sichern: kopieren, als Bild speichern oder teilen. Danach geht es weiter.
+const recOk = () => { $('#recovery-ok').checked = true; $('#recovery-done').disabled = false; };
+$('#recovery-ok').addEventListener('change', (e) => { $('#recovery-done').disabled = !e.target.checked; });
+const recText = () => `Mein Notfall-Code für NextClassmate (Benutzername: ${getAuth()?.username || ''}): ${$('#recovery-code').textContent}\nDamit kann ich mein Passwort zurücksetzen.`;
 $('#recovery-copy').addEventListener('click', async () => {
-  try { await navigator.clipboard.writeText($('#recovery-code').textContent); toast('Kopiert'); } catch (e) { toast('Bitte markieren und kopieren'); }
+  try { await navigator.clipboard.writeText(recText()); toast('Kopiert ✓ Füg ihn z. B. in deine Notizen ein.'); recOk(); } catch (e) { toast('Bitte markieren und kopieren'); }
 });
-$('#recovery-done').addEventListener('click', () => { $('#recovery-code').textContent = ''; afterLogin(); });
+$('#recovery-share').addEventListener('click', async () => {
+  if (navigator.share) { try { await navigator.share({ title: 'Mein Notfall-Code', text: recText() }); recOk(); } catch (e) { /* abgebrochen */ } }
+  else $('#recovery-copy').click();
+});
+$('#recovery-image').addEventListener('click', async () => {
+  const code = $('#recovery-code').textContent, user = getAuth()?.username || '';
+  const c = document.createElement('canvas'); c.width = 900; c.height = 520;
+  const x = c.getContext('2d');
+  const g = x.createLinearGradient(0, 0, 900, 520); g.addColorStop(0, '#7c3aed'); g.addColorStop(1, '#4f46e5');
+  x.fillStyle = g; x.fillRect(0, 0, 900, 520);
+  x.fillStyle = '#fff'; x.textAlign = 'center';
+  x.font = 'bold 44px system-ui, sans-serif'; x.fillText('🔑 Mein Notfall-Code', 450, 100);
+  x.font = '28px system-ui, sans-serif'; x.globalAlpha = .85; x.fillText(`NextClassmate · Benutzername: ${user}`, 450, 150); x.globalAlpha = 1;
+  x.fillStyle = 'rgba(255,255,255,.15)'; x.beginPath(); x.roundRect ? x.roundRect(90, 200, 720, 130, 28) : x.rect(90, 200, 720, 130); x.fill();
+  x.fillStyle = '#fff'; x.font = 'bold 58px ui-monospace, Menlo, monospace'; x.fillText(code, 450, 285);
+  x.font = '26px system-ui, sans-serif'; x.fillText('Damit setzt du dein Passwort zurück, falls du es vergisst.', 450, 400);
+  x.globalAlpha = .75; x.fillText('Nicht weitergeben! 🦊', 450, 450);
+  const blob = await new Promise((r) => c.toBlob(r, 'image/png'));
+  const file = new File([blob], 'NextClassmate-Notfall-Code.png', { type: 'image/png' });
+  try {
+    if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], title: 'Mein Notfall-Code' }); toast('Tipp: Wähle „Bild sichern“, dann ist er in deinen Fotos.'); recOk(); return; }
+  } catch (e) { if (e.name === 'AbortError') return; }
+  const a = el('a', { href: URL.createObjectURL(blob), download: file.name }); document.body.append(a); a.click(); setTimeout(() => a.remove(), 500);
+  toast('Bild gespeichert ✓'); recOk();
+});
+$('#recovery-done').addEventListener('click', () => { $('#recovery-code').textContent = ''; $('#recovery-ok').checked = false; $('#recovery-done').disabled = true; afterLogin(); });
 
 $('#login-forgot').addEventListener('click', () => {
   const r = $('#login-reset');
@@ -2041,7 +2070,7 @@ function refreshAccountCard() {
           : `Deine Daten sind auf all deinen Geräten gleich. Zuletzt synchronisiert: ${when}`);
     box.replaceChildren(
       btn('Jetzt synchronisieren', () => syncNow({ quiet: false }), 'btn primary'),
-      btn('Neuer Wiederherstellungscode', async () => { await showRecovery(); }),
+      btn('🔑 Neuen Notfall-Code erstellen', async () => { if (confirm('Neuen Notfall-Code erstellen? Der alte Code gilt danach nicht mehr.')) await showRecovery(); }),
       btn('Abmelden', async () => {
         if (getSync().dirty) await pushNow(true);
         setAuth(null); setSync({ dirty: false, serverAt: null, lastSync: null });

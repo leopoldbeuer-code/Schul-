@@ -2034,3 +2034,15 @@ body.previewing .flix { opacity: 0; pointer-events: none; }
 .mr-val { font: 800 17px system-ui, sans-serif; fill: var(--text); }
 .mr-name { font-size: 12px; font-weight: 600; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 svg.bubbles { width: 100%; display: block; margin: 0 auto; }
+
+/* ---------- Notfall-Code ---------- */
+.rec-why { font-size: 15px; line-height: 1.45; margin: 0 0 4px; }
+.rec-step { margin: 10px 0 6px; }
+.rec-actions { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.rec-btn { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 12px 6px; border-radius: 16px; border: 1px solid var(--line); background: var(--card); color: var(--text); font-size: 22px; cursor: pointer; }
+.rec-btn span { font-size: 12px; font-weight: 600; }
+.rec-btn:active { transform: scale(.95); }
+.rec-check { display: flex !important; flex-direction: row !important; align-items: flex-start; gap: 10px; margin: 14px 0 6px; font-size: 14px; font-weight: 600; text-align: left; }
+.rec-check input { width: 22px !important; height: 22px; flex: none; margin: 0; accent-color: var(--accent); }
+#recovery-done:disabled { opacity: .45; cursor: not-allowed; }
+.rec-later { text-align: center; margin-top: 8px; }

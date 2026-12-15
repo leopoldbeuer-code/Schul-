@@ -27,7 +27,7 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icons/icon-192.png" type="image/png">
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-  <link rel="stylesheet" href="styles.css?v=2.33">
+  <link rel="stylesheet" href="styles.css?v=2.34">
 </head>
 <body>
   <!-- Altersabfrage beim ersten Öffnen -->
@@ -77,9 +77,9 @@
       <!-- Passwort vergessen: Wiederherstellungscode -->
       <form id="login-reset" class="login-email" novalidate hidden>
         <h2 class="profile-q">Passwort zurücksetzen</h2>
-        <p class="muted small">Gib deinen Benutzernamen und den Wiederherstellungscode ein, den du beim Erstellen deines Kontos bekommen hast.</p>
+        <p class="muted small">Gib deinen Benutzernamen und deinen Notfall-Code ein, den du beim Erstellen deines Kontos bekommen hast.</p>
         <input name="username" placeholder="Benutzername" autocomplete="username" autocapitalize="off" spellcheck="false" maxlength="20">
-        <input name="code" placeholder="Wiederherstellungscode" autocapitalize="characters" autocorrect="off" spellcheck="false" class="mono">
+        <input name="code" placeholder="Notfall-Code" autocapitalize="characters" autocorrect="off" spellcheck="false" class="mono">
         <input name="password" type="password" placeholder="Neues Passwort (mind. 8 Zeichen)" autocomplete="new-password">
         <p class="login-error" role="alert" hidden></p>
         <button class="login-btn primary" type="submit"><span>Passwort ändern</span></button>
@@ -87,11 +87,18 @@
       </form>
       <!-- Nach dem Erstellen: Code einmal zeigen -->
       <div id="login-recovery" class="login-email" hidden>
-        <h2 class="profile-q">🔑 Dein Wiederherstellungscode</h2>
-        <p class="muted small">Damit kannst du dein Passwort zurücksetzen, falls du es vergisst. Schreib ihn auf oder mach einen Screenshot. Du siehst ihn nur jetzt.</p>
+        <h2 class="profile-q">🔑 Dein Notfall-Code</h2>
+        <p class="rec-why">Falls du mal dein <b>Passwort vergisst</b>, kannst du mit diesem Code ein neues festlegen. Ohne ihn geht das nicht. Heb ihn also gut auf.</p>
         <div class="recovery-code mono" id="recovery-code"></div>
-        <button class="login-btn" type="button" id="recovery-copy"><span>Kopieren</span></button>
-        <button class="login-btn primary" type="button" id="recovery-done"><span>Ich habe ihn notiert</span></button>
+        <p class="muted small rec-step">So sicherst du ihn (eins reicht):</p>
+        <div class="rec-actions">
+          <button class="rec-btn" type="button" id="recovery-image">🖼<span>Als Bild speichern</span></button>
+          <button class="rec-btn" type="button" id="recovery-copy">📋<span>Kopieren</span></button>
+          <button class="rec-btn" type="button" id="recovery-share">📤<span>Teilen</span></button>
+        </div>
+        <label class="rec-check"><input type="checkbox" id="recovery-ok"> Ich habe den Code gespeichert oder aufgeschrieben</label>
+        <button class="login-btn primary" type="button" id="recovery-done" disabled><span>Weiter zur App →</span></button>
+        <p class="muted small rec-later">Keine Sorge: In den Einstellungen unter „Konto“ kannst du jederzeit einen neuen Code erstellen.</p>
       </div>
       <form id="login-profile" class="login-email" hidden>
         <h2 class="profile-q">Fast geschafft! Erzähl kurz von dir.</h2>
@@ -522,7 +529,7 @@
           <a class="legal-link" href="rechtliches.html#nutzung"><span>📜</span><b>Nutzungsbedingungen</b><small>Regeln, auch für die Klasse</small></a>
         </div>
       </div>
-      <p class="muted small center">NextClassmate · Version 2.33</p>
+      <p class="muted small center">NextClassmate · Version 2.34</p>
     </section>
   </main>
 
@@ -898,11 +905,11 @@
   <datalist id="subject-options"></datalist>
   <div id="toast" role="status" aria-live="polite"></div>
 
-  <script src="config.js?v=2.33"></script>
-  <script src="app.js?v=2.33"></script>
-  <script src="calc.js?v=2.33"></script>
-  <script src="calc2.js?v=2.33"></script>
-  <script src="music.js?v=2.33"></script>
-  <script src="mascot.js?v=2.33"></script>
+  <script src="config.js?v=2.34"></script>
+  <script src="app.js?v=2.34"></script>
+  <script src="calc.js?v=2.34"></script>
+  <script src="calc2.js?v=2.34"></script>
+  <script src="music.js?v=2.34"></script>
+  <script src="mascot.js?v=2.34"></script>
 </body>
 </html>
