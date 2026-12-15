@@ -1398,7 +1398,7 @@ function authErrorText(e, mode) {
   if (e.code === 'user_already_exists' || /already registered|already exists/i.test(e.message)) return 'Diesen Benutzernamen gibt es schon. Nimm bitte einen anderen.';
   if (e.code === 'weak_password') return 'Das Passwort ist zu schwach. Nimm mindestens 8 Zeichen.';
   if (/database error/i.test(e.message)) return 'Dieser Benutzername ist nicht möglich oder schon vergeben.';
-  if (e.code === 'signup_disabled') return 'Neue Konten sind gerade ausgeschaltet.';
+  if (e.code === 'signup_disabled' || e.code === 'email_provider_disabled') return 'Neue Konten sind gerade ausgeschaltet. Bitte versuch es später nochmal.';
   return 'Das hat nicht geklappt. Versuch es gleich nochmal.';
 }
 
