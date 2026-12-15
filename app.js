@@ -577,12 +577,16 @@ function renderHero(now) {
   const nextTest = state.events.filter((e) => e.date >= iso(now)).sort((a, b) => a.date.localeCompare(b.date))[0];
   const holiday = holidayInfo(now);
   const week = weekOf(now);
+  const wx = typeof weatherNow === 'function' ? weatherNow() : null;
+  if (typeof loadWeather === 'function') loadWeather();
   $('#today-hero').replaceChildren(
     el('p', { class: 'date' }, now.toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'long' }) + (week ? ` · ${week}-Woche` : '')),
     el('div', { class: 'greet' }, greet),
     el('div', { class: 'now' }, el('div', { class: 'k' }, k), el('div', { class: 'v' }, v), el('div', { class: 'd' }, d)),
-    el('div', { class: 'hero-art', 'aria-hidden': 'true' }, h < 11 ? '🌤️' : h < 17 ? '☀️' : '🌙'),
+    el('div', { class: 'hero-art', 'aria-hidden': 'true' }, wx ? wx.icon : h < 11 ? '🌤️' : h < 17 ? '☀️' : '🌙'),
     el('div', { class: 'chips' },
+      wx && el('span', { class: 'chip weather-chip', title: `Wetter in ${wx.place}` }, `${wx.icon} ${wx.temp}° · ${wx.text} · ↑${wx.max}° ↓${wx.min}°${wx.rain != null ? ` · 💧${wx.rain}%` : ''}`),
+      wx && wx.rain >= 60 && el('span', { class: 'chip' }, '☂️ Regenjacke mitnehmen'),
       holiday && el('span', { class: 'chip' }, '🏖 ' + holiday),
       el('span', { class: 'chip clickable', onclick: () => openFocusPicker() }, '⏱ Fokus starten')),
   );
@@ -893,6 +897,7 @@ function renderSettings() {
   $('#p-school').value = state.profile?.school || '';
   $('#p-grade-label').textContent = fillGradeSelect($('#p-grade'), state.profile?.school, state.profile?.grade, '–').label;
   $('#p-land').value = state.profile?.land || '';
+  $('#p-city').value = state.profile?.weatherPlace?.name || '';
   $$('#accent-picker button').forEach((b) => {
     b.classList.toggle('active', b.dataset.accent === (state.settings.accent || 'lila'));
     const locked = !state.rewards.ownedAccents.includes(b.dataset.accent);
@@ -1743,7 +1748,7 @@ function fillGradeSelect(select, school, current, emptyText) {
 $('#p-name').addEventListener('change', (e) => { state.profile = { ...state.profile, name: e.target.value.trim() }; save(); });
 $('#p-school').addEventListener('change', (e) => { state.profile = { ...state.profile, school: e.target.value }; save(); renderSettings(); });
 $('#p-grade').addEventListener('change', (e) => { state.profile = { ...state.profile, grade: Number(e.target.value) || null }; save(); });
-$('#p-land').addEventListener('change', (e) => { state.profile = { ...state.profile, land: e.target.value }; save(); loadHolidays(); });
+$('#p-land').addEventListener('change', (e) => { state.profile = { ...state.profile, land: e.target.value }; save(); loadHolidays(); loadWeather(true); });
 $$('#accent-picker button').forEach((b) => b.addEventListener('click', () => {
   const a = b.dataset.accent;
   if (!state.rewards.ownedAccents.includes(a)) { buyAccent(a); return; }
@@ -4732,6 +4737,82 @@ function gradeTimeline(avgs, scale) {
   svg += '</svg><div class="tl-legend">' + rows.map((a) => `<span><i style="background:${subjectColor(a.name)}"></i>${escapeHtml(a.name)}</span>`).join('') + '</div>';
   return svg;
 }
+
+/* ---------- Wetter (Open-Meteo, ohne Schlüssel, ohne GPS) ---------- */
+const STATE_CAPITALS = {
+  'Baden-Württemberg': ['Stuttgart', 48.78, 9.18], 'Bayern': ['München', 48.14, 11.58], 'Berlin': ['Berlin', 52.52, 13.41],
+  'Brandenburg': ['Potsdam', 52.40, 13.07], 'Bremen': ['Bremen', 53.08, 8.80], 'Hamburg': ['Hamburg', 53.55, 9.99],
+  'Hessen': ['Wiesbaden', 50.08, 8.24], 'Mecklenburg-Vorpommern': ['Schwerin', 53.63, 11.41], 'Niedersachsen': ['Hannover', 52.37, 9.73],
+  'Nordrhein-Westfalen': ['Düsseldorf', 51.23, 6.77], 'Rheinland-Pfalz': ['Mainz', 49.99, 8.25], 'Saarland': ['Saarbrücken', 49.24, 6.99],
+  'Sachsen': ['Dresden', 51.05, 13.74], 'Sachsen-Anhalt': ['Magdeburg', 52.13, 11.62], 'Schleswig-Holstein': ['Kiel', 54.32, 10.12], 'Thüringen': ['Erfurt', 50.98, 11.03],
+};
+const WEATHER_KEY = 'schulplaner.weather';
+// WMO-Wettercodes -> Symbol (Tag/Nacht) und Text
+function weatherInfo(code, day = true) {
+  if (code === 0) return [day ? '☀️' : '🌙', 'Klar'];
+  if (code <= 2) return [day ? '🌤️' : '🌙', 'Leicht bewölkt'];
+  if (code === 3) return ['☁️', 'Bewölkt'];
+  if (code <= 48) return ['🌫️', 'Nebel'];
+  if (code <= 57) return ['🌦️', 'Nieselregen'];
+  if (code <= 67) return ['🌧️', 'Regen'];
+  if (code <= 77) return ['🌨️', 'Schnee'];
+  if (code <= 82) return ['🌧️', 'Regenschauer'];
+  if (code <= 86) return ['🌨️', 'Schneeschauer'];
+  return ['⛈️', 'Gewitter'];
+}
+function weatherPlace() {
+  const p = state.profile || {};
+  if (p.weatherPlace?.lat) return p.weatherPlace;
+  const c = STATE_CAPITALS[p.land];
+  return c ? { name: c[0], lat: c[1], lon: c[2] } : null;
+}
+function cachedWeather() {
+  try { return JSON.parse(localStorage.getItem(WEATHER_KEY)); } catch (e) { return null; }
+}
+let weatherLoading = false;
+async function loadWeather(force = false) {
+  const place = weatherPlace();
+  if (!place || weatherLoading || !navigator.onLine) return;
+  const key = `${place.lat},${place.lon}`;
+  const c = cachedWeather();
+  if (!force && c && c.key === key && Date.now() - c.at < 30 * 60000) return;
+  weatherLoading = true;
+  try {
+    const url = `https://api.open-meteo.com/v1/forecast?latitude=${place.lat}&longitude=${place.lon}&current=temperature_2m,weather_code,is_day&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=Europe%2FBerlin&forecast_days=1`;
+    const r = await fetch(url);
+    if (!r.ok) throw new Error(r.status);
+    const d = await r.json();
+    localStorage.setItem(WEATHER_KEY, JSON.stringify({ key, at: Date.now(), place: place.name, data: d }));
+    if (currentView === 'today') renderHero(new Date());
+  } catch (e) { /* ohne Wetter weiter */ }
+  weatherLoading = false;
+}
+function weatherNow() {
+  const c = cachedWeather();
+  const place = weatherPlace();
+  if (!c || !place || c.key !== `${place.lat},${place.lon}` || Date.now() - c.at > 6 * 3600000) return null;
+  const cur = c.data.current || {}, day = c.data.daily || {};
+  const [icon, text] = weatherInfo(cur.weather_code, cur.is_day !== 0);
+  return {
+    icon, text, place: c.place,
+    temp: Math.round(cur.temperature_2m), max: Math.round(day.temperature_2m_max?.[0]), min: Math.round(day.temperature_2m_min?.[0]),
+    rain: day.precipitation_probability_max?.[0] ?? null,
+  };
+}
+// Eigener Ort: über die Ortssuche von Open-Meteo in Koordinaten umwandeln
+$('#p-city').addEventListener('change', async (e) => {
+  const q = e.target.value.trim();
+  if (!q) { delete state.profile.weatherPlace; save(); loadWeather(true); return; }
+  try {
+    const r = await fetch(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(q)}&count=1&language=de&countryCode=DE`);
+    const d = await r.json();
+    const hit = d.results?.[0];
+    if (!hit) { toast('Ort nicht gefunden'); return; }
+    state.profile = { ...state.profile, weatherPlace: { name: hit.name, lat: Math.round(hit.latitude * 100) / 100, lon: Math.round(hit.longitude * 100) / 100 } };
+    e.target.value = hit.name;
+    save(); toast(`Wetter für ${hit.name} ✓`); loadWeather(true);
+  } catch (err) { toast('Ortssuche geht gerade nicht'); }
+});
 
 /* ---------- Start ---------- */
 

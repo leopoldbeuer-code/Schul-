@@ -1585,3 +1585,4 @@ dialog.focus-dlg[open] { animation: focusIn .6s var(--ease-spring, ease) both; }
 .focus-done b { font-size: 44px; animation: popIn .5s var(--ease-spring, ease) both; }
 .focus-done span { font-size: 18px; font-weight: 600; }
 @media (prefers-reduced-motion: reduce) { .focus-dlg .focus-ring::before { animation: none; } dialog.focus-dlg[open] { animation: none; } }
+.weather-chip { font-weight: 700; }
