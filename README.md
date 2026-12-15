@@ -34,3 +34,9 @@ Dann im Browser `http://localhost:8000` öffnen.
 ## Später
 
 Die App kann mit [Capacitor](https://capacitorjs.com/) in eine echte iOS-/Android-App verpackt werden, ohne den Code neu zu schreiben.
+
+## Supabase einrichten (Reihenfolge)
+
+Im Supabase SQL Editor nacheinander ausführen: `supabase/setup.sql`, `supabase/klasse.sql`, `supabase/sicherheit.sql`, `supabase/spiele.sql`, `supabase/haertung.sql`. Alle Skripte dürfen mehrmals laufen.
+
+Wenn sich die Supabase-URL in `config.js` ändert, muss sie auch in der Content Security Policy in `index.html` (`connect-src`) angepasst werden.

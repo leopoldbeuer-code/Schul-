@@ -6,6 +6,7 @@ const SHELL = [
   './',
   './index.html',
   './styles.css?v=2.48',
+  './mobile.css?v=2.48',
   './config.js?v=2.48',
   './app.js?v=2.48',
   './calc.js?v=2.48',
