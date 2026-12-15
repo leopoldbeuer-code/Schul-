@@ -1,4 +1,4 @@
--- Klassly: Konten + Sync (einmal komplett im Supabase "SQL Editor" ausführen)
+-- NextClassmate: Konten + Sync (einmal komplett im Supabase "SQL Editor" ausführen)
 -- Man kann es auch mehrmals ausführen, es macht nichts kaputt.
 
 create extension if not exists pgcrypto with schema extensions;

@@ -3,38 +3,39 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>Klassly</title>
+  <title>NextClassmate – Your smartest classmate.</title>
   <meta name="description" content="Dein Schulalltag an einem Ort: Stundenplan, Hausaufgaben, Noten und Karteikarten. Einfach, schön und kostenlos.">
   <meta property="og:type" content="website">
-  <meta property="og:site_name" content="Klassly">
+  <meta property="og:site_name" content="NextClassmate">
   <meta property="og:locale" content="de_DE">
-  <meta property="og:title" content="Klassly – dein Schulalltag an einem Ort">
-  <meta property="og:description" content="Stundenplan, Hausaufgaben, Noten und Karteikarten in einer App. Kostenlos und ohne Werbung.">
+  <meta property="og:title" content="NextClassmate – Your smartest classmate.">
+  <meta property="og:description" content="Dein Schulalltag an einem Ort: Stundenplan, Hausaufgaben, Noten und Karteikarten. Kostenlos und ohne Werbung.">
   <meta property="og:url" content="https://leopoldbeuer-code.github.io/Schul-/">
-  <meta property="og:image" content="https://leopoldbeuer-code.github.io/Schul-/og.jpg">
+  <meta property="og:image" content="https://leopoldbeuer-code.github.io/Schul-/og2.jpg">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
-  <meta property="og:image:alt" content="Klassly: Stundenplan, Hausaufgaben, Noten und Karteikarten">
+  <meta property="og:image:alt" content="NextClassmate: Stundenplan, Hausaufgaben, Noten und Karteikarten">
   <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:title" content="Klassly – dein Schulalltag an einem Ort">
-  <meta name="twitter:description" content="Stundenplan, Hausaufgaben, Noten und Karteikarten in einer App. Kostenlos und ohne Werbung.">
-  <meta name="twitter:image" content="https://leopoldbeuer-code.github.io/Schul-/og.jpg">
+  <meta name="twitter:title" content="NextClassmate – Your smartest classmate.">
+  <meta name="twitter:description" content="Dein Schulalltag an einem Ort: Stundenplan, Hausaufgaben, Noten und Karteikarten. Kostenlos und ohne Werbung.">
+  <meta name="twitter:image" content="https://leopoldbeuer-code.github.io/Schul-/og2.jpg">
   <meta name="theme-color" content="#7c3aed">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-title" content="Klassly">
+  <meta name="apple-mobile-web-app-title" content="NextClassmate">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icons/icon-192.png" type="image/png">
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-  <link rel="stylesheet" href="styles.css?v=2.20">
+  <link rel="stylesheet" href="styles.css?v=2.21">
 </head>
 <body>
   <!-- Altersabfrage beim ersten Öffnen -->
   <div id="age-gate" class="age-gate" hidden>
     <div class="age-card">
       <img src="icons/icon-192.png" alt="" width="64" height="64">
-      <h1>Willkommen bei Klassly</h1>
+      <h1>Willkommen bei NextClassmate</h1>
+      <p class="login-slogan">Your smartest classmate.</p>
       <p>Bevor es losgeht: Wie alt bist du? Ein Konto und die Klasse gibt es ab <b>16 Jahren</b>. Alles andere kannst du in jedem Alter nutzen.</p>
       <button class="login-btn primary" id="age-ok"><span>Ich bin 16 oder älter</span></button>
       <button class="login-btn" id="age-under"><span>Ich bin unter 16</span></button>
@@ -48,7 +49,7 @@
     <div class="login-sheet">
       <div class="login-brand">
         <img src="icons/icon-192.png" alt="" width="52" height="52">
-        <h1>Klassly</h1>
+        <div><h1>NextClassmate</h1><p class="login-slogan">Your smartest classmate.</p></div>
       </div>
       <!-- Anmelden / Konto erstellen -->
       <form id="login-account" class="login-email" novalidate>
@@ -56,7 +57,7 @@
           <button type="button" data-mode="login" class="active" role="tab">Anmelden</button>
           <button type="button" data-mode="signup" role="tab">Konto erstellen</button>
         </div>
-        <p id="login-offline-note" class="login-note" hidden>🔧 Konten werden gerade eingerichtet. Bis dahin kannst du Klassly schon ohne Konto nutzen, deine Daten bleiben dann auf diesem Gerät.</p>
+        <p id="login-offline-note" class="login-note" hidden>🔧 Konten werden gerade eingerichtet. Bis dahin kannst du NextClassmate schon ohne Konto nutzen, deine Daten bleiben dann auf diesem Gerät.</p>
         <input name="username" placeholder="Benutzername" autocomplete="username" autocapitalize="off" autocorrect="off" spellcheck="false" maxlength="20" required>
         <input name="password" type="password" placeholder="Passwort" autocomplete="current-password" minlength="8" required>
         <input name="password2" type="password" placeholder="Passwort wiederholen" autocomplete="new-password" hidden>
@@ -392,8 +393,8 @@
       <div class="card share-card">
         <div class="share-art">📣</div>
         <div class="grow">
-          <h2>Klassly weiterempfehlen</h2>
-          <p class="muted small">Schick Klassly deinen Freunden, zum Beispiel per WhatsApp. Der Text ist schon fertig.</p>
+          <h2>NextClassmate weiterempfehlen</h2>
+          <p class="muted small">Schick NextClassmate deinen Freunden, zum Beispiel per WhatsApp. Der Text ist schon fertig.</p>
         </div>
         <button class="btn primary" id="share-app">Teilen</button>
       </div>
@@ -499,12 +500,12 @@
       <div class="card" id="legal-card">
         <h2>Rechtliches</h2>
         <div class="legal-links">
-          <a class="legal-link" href="rechtliches.html#impressum"><span>🏠</span><b>Impressum</b><small>Wer hinter Klassly steht</small></a>
+          <a class="legal-link" href="rechtliches.html#impressum"><span>🏠</span><b>Impressum</b><small>Wer hinter NextClassmate steht</small></a>
           <a class="legal-link" href="rechtliches.html#datenschutz"><span>🔒</span><b>Datenschutz</b><small>Was mit deinen Daten passiert</small></a>
           <a class="legal-link" href="rechtliches.html#nutzung"><span>📜</span><b>Nutzungsbedingungen</b><small>Regeln, auch für die Klasse</small></a>
         </div>
       </div>
-      <p class="muted small center">Klassly · Version 2.20</p>
+      <p class="muted small center">NextClassmate · Version 2.21</p>
     </section>
   </main>
 
@@ -866,7 +867,7 @@
   <datalist id="subject-options"></datalist>
   <div id="toast" role="status" aria-live="polite"></div>
 
-  <script src="config.js?v=2.20"></script>
-  <script src="app.js?v=2.20"></script>
+  <script src="config.js?v=2.21"></script>
+  <script src="app.js?v=2.21"></script>
 </body>
 </html>

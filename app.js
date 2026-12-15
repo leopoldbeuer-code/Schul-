@@ -1,4 +1,4 @@
-/* Klassly – Stundenplan, Hausaufgaben, Karteikarten und Klasse
+/* NextClassmate – Stundenplan, Hausaufgaben, Karteikarten und Klasse
  * Alle Daten bleiben auf dem Gerät (localStorage).
  * Kein Konto, kein Server. Sicherung über einen Sicherungscode.
  */
@@ -1271,11 +1271,11 @@ function renderBackupInfo() {
 }
 $('#backup-save').addEventListener('click', async () => {
   const json = JSON.stringify({ app: 'schulplaner', saved: new Date().toISOString(), data: state }, null, 1);
-  const name = `klassly-sicherung-${todayIso()}.json`;
+  const name = `nextclassmate-sicherung-${todayIso()}.json`;
   const file = new File([json], name, { type: 'application/json' });
   const done = () => { localStorage.setItem(BACKUP_KEY, new Date().toISOString()); renderBackupInfo(); toast('Sicherung gespeichert ✓'); };
   if (navigator.canShare && navigator.canShare({ files: [file] })) {
-    try { await navigator.share({ files: [file], title: 'Klassly-Sicherung' }); done(); return; }
+    try { await navigator.share({ files: [file], title: 'NextClassmate-Sicherung' }); done(); return; }
     catch (e) { if (e.name === 'AbortError') return; }
   }
   const a = el('a', { href: URL.createObjectURL(file), download: name });
@@ -1457,8 +1457,8 @@ function showLogin(prefill = '') {
   const on = accountsOn();
   $('#login-offline-note').hidden = on;
   $('#login-offline-note').textContent = isUnder16()
-    ? '🔒 Unter 16 nutzt du Klassly ohne Konto. Das geht genauso gut: Alles bleibt sicher auf diesem Gerät.'
-    : '🔧 Konten werden gerade eingerichtet. Bis dahin kannst du Klassly schon ohne Konto nutzen, deine Daten bleiben dann auf diesem Gerät.';
+    ? '🔒 Unter 16 nutzt du NextClassmate ohne Konto. Das geht genauso gut: Alles bleibt sicher auf diesem Gerät.'
+    : '🔧 Konten werden gerade eingerichtet. Bis dahin kannst du NextClassmate schon ohne Konto nutzen, deine Daten bleiben dann auf diesem Gerät.';
   [f.username, f.password, f.password2, $('.login-seg'), $('#login-submit'), $('#login-hint')].forEach((n) => { if (!on) n.hidden = true; else if (n !== f.password2 && n.id !== 'login-hint') n.hidden = false; });
   if (!on) $('#login-forgot').hidden = true;
   $('#login-local').textContent = on ? 'Ohne Konto weiter' : 'Ohne Konto starten';
@@ -1696,9 +1696,9 @@ function refreshAccountCard() {
       }),
       btn('Konto löschen', deleteAccount, 'btn danger'));
   } else {
-    info.textContent = 'Du nutzt Klassly ohne Konto.';
+    info.textContent = 'Du nutzt NextClassmate ohne Konto.';
     sync.textContent = isUnder16()
-      ? 'Unter 16 nutzt du Klassly ohne Konto. Deine Daten sind nur auf diesem Gerät gespeichert. Tipp: Mach ab und zu eine Sicherung.'
+      ? 'Unter 16 nutzt du NextClassmate ohne Konto. Deine Daten sind nur auf diesem Gerät gespeichert. Tipp: Mach ab und zu eine Sicherung.'
       : ACCOUNTS_READY
       ? 'Verknüpfe ein Konto, dann sind deine Daten auf Handy, Tablet und Computer gleich, und nichts geht verloren, wenn du das Gerät wechselst.'
       : 'Deine Daten sind nur auf diesem Gerät gespeichert. Konten kommen bald.';
@@ -2995,7 +2995,7 @@ async function buildPdf(canvases, pt) {
   const xref = len, total = 3 + 3 * n;
   let x = `xref\n0 ${total}\n0000000000 65535 f \n`;
   for (let id = 1; id < total; id++) x += `${String(offs[id]).padStart(10, '0')} 00000 n \n`;
-  push(x + `trailer\n<< /Size ${total} /Root 1 0 R /Info << /Title (Meine Schrift - Klassly) /Producer (Klassly) >> >>\nstartxref\n${xref}\n%%EOF\n`);
+  push(x + `trailer\n<< /Size ${total} /Root 1 0 R /Info << /Title (Meine Schrift - NextClassmate) /Producer (NextClassmate) >> >>\nstartxref\n${xref}\n%%EOF\n`);
   return new Blob(chunks, { type: 'application/pdf' });
 }
 async function shareOrDownload(blob, name, title) {
@@ -3223,7 +3223,7 @@ $('#notify-on').addEventListener('click', async () => {
   renderNotifyInfo();
   if (Notification.permission === 'granted') { updateBadge(); toast('Benachrichtigungen sind an ✓'); }
 });
-$('#notify-test').addEventListener('click', () => notify('Klassly', 'So sehen deine Erinnerungen aus. 📚', 'test'));
+$('#notify-test').addEventListener('click', () => notify('NextClassmate', 'So sehen deine Erinnerungen aus. 📚', 'test'));
 
 // Zahl am App-Symbol: offene Hausaufgaben bis morgen
 function updateBadge() {
@@ -4173,7 +4173,7 @@ function renderHwFocus() {
 /* ---------- Einführung (Tutorial) ---------- */
 const TUTORIAL_KEY = 'schulplaner.tutorial';
 const TUT_STEPS = [
-  { art: '🦊', title: 'Willkommen bei Klassly!', text: 'Ich bin Flix, dein Lern-Fuchs. In zwei Minuten kennst du alles. Du kannst die Einführung jederzeit in den Einstellungen nochmal ansehen.' },
+  { art: '🦊', title: 'Willkommen bei NextClassmate!', text: 'Ich bin Flix, dein Lern-Fuchs. In zwei Minuten kennst du alles. Du kannst die Einführung jederzeit in den Einstellungen nochmal ansehen.' },
   { art: '▦', view: 'timetable', title: 'Zuerst: dein Stundenplan', text: 'Tippe auf ein leeres Feld und trag dein Fach ein. Alles andere (Heute, Hausaufgaben, Noten, Schulranzen) baut darauf auf.' },
   { art: '☀︎', view: 'today', title: 'Heute', text: 'Hier siehst du deine Stunden, was fällig ist und was morgen in den Ranzen muss. Mit ⇄ markierst du Ausfall oder Vertretung.' },
   { art: '✎', view: 'homework', title: 'Hausaufgaben', text: 'Trag Aufgaben mit ＋ ein und hak sie ab. Mit dem Fokus-Timer arbeitest du ungestört und sammelst Münzen.' },
@@ -4455,14 +4455,14 @@ async function shareText(title, text, url, copiedMsg) {
 }
 const APP_URL = new URL('./', location.href).href;
 function shareApp() {
-  shareText('Klassly',
-    'Schau mal, was ich gefunden habe! 🦊 Klassly ist eine super App für den Schulalltag: Stundenplan, Hausaufgaben, Noten und Karteikarten an einem Ort. Kostenlos und ohne Werbung. Hier kannst du direkt loslegen:',
+  shareText('NextClassmate',
+    'Schau mal, was ich gefunden habe! 🦊 NextClassmate ist eine super App für den Schulalltag, quasi dein schlauster Mitschüler: Stundenplan, Hausaufgaben, Noten und Karteikarten an einem Ort. Kostenlos und ohne Werbung. Hier kannst du direkt loslegen:',
     APP_URL, 'Text und Link kopiert ✓');
 }
 async function shareInvite() {
   const k = state.klasse;
   await shareText('Einladung in die Klasse',
-    `Hey! 👋 Komm in unsere Klasse „${k.cls.name}“ bei Klassly. Da teilen wir Hausaufgaben, Tests und was im Unterricht dran war. Mit diesem Link kannst du direkt beitreten (Code: ${k.cls.code}):`,
+    `Hey! 👋 Komm in unsere Klasse „${k.cls.name}“ bei NextClassmate. Da teilen wir Hausaufgaben, Tests und was im Unterricht dran war. Mit diesem Link kannst du direkt beitreten (Code: ${k.cls.code}):`,
     inviteLink(), 'Einladung kopiert ✓');
 }
 $('#share-app').addEventListener('click', shareApp);
@@ -4475,7 +4475,7 @@ function renderKlasse() {
     fill(box, el('div', { class: 'hero klasse-hero' },
       el('p', { class: 'date' }, 'Klasse'),
       el('p', { class: 'greet' }, 'Die Klasse gibt es ab 16'),
-      el('p', { class: 'hero-motivate' }, 'Hier teilen Mitschüler Hausaufgaben, Tests und Protokolle. Weil dabei Beiträge mit anderen geteilt werden, ist das erst ab 16 Jahren möglich. Alles andere in Klassly kannst du ganz normal nutzen.')),
+      el('p', { class: 'hero-motivate' }, 'Hier teilen Mitschüler Hausaufgaben, Tests und Protokolle. Weil dabei Beiträge mit anderen geteilt werden, ist das erst ab 16 Jahren möglich. Alles andere in NextClassmate kannst du ganz normal nutzen.')),
       el('div', { class: 'card' }, el('h2', {}, 'Tipp'), el('p', { class: 'muted small' }, 'Hausaufgaben, die dir jemand schickt, kannst du unter „Aufgaben“ mit ＋ selbst eintragen.'),
         el('button', { class: 'btn primary', onclick: () => showView('homework') }, 'Zu den Aufgaben')));
     return;

@@ -1599,3 +1599,4 @@ dialog.focus-dlg[open] { animation: focusIn .6s var(--ease-spring, ease) both; }
 .rescue-card h2 { margin: 0; font-size: 21px; }
 .rescue-card p { margin: 0; }
 .rescue-art { font-size: 46px; animation: popIn .5s var(--ease-spring, ease) both; }
+.login-slogan { margin: 2px 0 0; font-size: 14px; font-weight: 600; color: var(--muted); }
