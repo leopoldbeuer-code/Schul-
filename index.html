@@ -27,7 +27,7 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icons/icon-192.png" type="image/png">
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-  <link rel="stylesheet" href="styles.css?v=2.16">
+  <link rel="stylesheet" href="styles.css?v=2.17">
 </head>
 <body>
   <!-- Altersabfrage beim ersten Öffnen -->
@@ -502,7 +502,7 @@
           <a class="legal-link" href="rechtliches.html#nutzung"><span>📜</span><b>Nutzungsbedingungen</b><small>Regeln, auch für die Klasse</small></a>
         </div>
       </div>
-      <p class="muted small center">Klassly · Version 2.16</p>
+      <p class="muted small center">Klassly · Version 2.17</p>
     </section>
   </main>
 
@@ -670,16 +670,27 @@
 
   <!-- Dialog: Fokus-Timer -->
   <dialog id="dlg-focus" class="focus-dlg">
-    <form method="dialog" class="dlg">
-      <p class="muted small center" id="focus-label">Fokus</p>
-      <div class="focus-ring" id="focus-ring"><span id="focus-time">25:00</span></div>
-      <p class="center small" id="focus-reward"></p>
-      <div class="sound-row" id="focus-sounds" aria-label="Hintergrund-Geräusch"></div>
-      <div class="dlg-actions">
-        <span class="spacer"></span>
-        <button value="stop" class="btn">Abbrechen</button>
-        <span class="spacer"></span>
+    <canvas id="focus-scene" class="focus-scene" aria-hidden="true"></canvas>
+    <form method="dialog" class="focus-ui">
+      <p class="focus-label" id="focus-label">Fokus</p>
+      <div class="focus-ring" id="focus-ring">
+        <svg viewBox="0 0 240 240" aria-hidden="true">
+          <defs><linearGradient id="fr-grad" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#fff"/><stop offset="100%" stop-color="#fff" stop-opacity=".55"/></linearGradient></defs>
+          <circle cx="120" cy="120" r="104" class="fr-track"/>
+          <circle cx="120" cy="120" r="104" class="fr-bar" id="fr-bar" pathLength="1000"/>
+          <circle cx="120" cy="16" r="7" class="fr-head" id="fr-head"/>
+        </svg>
+        <div class="fr-center">
+          <span id="focus-time">25:00</span>
+          <small id="focus-sub">Du schaffst das</small>
+        </div>
       </div>
+      <p class="focus-reward" id="focus-reward"></p>
+      <div class="sound-row" id="focus-sounds" aria-label="Hintergrund-Geräusch"></div>
+      <div class="focus-actions">
+        <button value="stop" class="btn focus-stop">Abbrechen</button>
+      </div>
+      <div class="focus-done" id="focus-done" hidden><b>🎉 Geschafft!</b><span id="focus-done-text"></span></div>
     </form>
   </dialog>
 
@@ -853,7 +864,7 @@
   <datalist id="subject-options"></datalist>
   <div id="toast" role="status" aria-live="polite"></div>
 
-  <script src="config.js?v=2.16"></script>
-  <script src="app.js?v=2.16"></script>
+  <script src="config.js?v=2.17"></script>
+  <script src="app.js?v=2.17"></script>
 </body>
 </html>
