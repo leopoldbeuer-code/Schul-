@@ -1568,8 +1568,6 @@ $('#login-reset').addEventListener('submit', (e) => {
     } catch (err) { loginError(authErrorText(err, 'reset'), '#login-reset'); }
   });
 });
-$('#link-privacy').addEventListener('click', (e) => { e.preventDefault(); toast('Datenschutzerklärung folgt'); });
-$('#link-terms').addEventListener('click', (e) => { e.preventDefault(); toast('AGB folgen'); });
 
 // Der Konto-Benutzername gilt auch in der Klasse
 function adoptUsername() {
