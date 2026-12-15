@@ -2038,6 +2038,9 @@ function normalizeRewards(r = {}, settings = {}) {
     quests: r.quests || null,
     ownedPatterns: Array.isArray(r.ownedPatterns) ? r.ownedPatterns : null,
     ownedCharts: Array.isArray(r.ownedCharts) ? r.ownedCharts : ['bars', 'radar'],
+    freezes: Number(r.freezes) || 0,                 // Serien-Retter im Vorrat
+    frozen: Array.isArray(r.frozen) ? r.frozen : [],  // Tage, die ein Serien-Retter gerettet hat
+    rescueAsked: r.rescueAsked || '',
   };
 }
 
@@ -2077,7 +2080,7 @@ function earn(amount, reason, kind) {
 
 // Tage in Folge mit Aktivität (Wochenenden/schulfreie Tage unterbrechen nicht)
 function streak() {
-  const days = new Set(state.rewards.days);
+  const days = new Set([...state.rewards.days, ...(state.rewards.frozen || [])]);
   let d = new Date();
   if (!days.has(iso(d))) d = addDays(d, -1); // heute noch nichts gemacht: ab gestern zählen
   let n = 0;
@@ -2087,6 +2090,69 @@ function streak() {
     d = addDays(d, -1);
   }
   return n;
+}
+
+/* --- Serien-Retter: verpasste Schultage mit Münzen überbrücken --- */
+const FREEZE_PRICE = 50, FREEZE_MAX = 3, RESCUE_PRICE = 40;
+// Welche Schultage seit der letzten Aktivität fehlen? (höchstens 3, sonst ist die Serie weg)
+function missedStreakDays() {
+  const r = state.rewards;
+  const active = new Set([...r.days, ...(r.frozen || [])]);
+  const missed = [];
+  let d = addDays(new Date(), -1);
+  for (let i = 0; i < 14; i++) {
+    if (active.has(iso(d))) break;
+    if (weekdayIndex(d) < state.settings.days) missed.push(iso(d));
+    if (missed.length > 3) return null;
+    d = addDays(d, -1);
+  }
+  if (!missed.length || !active.has(iso(d))) return null;
+  // Länge der Serie vor der Lücke
+  let n = 0, x = d;
+  for (let i = 0; i < 400; i++) {
+    if (active.has(iso(x))) n++; else if (weekdayIndex(x) < state.settings.days) break;
+    x = addDays(x, -1);
+  }
+  return n >= 2 ? { missed, before: n } : null;
+}
+function checkStreakRescue() {
+  const r = state.rewards;
+  const gap = missedStreakDays();
+  if (!gap || r.rescueAsked === todayIso()) return;
+  const need = gap.missed.length;
+  if (r.freezes >= need) {
+    r.freezes -= need; r.frozen.push(...gap.missed); save();
+    toast(`🧊 Serie gerettet! ${need} ${need === 1 ? 'Serien-Retter' : 'Serien-Retter'} benutzt · 🔥 ${streak()}`);
+    renderCoins();
+    return;
+  }
+  r.rescueAsked = todayIso(); save();
+  const price = (need - r.freezes) * RESCUE_PRICE;
+  showRescueOffer(gap, price);
+}
+function showRescueOffer(gap, price) {
+  const r = state.rewards;
+  const need = gap.missed.length;
+  const box = el('div', { class: 'rescue', role: 'dialog', 'aria-label': 'Serie retten' },
+    el('div', { class: 'rescue-card' },
+      el('div', { class: 'rescue-art' }, '🧊🔥'),
+      el('h2', {}, `Deine Serie von ${gap.before} Tagen ist in Gefahr!`),
+      el('p', {}, `Du warst ${need === 1 ? 'einen Schultag' : `${need} Schultage`} nicht da. Willst du deine Serie mit Münzen retten?`),
+      el('button', { class: 'btn primary', disabled: r.coins < price, onclick: () => {
+        if (!spend(price, 'Serie gerettet')) return;
+        r.frozen.push(...gap.missed); r.freezes = Math.max(0, r.freezes - need);
+        save(); box.remove(); confetti?.(30); buzz?.([20, 40, 20]); renderCoins(); render();
+        toast(`🔥 Serie gerettet: ${streak()} Tage!`);
+      } }, r.coins >= price ? `Für ${price} 🪙 retten` : `Dir fehlen ${price - r.coins} 🪙`),
+      el('button', { class: 'btn', onclick: () => { box.remove(); toast('Neue Serie, neues Glück! 💪'); } }, 'Neu anfangen'),
+      el('p', { class: 'muted small' }, `Tipp: Kauf im Shop Serien-Retter auf Vorrat (${FREEZE_PRICE} 🪙). Die werden dann automatisch benutzt.`)));
+  document.body.append(box);
+}
+function buyFreeze() {
+  const r = state.rewards;
+  if (r.freezes >= FREEZE_MAX) { toast(`Du hast schon ${FREEZE_MAX} Serien-Retter`); return; }
+  if (!spend(FREEZE_PRICE, 'Serien-Retter')) return;
+  r.freezes++; save(); buzz?.(10); toast('🧊 Serien-Retter gekauft'); renderRewards();
 }
 
 function renderCoins() {
@@ -2133,9 +2199,18 @@ function renderRewards() {
     el('div', { class: 'lv-bar' }, el('span', { style: `width:${Math.round(lv.progress * 100)}%` })),
     el('div', { class: 'chips' },
       el('span', { class: 'chip' }, s ? `🔥 ${s} ${s === 1 ? 'Tag' : 'Tage'} in Folge` : '🔥 Starte heute eine Serie'),
+      r.freezes > 0 && el('span', { class: 'chip' }, `🧊 ${r.freezes} Serien-Retter`),
       el('span', { class: 'chip' }, `${r.total} insgesamt verdient`),
       r.focusMinutes > 0 && el('span', { class: 'chip' }, `⏱ ${r.focusMinutes} Min. Fokus`)),
   );
+  $('#shop-freeze').replaceChildren(
+    el('div', { class: 'freeze-info' },
+      el('span', { class: 'freeze-art' }, '🧊'),
+      el('div', { class: 'grow' },
+        el('b', {}, 'Serien-Retter'),
+        el('p', { class: 'muted small' }, 'Warst du mal nicht da? Dann rettet er automatisch deine Serie für einen Schultag.'),
+        el('div', { class: 'freeze-slots' }, Array.from({ length: FREEZE_MAX }, (_, i) => el('span', { class: i < r.freezes ? 'on' : '' }, '🧊')))),
+      el('button', { class: 'btn primary', disabled: r.freezes >= FREEZE_MAX, onclick: buyFreeze }, r.freezes >= FREEZE_MAX ? 'Voll' : `${FREEZE_PRICE} 🪙`)));
   $('#focus-start').replaceChildren(...FOCUS_OPTIONS.map((o) => el('button', { class: 'btn primary', onclick: () => startFocus(o.min) }, `${o.min} Min. (+${o.coins} 🪙)`)));
   $('#shop-colors').replaceChildren(...Object.keys(ACCENT_NAMES).map((a) => {
     const owned = r.ownedAccents.includes(a);
@@ -4837,6 +4912,7 @@ $('#age-under').addEventListener('click', () => {
 if (!getAuth()) showLogin();
 else if (isAccount()) { adoptUsername(); syncNow(); }
 loadHolidays();
+setTimeout(() => { if (getAuth() && document.body.classList.contains('logged-out') === false) checkStreakRescue(); }, 1200);
 const startView = location.hash.slice(1);
 showView(['today', 'timetable', 'homework', 'events', 'font', 'grades', 'rewards', 'settings', 'cards', 'klasse'].includes(startView) ? startView : 'today');
 maybeTutorial();

@@ -1586,3 +1586,16 @@ dialog.focus-dlg[open] { animation: focusIn .6s var(--ease-spring, ease) both; }
 .focus-done span { font-size: 18px; font-weight: 600; }
 @media (prefers-reduced-motion: reduce) { .focus-dlg .focus-ring::before { animation: none; } dialog.focus-dlg[open] { animation: none; } }
 .weather-chip { font-weight: 700; }
+
+/* Serien-Retter */
+.freeze-info { display: flex; align-items: center; gap: 12px; padding: 12px; border-radius: 18px; background: linear-gradient(135deg, color-mix(in srgb, #38bdf8 14%, var(--card)), var(--card)); border: 1px solid color-mix(in srgb, #38bdf8 30%, var(--line)); margin-bottom: 12px; }
+.freeze-info p { margin: 2px 0 4px; }
+.freeze-art { font-size: 34px; }
+.freeze-slots { display: flex; gap: 4px; font-size: 16px; }
+.freeze-slots span { opacity: .25; filter: grayscale(1); }
+.freeze-slots span.on { opacity: 1; filter: none; }
+.rescue { position: fixed; inset: 0; z-index: 90; display: grid; place-items: center; padding: 20px; background: rgba(15, 10, 40, .55); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); animation: focusIn .35s ease both; }
+.rescue-card { width: min(380px, 100%); background: var(--card); color: var(--text); border-radius: 26px; padding: 24px 20px; text-align: center; display: flex; flex-direction: column; gap: 10px; box-shadow: 0 20px 60px rgba(0,0,0,.3); }
+.rescue-card h2 { margin: 0; font-size: 21px; }
+.rescue-card p { margin: 0; }
+.rescue-art { font-size: 46px; animation: popIn .5s var(--ease-spring, ease) both; }
