@@ -317,6 +317,7 @@ function showView(name) {
   currentView = name;
   $$('.view').forEach((v) => (v.hidden = v.id !== `view-${name}`));
   $$('.tabbar button').forEach((b) => b.classList.toggle('active', b.dataset.view === name));
+  requestAnimationFrame(moveTabIndicator);
   $('#view-title').textContent = $(`#view-${name}`).dataset.title;
   $('#add-btn').hidden = !(name === 'homework' || name === 'events' || name === 'today' || name === 'cards');
   $('#settings-btn').classList.toggle('active', name === 'settings');
@@ -428,6 +429,7 @@ function lessonWithHomework(l, date, { isNow = false, addFor = 'next' } = {}) {
 function renderToday() {
   const now = new Date();
   renderHero(now);
+  renderTiles();
 
   // Welcher Schultag ist "heute"? Nach Schulschluss oder am Wochenende: der nächste.
   let day1 = new Date(now);
@@ -501,6 +503,40 @@ function renderToday() {
   $('#today-events').replaceChildren(...(ev.length ? ev.map(eventItem) : [emptyItem('Keine Termine in den nächsten zwei Wochen.')]));
 }
 
+// Bunte Kacheln mit den wichtigsten Zahlen
+function renderTiles() {
+  const now = new Date();
+  const open = state.homework.filter((x) => !x.done && x.due >= todayIso());
+  const soon = open.filter((x) => x.due <= iso(nextSchoolDay(now))).length;
+  const nextTest = state.events.filter((e) => e.date >= todayIso() && ['test', 'klassenarbeit', 'klausur', 'referat'].includes(e.type)).sort((a, b) => a.date.localeCompare(b.date))[0];
+  const due = state.decks.reduce((n, d) => n + dueCards(d).length, 0);
+  const st = streak();
+  const lv = levelInfo(state.rewards.total);
+  const tile = (cls, icon, big, label, sub, onclick) => el('button', { class: `tile ${cls}`, onclick },
+    el('span', { class: 'tile-icon' }, icon),
+    el('b', { class: 'tile-big' }, big),
+    el('span', { class: 'tile-label' }, label),
+    sub && el('span', { class: 'tile-sub' }, sub));
+  const tDays = nextTest ? daysBetween(todayIso(), nextTest.date) : null;
+  $('#today-tiles').replaceChildren(
+    tile('t-hw', '✎', open.length, open.length === 1 ? 'Aufgabe offen' : 'Aufgaben offen', soon ? `${soon} bis morgen` : 'nichts Dringendes', () => showView('homework')),
+    tile('t-test', '📝', nextTest ? (tDays === 0 ? 'Heute' : tDays) : '–', nextTest ? (tDays === 0 ? (EVENT_TYPES[nextTest.type] || 'Test') : tDays === 1 ? 'Tag bis zum Test' : 'Tage bis zum Test') : 'Kein Test', nextTest ? nextTest.subject || nextTest.title : 'entspannt 😎', () => (nextTest ? viewTest(nextTest) : openEvent())),
+    tile('t-cards', '❏', due, due === 1 ? 'Karte fällig' : 'Karten fällig', due ? 'jetzt lernen ›' : 'alles gelernt', () => showView('cards')),
+    tile('t-streak', '🔥', st, st === 1 ? 'Tag in Folge' : 'Tage in Folge', `Level ${lv.level} · ${lv.name}`, () => showView('rewards')),
+  );
+}
+// Gleitende Markierung unter dem aktiven Tab
+function moveTabIndicator() {
+  const ind = $('.tab-ind');
+  const btn = $('.tabbar button.active');
+  if (!ind) return;
+  if (!btn) { ind.style.opacity = '0'; return; }
+  const bar = $('.tabbar').getBoundingClientRect(), r = btn.getBoundingClientRect();
+  ind.style.opacity = '1';
+  ind.style.width = `${r.width - 8}px`;
+  ind.style.transform = `translateX(${r.left - bar.left + 4}px)`;
+}
+window.addEventListener('resize', moveTabIndicator);
 function renderHero(now) {
   const h = now.getHours();
   const name = state.profile?.name;
@@ -532,10 +568,9 @@ function renderHero(now) {
     el('p', { class: 'date' }, now.toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'long' }) + (week ? ` · ${week}-Woche` : '')),
     el('div', { class: 'greet' }, greet),
     el('div', { class: 'now' }, el('div', { class: 'k' }, k), el('div', { class: 'v' }, v), el('div', { class: 'd' }, d)),
+    el('div', { class: 'hero-art', 'aria-hidden': 'true' }, h < 11 ? '🌤️' : h < 17 ? '☀️' : '🌙'),
     el('div', { class: 'chips' },
-      el('span', { class: 'chip' }, open === 1 ? '1 offene Aufgabe' : `${open} offene Aufgaben`),
-      nextTest && el('span', { class: 'chip clickable', onclick: () => viewTest(nextTest) }, `${EVENT_TYPES[nextTest.type] || 'Test'}${nextTest.subject ? ' ' + nextTest.subject : ''} ${countdownText(nextTest.date)}`),
-      holiday && el('span', { class: 'chip' }, holiday),
+      holiday && el('span', { class: 'chip' }, '🏖 ' + holiday),
       el('span', { class: 'chip clickable', onclick: () => openFocusPicker() }, '⏱ Fokus starten')),
   );
 }
