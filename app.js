@@ -1688,9 +1688,11 @@ function refreshAccountCard() {
     sync.textContent = ACCOUNTS_READY
       ? 'Verknüpfe ein Konto, dann sind deine Daten auf Handy, Tablet und Computer gleich, und nichts geht verloren, wenn du das Gerät wechselst.'
       : 'Deine Daten sind nur auf diesem Gerät gespeichert. Konten kommen bald.';
-    box.replaceChildren(ACCOUNTS_READY
-      ? btn('Konto verknüpfen', () => { showLogin(); setLoginMode('signup'); }, 'btn primary')
-      : btn('Zum Startbildschirm', () => { setAuth(null); showLogin(); }));
+    box.replaceChildren(...[
+      ACCOUNTS_READY && btn('Konto verknüpfen', () => { showLogin(); setLoginMode('signup'); }, 'btn primary'),
+      ACCOUNTS_READY && btn('Mit bestehendem Konto anmelden', () => { showLogin(); setLoginMode('login'); }),
+      btn('Abmelden', () => { setAuth(null); showLogin(); toast('Abgemeldet. Deine Daten bleiben auf diesem Gerät.'); }),
+    ].filter(Boolean));
   }
 }
 $('#dlg-sync').addEventListener('cancel', (e) => e.preventDefault());

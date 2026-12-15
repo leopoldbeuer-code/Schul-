@@ -1470,3 +1470,11 @@ body { padding-bottom: calc(86px + env(safe-area-inset-bottom)); }
 .hm-date .hm-time { font-size: 12px; font-weight: 600; color: var(--accent); background: color-mix(in srgb, var(--accent) 10%, transparent); padding: 2px 8px; border-radius: 999px; white-space: nowrap; }
 .hp-date .hp-time { white-space: nowrap; }
 .hm-count, .hm-head .pill { white-space: nowrap; }
+
+/* Rechtliches in den Einstellungen */
+.legal-links { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px; }
+.legal-link { display: grid; grid-template-columns: auto 1fr; column-gap: 10px; align-items: center; padding: 12px 14px; border-radius: 16px; border: 1px solid var(--line); background: color-mix(in srgb, var(--card) 70%, transparent); color: var(--text); text-decoration: none; }
+.legal-link span { grid-row: span 2; font-size: 22px; }
+.legal-link small { color: var(--muted); font-size: 12.5px; }
+.legal-link:active { transform: scale(.97); }
+.login-hint a { color: var(--accent); }

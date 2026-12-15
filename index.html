@@ -13,7 +13,7 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icons/icon-192.png" type="image/png">
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-  <link rel="stylesheet" href="styles.css?v=2.10">
+  <link rel="stylesheet" href="styles.css?v=2.11">
 </head>
 <body>
   <!-- Anmeldung -->
@@ -34,7 +34,7 @@
         <input name="username" placeholder="Benutzername" autocomplete="username" autocapitalize="off" autocorrect="off" spellcheck="false" maxlength="20" required>
         <input name="password" type="password" placeholder="Passwort" autocomplete="current-password" minlength="8" required>
         <input name="password2" type="password" placeholder="Passwort wiederholen" autocomplete="new-password" hidden>
-        <p id="login-hint" class="login-hint" hidden>3 bis 20 Zeichen: Buchstaben, Zahlen, _ . - · Passwort mindestens 8 Zeichen</p>
+        <p id="login-hint" class="login-hint" hidden>3 bis 20 Zeichen: Buchstaben, Zahlen, _ . - · Passwort mindestens 8 Zeichen<br>Mit „Konto erstellen“ stimmst du den <a href="rechtliches.html#nutzung">Nutzungsbedingungen</a> zu. Infos zu deinen Daten: <a href="rechtliches.html#datenschutz">Datenschutz</a>.</p>
         <p id="login-error" class="login-error" role="alert" hidden></p>
         <button class="login-btn primary" type="submit" id="login-submit"><span>Anmelden</span></button>
         <div class="login-links">
@@ -88,7 +88,7 @@
         <button class="login-btn primary" type="submit"><span>Los geht's</span></button>
       </form>
       <p class="login-legal">
-        <a href="rechtliches.html#impressum">Impressum</a> · <a href="rechtliches.html#datenschutz">Datenschutz</a>
+        <a href="rechtliches.html#impressum">Impressum</a> · <a href="rechtliches.html#datenschutz">Datenschutz</a> · <a href="rechtliches.html#nutzung">Nutzungsbedingungen</a>
       </p>
     </div>
   </div>
@@ -345,6 +345,13 @@
 
     <!-- Einstellungen -->
     <section id="view-settings" class="view" data-title="Einstellungen" hidden>
+      <div class="card" id="account-card">
+        <h2>Konto</h2>
+        <p class="small" id="account-info"></p>
+        <p class="muted small" id="account-sync"></p>
+        <div class="row gap wrap" id="account-actions"></div>
+      </div>
+
       <div class="card install-card" id="install-card" hidden>
         <h2>📲 Als App aufs Handy</h2>
         <p class="muted small">Dann hast du ein eigenes Symbol, die App startet ohne Browser-Leiste und funktioniert auch ohne Internet.</p>
@@ -435,13 +442,6 @@
         </div>
       </div>
 
-      <div class="card" id="account-card">
-        <h2>Konto</h2>
-        <p class="small" id="account-info"></p>
-        <p class="muted small" id="account-sync"></p>
-        <div class="row gap wrap" id="account-actions"></div>
-      </div>
-
       <div class="card danger-zone">
         <h2>Alles löschen</h2>
         <p class="muted small">Löscht Stundenplan, Hausaufgaben und Termine auf diesem Gerät.</p>
@@ -449,7 +449,15 @@
       </div>
 
       <button class="btn wide-btn" id="tutorial-again">Kurze Einführung nochmal ansehen</button>
-      <p class="muted small center">Klassly · Version 2.10 · <a href="rechtliches.html#impressum">Impressum</a> · <a href="rechtliches.html#datenschutz">Datenschutz</a></p>
+      <div class="card" id="legal-card">
+        <h2>Rechtliches</h2>
+        <div class="legal-links">
+          <a class="legal-link" href="rechtliches.html#impressum"><span>🏠</span><b>Impressum</b><small>Wer hinter Klassly steht</small></a>
+          <a class="legal-link" href="rechtliches.html#datenschutz"><span>🔒</span><b>Datenschutz</b><small>Was mit deinen Daten passiert</small></a>
+          <a class="legal-link" href="rechtliches.html#nutzung"><span>📜</span><b>Nutzungsbedingungen</b><small>Regeln, auch für die Klasse</small></a>
+        </div>
+      </div>
+      <p class="muted small center">Klassly · Version 2.11</p>
     </section>
   </main>
 
@@ -800,7 +808,7 @@
   <datalist id="subject-options"></datalist>
   <div id="toast" role="status" aria-live="polite"></div>
 
-  <script src="config.js?v=2.10"></script>
-  <script src="app.js?v=2.10"></script>
+  <script src="config.js?v=2.11"></script>
+  <script src="app.js?v=2.11"></script>
 </body>
 </html>
