@@ -6,5 +6,5 @@
    Solange die Felder leer sind, läuft Klassly ohne Konten (Daten nur auf dem Gerät). */
 window.KLASSLY_CONFIG = {
   supabaseUrl: '',
-  supabaseAnonKey: '',
+  supabaseAnonKey: 'sb_publishable_NggnfIckOqUX0oKhQuEQEQ_BFQAqhVA',
 };
