@@ -1515,3 +1515,20 @@ body { padding-bottom: calc(86px + env(safe-area-inset-bottom)); }
 .mc-avg { stroke: color-mix(in srgb, var(--text) 45%, transparent); stroke-width: 1.2; stroke-dasharray: 4 4; }
 .mc-avg-label { font-size: 10px; font-weight: 700; fill: var(--text); }
 @media (min-width: 700px) { #grades-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 0 14px; align-items: start; } }
+
+/* ---------- Klasse übersichtlicher 2.14 ---------- */
+.k-head { display: flex; align-items: center; gap: 12px; padding: 14px 16px; }
+.k-avatar { width: 46px; height: 46px; border-radius: 14px; background: var(--grad); color: #fff; display: grid; place-items: center; font-weight: 800; font-size: 16px; flex: none; }
+.k-title { display: flex; flex-direction: column; min-width: 0; }
+.k-title b { font-size: 18px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.k-code { font-family: ui-monospace, Menlo, monospace; font-weight: 700; color: var(--accent); letter-spacing: .08em; }
+.k-tabs { display: flex; margin: 10px 0 12px; }
+.k-tabs button { flex: 1; white-space: nowrap; font-size: 14px; }
+.k-share { margin: 0 0 12px; }
+.k-share-title { margin: 0 2px 8px; font-size: 13px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
+.k-share .ct { background: var(--card); }
+.feed-day { margin: 14px 4px 6px; font-size: 13px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
+.k-code-big { font-family: ui-monospace, Menlo, monospace; font-size: 34px; font-weight: 800; letter-spacing: .2em; text-align: center; padding: 14px; margin: 6px 0 12px; border-radius: 16px; border: 2px dashed var(--line); color: var(--accent); }
+.k-members { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.k-members li { display: flex; align-items: center; gap: 10px; }
+@media (max-width: 480px) { .k-tabs button { font-size: 12.5px; padding-left: 4px; padding-right: 4px; } }

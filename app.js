@@ -4191,6 +4191,8 @@ const ClassStore = {
   },
 };
 let classFilter = 'all';
+let klasseTab = 'feed';
+let composeOpen = false;
 let composeType = 'hw';
 let composeReply = null;
 function timeAgo(ms) {
@@ -4267,35 +4269,69 @@ function renderKlasse() {
           } }, 'Gründen und Code bekommen'))));
     return;
   }
-  // 3. In der Klasse
+  // 3. In der Klasse: oben kompakt, darunter drei Bereiche
   const posts = k.posts.filter((p) => classFilter === 'all' || p.type === classFilter);
   const openQuestions = k.posts.filter((p) => p.type === 'frage' && !k.posts.some((x) => x.replyTo === p.id));
-  fill(box, 
-    el('div', { class: 'hero klasse-hero' },
-      el('div', { class: 'row gap' },
-        el('div', { class: 'grow' },
-          el('p', { class: 'date' }, `${k.members.length} ${k.members.length === 1 ? 'Mitglied' : 'Mitglieder'}`),
-          el('p', { class: 'greet' }, k.cls.name),
-          k.cls.desc && el('p', { class: 'hero-motivate' }, k.cls.desc)),
-        el('div', { class: 'code-box' }, el('span', {}, 'Code'), el('b', {}, k.cls.code))),
-      el('div', { class: 'hero-actions' },
-        el('button', { class: 'hero-btn', onclick: shareInvite }, '🔗 Einladungslink teilen'),
-        el('button', { class: 'hero-btn ghost', onclick: () => { if (confirm(`Klasse „${k.cls.name}“ verlassen?`)) { ClassStore.leave(); renderKlasse(); } } }, 'Verlassen'))),
-    preview,
-    openQuestions.length > 0 && el('div', { class: 'card ask-card' },
-      el('h2', {}, `🙋 ${openQuestions.length} ${openQuestions.length === 1 ? 'Frage wartet' : 'Fragen warten'} auf ein Protokoll`),
-      el('p', { class: 'muted small' }, 'Schreib auf, was in der Stunde dran war, und bekomme +15 🪙.'),
-      openQuestions.slice(0, 3).map((q) => el('button', { class: 'ask-item', onclick: () => openCompose('protokoll', q) },
-        el('b', {}, q.subject || 'Stunde'), ` · ${formatDate(q.date, false)} · von ${q.author}`, el('span', { class: 'ask-go' }, 'Protokoll schreiben ›')))),
-    composeCard(),
-    el('div', { class: 'feed-filter' }, [['all', 'Alle'], ['hw', 'Hausaufgaben'], ['test', 'Tests'], ['protokoll', 'Protokolle'], ['frage', 'Fragen']].map(([id, n]) =>
-      el('button', { class: `chip-pick plain ${classFilter === id ? 'on' : ''}`, onclick: () => { classFilter = id; renderKlasse(); } }, n))),
-    el('div', { class: 'feed' }, posts.length ? posts.map(postCard) : el('div', { class: 'empty-state' }, 'Noch nichts hier. Teil die erste Hausaufgabe!')),
-    rankCard(),
-    el('div', { class: 'card rules' },
-      el('h2', {}, 'Klassen-Regeln'),
-      el('ul', {}, el('li', {}, 'Kein Mobbing, keine Beleidigungen.'), el('li', {}, 'Keine privaten Daten oder Fotos von Personen.'), el('li', {}, 'Nur Schulsachen. Unpassendes mit ⚑ melden.'))),
-  );
+  const tabs = [['feed', '📰 Neuigkeiten'], ['rank', '🏆 Rangliste'], ['info', '👥 Klasse']];
+  const header = el('div', { class: 'k-head card' },
+    el('div', { class: 'k-avatar' }, (k.cls.name || '?').slice(0, 2).toUpperCase()),
+    el('div', { class: 'grow k-title' },
+      el('b', {}, k.cls.name),
+      el('span', { class: 'muted small' }, `${k.members.length} ${k.members.length === 1 ? 'Mitglied' : 'Mitglieder'} · Code `, el('span', { class: 'k-code' }, k.cls.code))),
+    el('button', { class: 'btn primary small-btn', onclick: shareInvite, 'aria-label': 'Einladungslink teilen' }, '🔗 Einladen'));
+  const tabBar = el('div', { class: 'segmented k-tabs' }, tabs.map(([id, n]) =>
+    el('button', { class: klasseTab === id ? 'active' : '', onclick: () => { klasseTab = id; renderKlasse(); } }, n)));
+  let body = [];
+  if (klasseTab === 'feed') {
+    body = [
+      openQuestions.length > 0 && el('div', { class: 'card ask-card' },
+        el('h2', {}, `🙋 ${openQuestions.length} ${openQuestions.length === 1 ? 'Frage wartet' : 'Fragen warten'} auf eine Antwort`),
+        openQuestions.slice(0, 3).map((q) => el('button', { class: 'ask-item', onclick: () => openCompose('protokoll', q) },
+          el('b', {}, q.subject || 'Stunde'), ` · ${formatDate(q.date, false)} · von ${q.author}`, el('span', { class: 'ask-go' }, 'Antworten +15 🪙 ›')))),
+      composeOpen ? composeCard() : el('div', { class: 'k-share' },
+        el('p', { class: 'k-share-title' }, 'Etwas mit der Klasse teilen'),
+        el('div', { class: 'compose-types' }, Object.entries(POST_TYPES).map(([id, t]) => el('button', {
+          class: 'ct', onclick: () => openCompose(id),
+        }, el('span', {}, t.icon), t.name)))),
+      el('div', { class: 'feed-filter' }, [['all', 'Alle'], ['hw', 'Hausaufgaben'], ['test', 'Tests'], ['protokoll', 'Protokolle'], ['frage', 'Fragen']].map(([id, n]) =>
+        el('button', { class: `chip-pick plain ${classFilter === id ? 'on' : ''}`, onclick: () => { classFilter = id; renderKlasse(); } }, n))),
+      posts.length ? feedByDay(posts) : el('div', { class: 'empty-state' }, classFilter === 'all' ? 'Noch nichts hier. Teil die erste Hausaufgabe!' : 'Dazu gibt es noch nichts.'),
+    ];
+  } else if (klasseTab === 'rank') {
+    body = [rankCard()];
+  } else {
+    body = [
+      el('div', { class: 'card' },
+        el('h2', {}, 'Einladen'),
+        el('p', { class: 'muted small' }, 'Schick deinen Mitschülern den Link oder sag ihnen den Code.'),
+        el('div', { class: 'k-code-big' }, k.cls.code),
+        el('button', { class: 'btn primary', onclick: shareInvite }, '🔗 Einladungslink teilen')),
+      el('div', { class: 'card' },
+        el('h2', {}, `Mitglieder (${k.members.length})`),
+        el('ul', { class: 'k-members' }, k.members.map((m) => el('li', {}, el('span', { class: 'avatar' }, (m.name || '?').slice(0, 1).toUpperCase()), el('span', { class: 'grow' }, m.name, m.me ? ' (du)' : ''), m.name === k.cls.owner && el('span', { class: 'chip' }, 'Gründer'))))),
+      k.cls.desc && el('div', { class: 'card' }, el('h2', {}, 'Beschreibung'), el('p', {}, k.cls.desc)),
+      el('div', { class: 'card rules' },
+        el('h2', {}, 'Klassen-Regeln'),
+        el('ul', {}, el('li', {}, 'Kein Mobbing, keine Beleidigungen.'), el('li', {}, 'Keine privaten Daten oder Fotos von Personen.'), el('li', {}, 'Nur Schulsachen. Unpassendes mit ⚑ melden.')),
+        el('a', { href: 'rechtliches.html#nutzung', class: 'small' }, 'Alle Nutzungsbedingungen ›')),
+      el('button', { class: 'btn danger', onclick: () => { if (confirm(`Klasse „${k.cls.name}“ verlassen?`)) { ClassStore.leave(); klasseTab = 'feed'; renderKlasse(); } } }, 'Klasse verlassen'),
+      preview,
+    ];
+  }
+  fill(box, header, tabBar, ...body);
+}
+// Beiträge nach Tagen gruppieren: Heute, Gestern, ältere
+function feedByDay(posts) {
+  const groups = [];
+  const today = todayIso(), yest = iso(addDays(new Date(), -1));
+  for (const p of posts) {
+    const d = iso(new Date(p.created));
+    const label = d === today ? 'Heute' : d === yest ? 'Gestern' : formatDate(d, false);
+    let g = groups[groups.length - 1];
+    if (!g || g.label !== label) { g = { label, items: [] }; groups.push(g); }
+    g.items.push(p);
+  }
+  return el('div', { class: 'feed' }, groups.map((g) => [el('p', { class: 'feed-day' }, g.label), ...g.items.map(postCard)]).flat());
 }
 function composeCard() {
   const subj = el('input', { list: 'subject-options', placeholder: 'Fach', autocomplete: 'off', value: composeReply?.subject || '' });
@@ -4307,6 +4343,8 @@ function composeCard() {
     frage: 'z. B. Ich war krank. Was habt ihr in Mathe gemacht?',
   }[composeType] });
   return el('div', { class: 'card compose' },
+    el('div', { class: 'row gap' }, el('b', { class: 'grow' }, `${POST_TYPES[composeType].icon} ${POST_TYPES[composeType].name} teilen`),
+      el('button', { class: 'icon-btn', 'aria-label': 'Schließen', onclick: () => { composeOpen = false; composeReply = null; renderKlasse(); } }, '✕')),
     el('div', { class: 'compose-types' }, Object.entries(POST_TYPES).map(([id, t]) => el('button', {
       class: `ct ${composeType === id ? 'on' : ''}`, onclick: () => { composeType = id; if (id !== 'protokoll') composeReply = null; renderKlasse(); },
     }, el('span', {}, t.icon), t.name))),
@@ -4319,14 +4357,14 @@ function composeCard() {
         const t = text.value.trim();
         if (t.length < 3) { toast('Schreib noch etwas mehr'); return; }
         const pts = ClassStore.post({ type: composeType, subject: subj.value.trim(), date: date.value, text: t, replyTo: composeReply?.id || null });
-        composeReply = null;
+        composeReply = null; composeOpen = false;
         if (pts) earn(pts, composeType === 'protokoll' ? 'Protokoll geschrieben' : 'Mit der Klasse geteilt', composeType === 'protokoll' ? 'plan' : null);
         else toast('Frage gestellt ✓');
         renderKlasse();
       } }, 'Posten')));
 }
 function openCompose(type, replyTo) {
-  composeType = type; composeReply = replyTo || null;
+  composeType = type; composeReply = replyTo || null; composeOpen = true; klasseTab = 'feed';
   renderKlasse();
   setTimeout(() => { $('.compose textarea')?.focus(); $('.compose')?.scrollIntoView({ behavior: 'smooth', block: 'center' }); }, 50);
 }
