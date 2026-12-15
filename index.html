@@ -13,7 +13,7 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icons/icon-192.png" type="image/png">
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-  <link rel="stylesheet" href="styles.css?v=2.3">
+  <link rel="stylesheet" href="styles.css?v=2.4">
 </head>
 <body>
   <!-- Anmeldung -->
@@ -402,6 +402,10 @@
           <button class="extra-btn" data-go="font"><span>✍︎</span><b>Meine Schrift</b><small>Text in deiner Handschrift</small></button>
           <button class="extra-btn" data-go="rewards"><span>🪙</span><b>Belohnungen</b><small>Level, Shop und Fokus</small></button>
         </div>
+        <div class="redeem-row">
+          <input id="redeem-code" placeholder="Gutschein-Code" autocomplete="off" autocapitalize="characters" spellcheck="false">
+          <button class="btn" id="redeem-btn">Einlösen</button>
+        </div>
       </div>
       <div class="card">
         <h2>Sicherung</h2>
@@ -427,7 +431,7 @@
       </div>
 
       <button class="btn wide-btn" id="tutorial-again">Kurze Einführung nochmal ansehen</button>
-      <p class="muted small center">Klassly · Version 2.3</p>
+      <p class="muted small center">Klassly · Version 2.4</p>
     </section>
   </main>
 
@@ -766,6 +770,6 @@
   <datalist id="subject-options"></datalist>
   <div id="toast" role="status" aria-live="polite"></div>
 
-  <script src="app.js?v=2.3"></script>
+  <script src="app.js?v=2.4"></script>
 </body>
 </html>

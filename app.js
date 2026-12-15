@@ -332,6 +332,18 @@ $$('.tabbar button').forEach((b) => b.addEventListener('click', () => {
 }));
 $('#settings-btn').addEventListener('click', () => showView('settings'));
 $$('.extra-btn').forEach((b) => b.addEventListener('click', () => showView(b.dataset.go)));
+// Gutschein-Codes (Beta: zum Testen; vor dem Start entfernen)
+const VOUCHERS = { 'FLIX-BETA': 5000 };
+$('#redeem-btn').addEventListener('click', () => {
+  const code = $('#redeem-code').value.trim().toUpperCase();
+  const coins = VOUCHERS[code];
+  if (!coins) { toast('Dieser Code ist ungültig'); buzz([30, 40, 30]); return; }
+  state.rewards.coins += coins;
+  save(); renderCoins(); coinBurst(30); confetti(70);
+  toast(`🎉 +${coins} 🪙 gutgeschrieben!`);
+  $('#redeem-code').value = '';
+});
+$('#redeem-code').addEventListener('keydown', (e) => { if (e.key === 'Enter') $('#redeem-btn').click(); });
 
 $('#add-btn').addEventListener('click', () => {
   if (currentView === 'events') openEvent();

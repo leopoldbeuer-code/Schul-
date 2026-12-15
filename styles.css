@@ -1429,3 +1429,5 @@ dialog::backdrop { background: rgba(12, 8, 30, .35); backdrop-filter: blur(6px);
 .install-card { border: 1.5px solid color-mix(in srgb, var(--accent) 40%, transparent); }
 .install-card ol { margin: 6px 0 0; padding-left: 22px; }
 .install-card li { margin: 4px 0; }
+.redeem-row { display: flex; gap: 8px; margin-top: 12px; }
+.redeem-row input { flex: 1; min-width: 0; border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; background: var(--bg); color: var(--text); font-size: 16px; text-transform: uppercase; letter-spacing: .08em; }
