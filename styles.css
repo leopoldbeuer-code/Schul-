@@ -2483,3 +2483,23 @@ button:disabled, .btn:disabled { cursor: not-allowed; opacity: .55; }
 .song { display: flex; align-items: center; gap: 6px; border: 1px solid var(--line, rgba(0,0,0,.1)); border-radius: 12px; padding: 2px 4px 2px 2px; }
 .song.on { border-color: var(--accent); }
 .song-open { flex: 1; text-align: left; min-height: 40px; padding: 6px 10px; background: none; border: 0; color: var(--text); font: inherit; font-weight: 600; cursor: pointer; }
+/* Lernspiele nach Klassenstufe (v2.49) */
+.fq-grade-hint { margin: 18px 4px 6px; }
+.fq-grades { display: flex; gap: 6px; overflow-x: auto; padding: 2px 2px 6px; scrollbar-width: none; }
+.fq-grades::-webkit-scrollbar { display: none; }
+.fq-grades button { flex: none; min-height: 40px; min-width: 48px; padding: 6px 14px; border-radius: 999px; border: 1.5px solid var(--line, rgba(0,0,0,.12)); background: var(--card, #fff); color: var(--text); font: inherit; font-weight: 700; cursor: pointer; transition: background .15s ease-out, border-color .15s ease-out; }
+.fq-grades button.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+/* Dreiklang-Quiz (v2.49) */
+.tq-staff { display: flex; justify-content: center; min-height: 150px; align-items: center; }
+.tq-staff svg { max-width: 360px; width: 100%; }
+.tq-ear { display: flex; flex-direction: column; align-items: center; gap: 6px; font-size: 2.6rem; padding: 18px 0; }
+.tq-ear span { font-size: .95rem; color: var(--muted); }
+.tq-ask { font-weight: 700; font-size: 1.1rem; margin: 10px 0 8px; }
+.tq-btns { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; }
+.tq-staff.ok { box-shadow: inset 0 0 0 2px #22c55e; } .tq-staff.bad { box-shadow: inset 0 0 0 2px #ef4444; }
+/* Rechner übersichtlicher (v2.49) */
+.calc-help { margin: 8px 4px 4px; }
+.calc-examples { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 10px 2px 0; }
+.calc-pad .sci-toggle { font-size: .9rem; }
+.calc-pad .ck.frac { font-weight: 800; color: var(--accent); }
+.fq-vocab .grow { display: flex; flex-direction: column; gap: 2px; }

@@ -27,7 +27,7 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icons/icon-192.png" type="image/png">
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-  <link rel="stylesheet" href="styles.css?v=2.48">
+  <link rel="stylesheet" href="styles.css?v=2.49">
   <script>
     /* Farbe sofort setzen, damit beim Laden nichts hell aufblitzt */
     try { var s = (JSON.parse(localStorage.getItem('schulplaner.v1')) || {}).settings || {}, t = s.theme || 'auto';
@@ -413,6 +413,9 @@
     <section id="view-englisch" class="view" data-title="Englisch" hidden>
       <div id="englisch-main"></div>
     </section>
+    <section id="view-mathe" class="view" data-title="Mathe" hidden>
+      <div id="mathe-main"></div>
+    </section>
     <section id="view-geo" class="view" data-title="Geografie" hidden>
       <div id="geo-main"></div>
     </section>
@@ -551,7 +554,7 @@
         </div>
       </div>
       <p class="center"><button class="btn" id="feedback-btn" type="button">💬 Fehler melden oder Idee schicken</button></p>
-      <p class="muted small center">NextClassmate · Version 2.48 <span class="beta-badge">Beta</span></p>
+      <p class="muted small center">NextClassmate · Version 2.49 <span class="beta-badge">Beta</span></p>
     </section>
   </main>
 
@@ -585,7 +588,7 @@
       <button data-go="rechner" title="Rechner"><span class="sm-ic">🧮</span><span class="sm-t">Rechner<small>Gleichungen, Graphen &amp; mehr</small></span></button>
       <button data-go="english" title="Vokabeltraining"><span class="sm-ic">🗂️</span><span class="sm-t">Vokabeltraining<small>Karteikarten, auch per Foto</small></span></button>
       <p class="sm-sec">🎮 Lernspiele</p>
-      <button data-go="mathe" title="Mathe"><span class="sm-ic sm-sub" style="--c:#3b82f6">➗</span><span class="sm-t">Mathe<small>Kopfrechnen-Sprint</small></span></button>
+      <button data-view="mathe" title="Mathe"><span class="sm-ic sm-sub" style="--c:#3b82f6">➗</span><span class="sm-t">Mathe<small>Brüche bis Integrale</small></span></button>
       <button data-view="deutsch" title="Deutsch"><span class="sm-ic sm-sub" style="--c:#ef4444">📖</span><span class="sm-t">Deutsch<small>das/dass, Kommas, Fälle</small></span><i class="sm-new">neu</i></button>
       <button data-view="englisch" title="Englisch"><span class="sm-ic sm-sub" style="--c:#10b981">🇬🇧</span><span class="sm-t">Englisch<small>Zeitformen, Irregular Verbs</small></span><i class="sm-new">neu</i></button>
       <button data-view="geo" title="Geografie"><span class="sm-ic sm-sub" style="--c:#0ea5e9">🌍</span><span class="sm-t">Geografie<small>Länder, Hauptstädte, Flüsse</small></span></button>
@@ -1016,16 +1019,17 @@
   <datalist id="subject-options"></datalist>
   <div id="toast" role="status" aria-live="polite"></div>
 
-  <script src="config.js?v=2.48"></script>
-  <script src="app.js?v=2.48"></script>
-  <script src="calc.js?v=2.48"></script>
-  <script src="calc2.js?v=2.48"></script>
-  <script src="music.js?v=2.48"></script>
-  <script src="mathsprint.js?v=2.48"></script>
-  <script src="geo-data.js?v=2.48"></script>
-  <script src="faecher.js?v=2.48"></script>
-  <script src="geo-world.js?v=2.48"></script>
-  <script src="geo.js?v=2.48"></script>
-  <script src="mascot.js?v=2.48"></script>
+  <script src="config.js?v=2.49"></script>
+  <script src="app.js?v=2.49"></script>
+  <script src="calc.js?v=2.49"></script>
+  <script src="calc2.js?v=2.49"></script>
+  <script src="music.js?v=2.49"></script>
+  <script src="mathsprint.js?v=2.49"></script>
+  <script src="geo-data.js?v=2.49"></script>
+  <script src="faecher.js?v=2.49"></script>
+  <script src="lernspiele.js?v=2.49"></script>
+  <script src="geo-world.js?v=2.49"></script>
+  <script src="geo.js?v=2.49"></script>
+  <script src="mascot.js?v=2.49"></script>
 </body>
 </html>

@@ -10,7 +10,7 @@ const calc = (() => {
   let s = {};
   try { s = JSON.parse(localStorage.getItem(CALC_KEY)) || {}; } catch (e) { s = {}; }
   return {
-    mode: s.mode || 'calc', angle: s.angle || 'deg', frac: !!s.frac,
+    mode: s.mode || 'calc', angle: s.angle || 'deg', frac: !!s.frac, sci: !!s.sci,
     expr: '', ans: s.ans ?? 0, history: Array.isArray(s.history) ? s.history.slice(0, CALC_HISTORY_MAX) : [],
     eq: s.eq || 'x^2 - 5x + 6 = 0', sys: s.sys || ['2x + 3y = 12', 'x - y = 1', ''],
     fx: s.fx || ['x^2 - 4', '', ''], view: null, stats: s.stats || '', x: s.x && typeof s.x === 'object' ? s.x : {},
@@ -18,8 +18,8 @@ const calc = (() => {
   };
 })();
 function saveCalc() {
-  const { mode, angle, frac, ans, history, eq, sys, fx, stats, x } = calc;
-  localStorage.setItem(CALC_KEY, JSON.stringify({ mode, angle, frac, ans, history, eq, sys, fx, stats, x }));
+  const { mode, angle, frac, sci, ans, history, eq, sys, fx, stats, x } = calc;
+  localStorage.setItem(CALC_KEY, JSON.stringify({ mode, angle, frac, sci, ans, history, eq, sys, fx, stats, x }));
 }
 function loadMath() {
   if (M) return Promise.resolve(M);
@@ -153,16 +153,23 @@ function renderCalc() {
   const extra = { sprint: typeof renderSprint === 'function' && renderSprint, ana: typeof renderAna === 'function' && renderAna, geo: typeof renderGeo === 'function' && renderGeo, mat: typeof renderMat === 'function' && renderMat, stoch: typeof renderStoch === 'function' && renderStoch };
   const body = calc.mode === 'eq' ? renderEq() : calc.mode === 'graph' ? renderGraph() : calc.mode === 'stats' ? renderStats() : extra[calc.mode] ? extra[calc.mode]() : renderBasic();
   const musicLink = el('button', { class: 'chip-pick plain music-link', onclick: () => showView('music') }, '🎹 Musik: Klavier und Noten ›');
-  box.replaceChildren(tabs, ...[body].flat().filter(Boolean), musicLink);
+  const HELP = { sprint: 'Kopfrechnen gegen die Uhr: 60 Sekunden, so viele Aufgaben wie möglich.', calc: 'Ganz normal rechnen, auch mit Brüchen (3/4 + 1/6), Prozent und Wurzeln. Das Ergebnis siehst du schon beim Tippen.',
+    eq: 'Gleichungen lösen, z. B. 2x + 3 = 11. Mit Rechenweg.', graph: 'Funktionen zeichnen, z. B. x² − 2. Tipp auf die Kurve für Werte.', ana: 'Kurvendiskussion: Ableitung, Nullstellen, Extrempunkte, Integral.',
+    geo: 'Vektoren: Länge, Skalarprodukt, Winkel.', mat: 'Matrizen rechnen.', stoch: 'Wahrscheinlichkeit: Binomialverteilung und mehr.', stats: 'Zahlenreihen auswerten: Mittelwert, Median, Spannweite.' };
+  const help = HELP[calc.mode] ? el('p', { class: 'calc-help muted small' }, HELP[calc.mode]) : null;
+  box.replaceChildren(tabs, help, ...[body].flat().filter(Boolean), musicLink);
   if (calc.mode === 'graph') requestAnimationFrame(drawGraph);
   if (calc.mode === 'calc') updatePreview();
 }
 
 /* --- 1. Rechner --- */
-const KEYS = [
+// Mehr Tasten (Wissenschaft) – nur sichtbar, wenn man sie einschaltet
+const KEYS_SCI = [
   [['sin', 'sin('], ['cos', 'cos('], ['tan', 'tan('], ['π', 'π'], ['e', 'e']],
-  [['x²', '²'], ['xʸ', '^'], ['√', '√('], ['ⁿ√', 'nthRoot('], ['x⁻¹', '^(-1)']],
-  [['ln', 'ln('], ['log', 'log('], ['(', '('], [')', ')'], ['n!', '!']],
+  [['xʸ', '^'], ['ⁿ√', 'nthRoot('], ['x⁻¹', '^(-1)'], ['ln', 'ln('], ['log', 'log(']],
+];
+const KEYS = [
+  [['(', '('], [')', ')'], ['x²', '²'], ['√', '√('], ['a/b', '/', 'frac']],
   [['7'], ['8'], ['9'], ['÷', '÷', 'op'], ['⌫', 'DEL', 'fn']],
   [['4'], ['5'], ['6'], ['×', '×', 'op'], ['AC', 'AC', 'fn']],
   [['1'], ['2'], ['3'], ['−', '−', 'op'], ['Ans', 'Ans']],
@@ -184,13 +191,19 @@ function renderBasic() {
       el('button', { class: `calc-chip ${calc.kbd ? 'on' : ''}`, title: 'Tastatur', onclick: () => { calc.kbd = !calc.kbd; renderCalc(); setTimeout(() => $('#calc-input')?.focus(), 30); } }, '⌨︎')),
     input,
     el('div', { class: 'calc-preview', id: 'calc-preview', 'aria-live': 'polite' }));
-  const pad = el('div', { class: 'calc-pad' }, KEYS.flat().map(([label, ins = label, kind = '']) => {
+  const keys = calc.sci ? [...KEYS_SCI, ...KEYS] : KEYS;
+  const pad = el('div', { class: `calc-pad ${calc.sci ? 'sci' : 'simple'}` }, keys.flat().map(([label, ins = label, kind = '']) => {
     const sh = calc.shift && SHIFT[ins];
     const l = sh ? sh[0] : label, v = sh ? sh[1] : ins;
     return el('button', { class: `ck ${kind} ${sh ? 'sh' : ''} ${/^\d$/.test(label) ? 'num' : ''}`, onclick: () => calcKey(v) }, l);
   }));
-  const shiftBtn = el('button', { class: `ck shift ${calc.shift ? 'on' : ''}`, onclick: () => { calc.shift = !calc.shift; renderCalc(); } }, '2nd');
-  pad.prepend(shiftBtn);
+  const shiftBtn = el('button', { class: `ck shift ${calc.shift ? 'on' : ''}`, onclick: () => { calc.shift = !calc.shift; renderCalc(); } }, '2nd (Umkehrfunktionen)');
+  const sciBtn = el('button', { class: `ck shift sci-toggle ${calc.sci ? 'on' : ''}`, 'aria-pressed': calc.sci ? 'true' : 'false', onclick: () => { calc.sci = !calc.sci; calc.shift = false; saveCalc(); renderCalc(); } }, calc.sci ? '− Weniger Tasten' : '＋ Mehr Tasten (sin, cos, log …)');
+  if (calc.sci) pad.prepend(shiftBtn);
+  pad.prepend(sciBtn);
+  // Beispiele zum Antippen: zeigen, wie man etwas eintippt
+  const examples = el('div', { class: 'calc-examples' }, el('span', { class: 'muted small' }, 'Beispiele:'),
+    [['3/4 + 1/6', 'Brüche'], ['80 · 15 %', 'Prozent'], ['√(144)', 'Wurzel'], ['2^10', 'Potenz'], ['(5 + 3) · 2', 'Klammern']].map(([ex, n]) => el('button', { class: 'chip-pick plain', title: n, onclick: () => { calc.expr = ex; renderCalc(); } }, ex)));
   const hist = el('div', { class: 'card calc-history' },
     el('div', { class: 'row gap' }, el('h2', { class: 'grow' }, `Verlauf`), el('span', { class: 'muted small' }, `letzte ${CALC_HISTORY_MAX}`),
       calc.history.length > 0 && el('button', { class: 'btn small-btn', onclick: () => { calc.history = []; saveCalc(); renderCalc(); } }, 'Leeren')),
@@ -212,7 +225,7 @@ function renderBasic() {
       el('li', {}, 'Komplexe Zahlen: (3 + 4i) · (1 − 2i), √(−9), abs(3 + 4i), arg(i), conj(2 + i)'),
       el('li', {}, 'Vektoren und Matrizen: [1 2 3] · [4 5 6] mit dot(...), cross(...), det([1 2; 3 4]), inv([1 2; 3 4])'),
       el('li', {}, 'Stochastik: nCr(10; 3), nPr(5; 2), binompdf(10; 0,5; 3), binomcdf(10; 0,5; 3), normalcdf(−1; 1; 0; 1), invnorm(0,95; 0; 1)')));
-  return [display, shiftBtn && pad, hist, tips];
+  return [display, examples, pad, hist, tips];
 }
 let calcVars = {};
 function calcKey(v) {
@@ -236,8 +249,13 @@ function calcValue(raw) {
   const r = evalExpr(raw, calcVars);
   return r;
 }
-function resultText(r) {
-  if (typeof r === 'number' && calc.frac) { const f = asFraction(r); if (f) return f.mixed ? `${f.text} = ${f.mixed}` : f.text; }
+// Mit Bruchstrich gerechnet (3/4 + 1/6)? Dann auch als Bruch antworten, so wie im Heft
+const fracInput = (raw) => /\d\s*\/\s*\(?\s*\d/.test(raw || '');
+function resultText(r, raw = calc.expr) {
+  if (typeof r === 'number' && (calc.frac || fracInput(raw))) {
+    const f = asFraction(r);
+    if (f) return `${f.mixed ? `${f.text} = ${f.mixed}` : f.text}${calc.frac ? '' : `   (≈ ${fmtNum(r, 8)})`}`;
+  }
   return fmtResult(r);
 }
 function updatePreview() {
@@ -247,8 +265,8 @@ function updatePreview() {
   if (!raw) { out.textContent = ''; out.className = 'calc-preview'; return; }
   try {
     const r = calcValue(raw);
-    let t = resultText(r);
-    if (typeof r === 'number' && !calc.frac) { const f = asFraction(r); const dec = (t.split(',')[1] || '').length; if (f && dec >= 6) t += `   (= ${f.text})`; }
+    let t = resultText(r, raw);
+    if (typeof r === 'number' && !calc.frac && !fracInput(raw)) { const f = asFraction(r); const dec = (t.split(',')[1] || '').length; if (f && dec >= 6) t += `   (= ${f.text})`; }
     if (typeof r === 'number' && !Number.isFinite(r) && /\/\s*0(?![\d.,])/.test(prep(raw))) t = 'Teilen durch 0 geht nicht';
     out.textContent = `= ${t}`; out.className = 'calc-preview ok';
   } catch (e) { out.textContent = friendlyError(e, raw); out.className = 'calc-preview err'; }
@@ -262,7 +280,7 @@ function commitCalc() {
     let r;
     if (asg && !['pi', 'e', 'i'].includes(asg[1])) { r = calcValue(asg[2]); calcVars[asg[1]] = r; }
     else r = calcValue(raw);
-    const res = resultText(r);
+    const res = resultText(r, raw);
     if (typeof r === 'number') calc.ans = r;
     calc.history = [{ expr: raw, res }, ...calc.history.filter((h) => h.expr !== raw)].slice(0, CALC_HISTORY_MAX);
     calc.expr = typeof r === 'number' && Number.isFinite(r) ? fmtNum(r).replace(/\s/g, '').replace('−', '-').replace('·10^', 'e') : '';

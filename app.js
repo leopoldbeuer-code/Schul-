@@ -526,7 +526,6 @@ $$('.side-menu button[data-view]').forEach((b) => b.addEventListener('click', ()
 $('.side-menu [data-go="english"]').addEventListener('click', () => openEnglishTrainer());
 $('.side-menu [data-go="rechner"]').addEventListener('click', () => { if (typeof calc !== 'undefined' && calc.mode === 'sprint') { calc.mode = 'calc'; saveCalc?.(); } showView('calc'); });
 $('.side-menu [data-go="flixshop"]').addEventListener('click', () => { showView('rewards'); setTimeout(() => document.getElementById('flix-shop')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 60); });
-$('.side-menu [data-go="mathe"]').addEventListener('click', () => { if (typeof calc !== 'undefined') { calc.mode = 'sprint'; saveCalc?.(); } showView('calc'); });
 // Eingeklappt: ein Tipp auf die Leiste klappt sie sofort aus (statt gleich zu wechseln). Mit Maus: drüberfahren reicht.
 (() => {
   const m = $('#side-menu');
@@ -622,7 +621,7 @@ function render() {
   if (currentView === 'klasse') renderKlasse();
   if (currentView === 'calc' && typeof renderCalc === 'function') renderCalc();
   if (currentView === 'music' && typeof renderMusic === 'function') renderMusic();
-  if ((currentView === 'deutsch' || currentView === 'englisch') && typeof renderFach === 'function') renderFach(currentView);
+  if ((currentView === 'deutsch' || currentView === 'englisch' || currentView === 'mathe') && typeof renderFach === 'function') renderFach(currentView);
   renderCoins();
 }
 

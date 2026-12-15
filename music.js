@@ -448,6 +448,94 @@ function noteQuizCard() {
     staff, el('div', { class: 'nq-btns' }, btns), fb, stats);
 }
 
+/* --- Dreiklänge: Dur, Moll, vermindert, übermäßig – sehen, hören, Töne nennen --- */
+const TRIAD_TYPES = { dur: { n: 'Dur', iv: [4, 7] }, moll: { n: 'Moll', iv: [3, 7] }, verm: { n: 'vermindert', iv: [3, 6] }, ueb: { n: 'übermäßig', iv: [4, 8] } };
+const TRIAD_ROOTS = [['c', 0], ['d', 0], ['e', 0], ['f', 0], ['g', 0], ['a', 0], ['h', 0], ['h', -1], ['e', -1], ['f', 1], ['a', -1], ['d', -1]];
+// deutscher Tonname aus Buchstabe + Vorzeichen (h♭ = b, e♭ = es, a♭ = as)
+function deName(l, a) {
+  if (a === 0) return l;
+  if (a === 1) return l + 'is'; if (a === 2) return l + 'isis';
+  if (a === -1) return l === 'h' ? 'b' : l === 'e' ? 'es' : l === 'a' ? 'as' : l + 'es';
+  return l === 'h' ? 'heses' : l === 'e' ? 'eses' : l === 'a' ? 'asas' : l + 'eses';
+}
+function triadNotes(li, alter, type) {
+  const rootM = 60 + LETTER_SEMI[li] + alter, out = [];
+  [0, ...TRIAD_TYPES[type].iv].forEach((iv, k) => {
+    const step = 28 + li + 2 * k, m = rootM + iv, nat = (Math.floor(step / 7) + 1) * 12 + LETTER_SEMI[step % 7];
+    out.push({ m, step, alter: m - nat, l: LETTERS[step % 7] });
+  });
+  return out;
+}
+const triadName = (li, a, type) => { const r = deName(LETTERS[li], a); return type === 'dur' ? `${r[0].toUpperCase()}${r.slice(1)}-Dur` : type === 'moll' ? `${r}-Moll` : `${r[0].toUpperCase()}${r.slice(1)} ${TRIAD_TYPES[type].n}`; };
+function triadSvg(notes, opts = {}) {
+  const gap = 12, top = 40, W = 220, H = 150, ref = CLEFS.violin.ref, x = 130, yOf = (s) => top + 4 * gap - (s - ref) * (gap / 2);
+  let svg = `<svg viewBox="0 0 ${W} ${H}" class="staff" role="img" aria-label="Dreiklang">`;
+  for (let i = 0; i < 5; i++) svg += `<line x1="8" x2="${W - 8}" y1="${top + i * gap}" y2="${top + i * gap}" class="st-line"/>`;
+  svg += `<text x="10" y="${top + 4.25 * gap}" class="st-clef w">𝄞</text>`;
+  notes.forEach((n, k) => {
+    const y = yOf(n.step);
+    for (let ly = top + 5 * gap; ly <= y + 0.1; ly += gap) svg += `<line x1="${x - 13}" x2="${x + 13}" y1="${ly}" y2="${ly}" class="st-line"/>`;
+    for (let ly = top - gap; ly >= y - 0.1; ly -= gap) svg += `<line x1="${x - 13}" x2="${x + 13}" y1="${ly}" y2="${ly}" class="st-line"/>`;
+    if (n.alter) svg += `<text x="${x - 24 - k * 13}" y="${y + 6}" class="st-acc">${n.alter > 1 ? '𝄪' : n.alter === 1 ? '♯' : n.alter === -1 ? '♭' : '𝄫'}</text>`;
+    svg += `<ellipse cx="${x}" cy="${y}" rx="7.6" ry="5.6" transform="rotate(-20 ${x} ${y})" class="st-note hollow"/>`;
+    if (opts.names) svg += `<text x="${x + 22}" y="${y + 4}" class="st-name" text-anchor="start">${deName(n.l, n.alter)}</text>`;
+  });
+  return svg + '</svg>';
+}
+const tq = (() => { let s = {}; try { s = JSON.parse(localStorage.getItem('schulplaner.triads')) || {}; } catch (e) { s = {}; } return { mode: s.mode || 'see', best: s.best || 0, streak: 0, right: 0, total: 0, cur: null, locked: false }; })();
+const tqSave = () => localStorage.setItem('schulplaner.triads', JSON.stringify({ mode: tq.mode, best: tq.best }));
+function tqNext() {
+  const types = tq.mode === 'hear' && tq.streak < 5 ? ['dur', 'moll'] : Object.keys(TRIAD_TYPES);
+  let q; do {
+    const [l, a] = TRIAD_ROOTS[Math.floor(Math.random() * TRIAD_ROOTS.length)], li = LETTERS.indexOf(l), type = types[Math.floor(Math.random() * types.length)];
+    const notes = triadNotes(li, a, type);
+    if (notes.some((n) => Math.abs(n.alter) > 1)) { q = null; continue; }
+    const name = triadName(li, a, type);
+    if (tq.mode === 'see') q = { notes, ans: name, opts: Object.keys(TRIAD_TYPES).map((t) => triadName(li, a, t)), name };
+    else if (tq.mode === 'hear') q = { notes, ans: TRIAD_TYPES[type].n, opts: types.map((t) => TRIAD_TYPES[t].n), name };
+    else {
+      const tones = (ns) => ns.map((n) => deName(n.l, n.alter)).join(' – ');
+      const others = Object.keys(TRIAD_TYPES).filter((t) => t !== type).map((t) => triadNotes(li, a, t)).filter((ns) => ns.every((n) => Math.abs(n.alter) <= 1)).map(tones);
+      q = { notes, ans: tones(notes), opts: [tones(notes), ...others].slice(0, 4).sort(() => Math.random() - 0.5), name, ask: `Welche Töne hat ${name}?` };
+    }
+  } while (!q || (tq.cur && q.name === tq.cur.name));
+  tq.cur = q; tq.locked = false;
+}
+const tqPlay = (q) => { q.notes.forEach((n, i) => setTimeout(() => playMidi(n.m, 1.4), i * 260)); setTimeout(() => q.notes.forEach((n) => playMidi(n.m, 1.6)), 900); };
+function triadQuizCard() {
+  if (!tq.cur) tqNext();
+  const staff = el('div', { class: 'staff-wrap tq-staff' }), fb = el('div', { class: 'nq-fb' }), stats = el('div', { class: 'nq-stats' }), ask = el('p', { class: 'tq-ask' }), btnBox = el('div', { class: 'tq-btns' });
+  const draw = (state) => {
+    const q = tq.cur;
+    staff.innerHTML = tq.mode === 'hear' && !state ? '<div class="tq-ear">🎧<span>Hör genau hin</span></div>' : tq.mode === 'tones' && !state ? '<div class="tq-ear">🎼<span>Welche Töne gehören dazu?</span></div>' : triadSvg(q.notes, { names: !!state });
+    staff.classList.toggle('ok', state === 'ok'); staff.classList.toggle('bad', state === 'bad');
+    ask.textContent = tq.mode === 'see' ? 'Welcher Dreiklang ist das?' : tq.mode === 'hear' ? (tq.streak < 5 ? 'Dur oder Moll?' : 'Welche Art von Dreiklang ist das?') : q.ask;
+    btnBox.replaceChildren(...q.opts.map((o) => el('button', { class: 'geo-opt', onclick: (e) => answer(o, e.currentTarget) }, o)));
+    stats.replaceChildren(el('span', {}, `🔥 ${tq.streak} richtig hintereinander`), el('span', {}, `🏆 Rekord ${tq.best}`), el('span', {}, `${tq.right}/${tq.total}`));
+  };
+  const next = (ms) => setTimeout(() => { tqNext(); fb.textContent = ''; fb.className = 'nq-fb'; draw(); if (tq.mode === 'hear') tqPlay(tq.cur); }, ms);
+  const answer = (o, btn) => {
+    if (tq.locked) return; tq.locked = true; tq.total++;
+    const ok = o === tq.cur.ans;
+    if (ok) { tq.right++; tq.streak++; if (tq.streak > tq.best) { tq.best = tq.streak; tqSave(); } if (tq.streak % 10 === 0 && typeof earn === 'function') earn(3, `${tq.streak} Dreiklänge richtig`, null); buzz?.(8); }
+    else { tq.streak = 0; buzz?.([20, 40, 20]); }
+    draw(ok ? 'ok' : 'bad');
+    $$('.geo-opt', btnBox).forEach((b) => { if (b.textContent === tq.cur.ans) b.classList.add('ok'); else if (b.textContent === o) b.classList.add('bad'); });
+    fb.textContent = ok ? `Richtig! Das ist ${tq.cur.name}.` : `Das war ${tq.cur.name}.`; fb.className = `nq-fb ${ok ? 'ok' : 'bad'}`;
+    if (tq.mode !== 'hear') tqPlay(tq.cur);
+    next(ok ? 1500 : 2600);
+  };
+  const seg = el('div', { class: 'segmented small-seg' }, [['see', '👀 Sehen'], ['hear', '👂 Hören'], ['tones', '🎼 Töne']].map(([k, n]) => el('button', { class: tq.mode === k ? 'active' : '', onclick: (e) => {
+    tq.mode = k; tqSave(); tq.cur = null; tq.streak = 0; tqNext(); $$('button', e.currentTarget.parentElement).forEach((b) => b.classList.toggle('active', b === e.currentTarget)); fb.textContent = ''; draw(); if (k === 'hear') tqPlay(tq.cur);
+  } }, n)));
+  setTimeout(() => draw(), 0);
+  return el('div', { class: 'card nq-card tq-card' },
+    el('div', { class: 'row gap wrap' }, el('h2', { class: 'grow' }, '🎹 Dreiklänge'), seg),
+    el('p', { class: 'muted small' }, 'Dur klingt fröhlich (große Terz + kleine Terz), Moll eher traurig (kleine Terz + große Terz). Vermindert: zwei kleine Terzen, übermäßig: zwei große.'),
+    staff, ask, btnBox, fb,
+    el('div', { class: 'row gap wrap' }, el('button', { class: 'btn small-btn', onclick: () => tqPlay(tq.cur) }, '🔊 Anhören'), stats));
+}
+
 /* --- Metronom --- */
 const met = { bpm: 90, beats: 4, on: false, beat: 0, next: 0, timer: null, taps: [] };
 try { Object.assign(met, JSON.parse(localStorage.getItem('schulplaner.metronome')) || {}, { on: false, timer: null, taps: [] }); } catch (e) { /* egal */ }
@@ -504,8 +592,10 @@ function metronomeCard() {
     // gespielte Noten oben, Klavier direkt darunter: so sieht man beim Spielen die Noten
     const played = $('#music-staff')?.closest('.card'), piano = box.querySelector('.music-card');
     if (played && piano) { box.insertBefore(played, piano); played.classList.add('music-played'); piano.classList.add('music-under'); }
+    // Klavier im Mittelpunkt, direkt darunter die Quiz (Noten lesen, Dreiklänge), dann Komponieren und Metronom
     const writer = [...box.children].find((c) => c.querySelector && c.querySelector('.nw-input'));
-    const cards = [noteQuizCard(), metronomeCard()];
-    if (writer) writer.after(...cards); else box.append(...cards);
+    const quiz = [noteQuizCard(), triadQuizCard()];
+    if (piano) piano.after(...quiz); else box.append(...quiz);
+    if (writer) writer.after(metronomeCard()); else box.append(metronomeCard());
   };
 })();

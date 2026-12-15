@@ -141,8 +141,8 @@ const FQ_SUBJECTS = {
 };
 
 const FQ_ROUND = 10;
-const fqs = (() => { let s = {}; try { s = JSON.parse(localStorage.getItem('schulplaner.faecher')) || {}; } catch (e) { s = {}; } return { mode: s.mode || {}, scores: s.scores || {}, run: null }; })();
-function fqSave() { localStorage.setItem('schulplaner.faecher', JSON.stringify({ mode: fqs.mode, scores: fqs.scores })); }
+const fqs = (() => { let s = {}; try { s = JSON.parse(localStorage.getItem('schulplaner.faecher')) || {}; } catch (e) { s = {}; } return { mode: s.mode || {}, scores: s.scores || {}, grade: s.grade || {}, run: null }; })();
+function fqSave() { localStorage.setItem('schulplaner.faecher', JSON.stringify({ mode: fqs.mode, scores: fqs.scores, grade: fqs.grade })); }
 
 function renderFach(subj) {
   const S = FQ_SUBJECTS[subj], box = $(`#${subj}-main`);
@@ -152,11 +152,7 @@ function renderFach(subj) {
     box.replaceChildren(
       el('div', { class: 'card geo-intro', style: `--c:${S.color}` }, el('div', { class: 'geo-globe' }, S.icon), el('div', {}, el('h2', {}, S.title), el('p', { class: 'muted small' }, S.intro))),
       S.extra ? S.extra() : null,
-      el('div', { class: 'geo-modes' }, S.modes.map((m) => {
-        const best = (fqs.scores[`${subj}-${m.id}`] || [])[0];
-        return el('button', { class: 'card geo-mode', onclick: () => { fqs.mode[subj] = m.id; fqs.run = { subj, mode: m.id, n: 0, score: 0, right: 0, streak: 0, q: null, locked: false, result: null }; fqSave(); renderFach(subj); } },
-          el('span', { class: 'geo-mi' }, m.icon), el('b', {}, m.name), el('span', { class: 'muted small' }, m.sub), best ? el('span', { class: 'geo-best' }, `🏆 ${best.score}`) : null);
-      })));
+      ...fqModeList(subj, S));
     return;
   }
   const m = S.modes.find((x) => x.id === modeId);
@@ -182,6 +178,29 @@ function renderFach(subj) {
   const banner = el('div', { class: 'geo-banner fq-banner', style: `--c:${S.color}` }, el('span', { class: 'geo-bn' }, String(Math.min(r.n + 1, FQ_ROUND))),
     el('div', {}, q.pre && el('p', { class: 'fq-pre' }, q.pre), el('p', { class: `geo-qt ${q.en ? 'fq-en' : ''}` }, ...(q.mark ? fqMark(q.text) : [q.text]))));
   box.replaceChildren(head, banner, el('div', { class: 'card geo-q fq-q' }, opts, fb, m.tip && el('details', { class: 'fq-tip' }, el('summary', {}, '💡 Tipp'), el('p', { class: 'small' }, m.tip))));
+}
+// Spiele nach Klassenstufe: oben Chips zum Filtern, darunter die Spiele in Gruppen
+const fqGradeName = (g) => (g === 'basics' ? '⭐ Basics' : `Klasse ${g}`);
+function fqModeList(subj, S) {
+  fqs.grade = fqs.grade || {};
+  const grades = S.grades || [];
+  let cur = fqs.grade[subj] ?? 'alle';
+  if (cur !== 'alle' && !grades.some((g) => String(g) === String(cur))) cur = 'alle';
+  const card = (m) => {
+    const best = (fqs.scores[`${subj}-${m.id}`] || [])[0];
+    return el('button', { class: 'card geo-mode', onclick: () => { fqs.mode[subj] = m.id; fqs.run = { subj, mode: m.id, n: 0, score: 0, right: 0, streak: 0, q: null, locked: false, result: null }; fqSave(); renderFach(subj); } },
+      el('span', { class: 'geo-mi' }, m.icon), el('b', {}, m.name), el('span', { class: 'muted small' }, m.sub), best ? el('span', { class: 'geo-best' }, `🏆 ${best.score}`) : null);
+  };
+  if (!grades.length) return [el('div', { class: 'geo-modes' }, S.modes.map(card))];
+  const chips = el('div', { class: 'fq-grades', role: 'tablist', 'aria-label': 'Klassenstufe' }, ['alle', ...grades].map((g) => el('button', {
+    class: String(g) === String(cur) ? 'active' : '', role: 'tab', 'aria-selected': String(g) === String(cur) ? 'true' : 'false',
+    onclick: () => { fqs.grade[subj] = g; fqSave(); renderFach(subj); },
+  }, g === 'alle' ? 'Alle' : g === 'basics' ? '⭐ Basics' : `${g}.`)));
+  const show = cur === 'alle' ? grades : [cur];
+  return [el('p', { class: 'fq-grade-hint muted small' }, 'Deine Klassenstufe:'), chips, ...show.flatMap((g) => {
+    const ms = S.modes.filter((m) => String(m.g) === String(g));
+    return ms.length ? [el('h2', { class: 'geo-grp' }, fqGradeName(g)), el('div', { class: 'geo-modes' }, ms.map(card))] : [];
+  })];
 }
 function fqFinish(subj, m) {
   const r = fqs.run, key = `${subj}-${m.id}`;
@@ -221,5 +240,5 @@ function fqResult(subj, m) {
 (() => {
   if (typeof render !== 'function') return;
   const orig = render;
-  render = function (...a) { const res = orig.apply(this, a); if ((currentView === 'deutsch' || currentView === 'englisch') && !fqs.run?.locked) renderFach(currentView); return res; };
+  render = function (...a) { const res = orig.apply(this, a); if ((currentView === 'deutsch' || currentView === 'englisch' || currentView === 'mathe') && !fqs.run?.locked) renderFach(currentView); return res; };
 })();
