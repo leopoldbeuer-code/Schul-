@@ -1833,7 +1833,7 @@ function renderGrades() {
     el('span', { class: 'spacer' }),
     a.grades.length > 1 && trendBadge(gradeTrend(a.grades, scale)),
     el('b', { class: `g-avg ${avgClass(a.avg, scale)}` }, fmtAvg(a.avg, scale))),
-  a.grades.length > 1 && (() => { const d = el('div', { class: 'gc-spark' }); d.innerHTML = sparkline(a.grades, scale, subjectColor(a.name)); return d; })(),
+  a.grades.length > 0 && (() => { const d = el('div', { class: 'gc-chart' }); d.innerHTML = subjectMiniChart(a.grades, scale, subjectColor(a.name), a.avg); return d; })(),
   el('div', { class: 'gc-sub muted small' }, a.count
     ? `Schriftlich ${fmtAvg(a.s, scale)} · Mündlich ${fmtAvg(a.m, scale)}`
     : 'Noch keine Noten · tippen zum Eintragen'),
@@ -2254,6 +2254,45 @@ function escapeHtml(t) {
 // besser = größer (Noten: 1 ist gut, Punkte: 15 ist gut)
 function goodness(n, scale) {
   return scale === 'punkte' ? n / 15 : (6 - n) / 5;
+}
+
+// Mini-Diagramm in jeder Fach-Karte: Verlauf (geglättet), Punkte, Durchschnittslinie
+function subjectMiniChart(grades, scale, color, avg) {
+  if (!grades.length) return '';
+  const W = 320, H = 92, L = 18, R = 46, T = 10, B = 10;
+  const pts = grades.slice().sort((a, b) => (a.date || '').localeCompare(b.date || ''));
+  const x = (i) => (pts.length === 1 ? L + (W - L - R) / 2 : L + (i * (W - L - R)) / (pts.length - 1));
+  const y = (n) => T + (1 - goodness(n, scale)) * (H - T - B);
+  const ticks = scale === 'punkte' ? [15, 10, 5, 0] : [1, 2, 3, 4, 5, 6];
+  const id = 'mc' + uid();
+  let svg = `<svg viewBox="0 0 ${W} ${H}" class="mini-chart" role="img" aria-label="Notenverlauf">`;
+  svg += `<defs><linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="${color}" stop-opacity=".28"/><stop offset="100%" stop-color="${color}" stop-opacity="0"/></linearGradient></defs>`;
+  for (const t of ticks) svg += `<line x1="${L}" x2="${W - R + 6}" y1="${y(t)}" y2="${y(t)}" class="mc-grid"/><text x="${L - 6}" y="${y(t) + 3}" class="mc-axis" text-anchor="end">${t}</text>`;
+  const P = pts.map((g, i) => [x(i), y(gradeNumber(g))]);
+  if (P.length > 1) {
+    // weiche Kurve (Catmull-Rom)
+    let d = `M${P[0][0].toFixed(1)},${P[0][1].toFixed(1)}`;
+    for (let i = 0; i < P.length - 1; i++) {
+      const p0 = P[i - 1] || P[i], p1 = P[i], p2 = P[i + 1], p3 = P[i + 2] || p2;
+      const c1 = [p1[0] + (p2[0] - p0[0]) / 6, p1[1] + (p2[1] - p0[1]) / 6], c2 = [p2[0] - (p3[0] - p1[0]) / 6, p2[1] - (p3[1] - p1[1]) / 6];
+      const clampY = (v) => Math.min(H - B, Math.max(T, v));
+      d += ` C${c1[0].toFixed(1)},${clampY(c1[1]).toFixed(1)} ${c2[0].toFixed(1)},${clampY(c2[1]).toFixed(1)} ${p2[0].toFixed(1)},${p2[1].toFixed(1)}`;
+    }
+    svg += `<path d="${d} L${P[P.length - 1][0].toFixed(1)},${H - B} L${P[0][0].toFixed(1)},${H - B} Z" fill="url(#${id})"/>`;
+    svg += `<path class="g-line" pathLength="1" d="${d}" fill="none" stroke="${color}" stroke-width="2.5" stroke-linecap="round"/>`;
+  }
+  if (avg != null) {
+    const ay = y(avg);
+    svg += `<line x1="${L}" x2="${W - R + 6}" y1="${ay}" y2="${ay}" class="mc-avg"/><text x="${W - R + 10}" y="${ay + 4}" class="mc-avg-label">Ø ${fmtAvg(avg, scale)}</text>`;
+  }
+  P.forEach(([cx, cy], i) => {
+    const g = pts[i];
+    const tip = `${g.value} · ${g.kind === 'schriftlich' ? 'schriftlich' : 'mündlich'}${g.label ? ' · ' + g.label : ''} · ${formatDate(g.date, false)}`;
+    svg += `<g><title>${escapeHtml(tip)}</title><circle cx="${cx}" cy="${cy}" r="12" fill="transparent"/>` + (g.kind === 'schriftlich'
+      ? `<circle cx="${cx}" cy="${cy}" r="4.5" fill="${color}" stroke="var(--card)" stroke-width="2"/>`
+      : `<circle cx="${cx}" cy="${cy}" r="4" fill="var(--card)" stroke="${color}" stroke-width="2"/>`) + '</g>';
+  });
+  return svg + '</svg>';
 }
 
 // Verlauf eines Fachs als Liniendiagramm (gute Noten oben)

@@ -1506,3 +1506,12 @@ body { padding-bottom: calc(86px + env(safe-area-inset-bottom)); }
   body.printing .print-page { display: block; width: 100%; page-break-after: always; break-after: page; }
 }
 @media (max-width: 480px) { .pen-colors { gap: 8px; } .pen-colors button { width: 31px; height: 31px; } }
+
+/* Mini-Diagramm je Fach */
+.gc-chart { margin: 8px -4px 0; }
+.gc-chart svg { width: 100%; height: auto; display: block; overflow: visible; }
+.mc-grid { stroke: color-mix(in srgb, var(--text) 8%, transparent); stroke-width: 1; }
+.mc-axis { font-size: 8.5px; fill: var(--muted); }
+.mc-avg { stroke: color-mix(in srgb, var(--text) 45%, transparent); stroke-width: 1.2; stroke-dasharray: 4 4; }
+.mc-avg-label { font-size: 10px; font-weight: 700; fill: var(--text); }
+@media (min-width: 700px) { #grades-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 0 14px; align-items: start; } }
