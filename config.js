@@ -5,6 +5,6 @@
    Beide dürfen öffentlich sein. NIEMALS den "service_role"/"secret" Schlüssel hier eintragen!
    Solange die Felder leer sind, läuft Klassly ohne Konten (Daten nur auf dem Gerät). */
 window.KLASSLY_CONFIG = {
-  supabaseUrl: '',
+  supabaseUrl: 'https://nidludwxirhuhipxrvei.supabase.co',
   supabaseAnonKey: 'sb_publishable_NggnfIckOqUX0oKhQuEQEQ_BFQAqhVA',
 };
