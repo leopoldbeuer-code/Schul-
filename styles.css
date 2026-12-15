@@ -1727,3 +1727,5 @@ dialog.focus-dlg[open] { animation: focusIn .6s var(--ease-spring, ease) both; }
 .gl-item i { width: 18px; height: 4px; border-radius: 2px; background: var(--c); display: inline-block; }
 .gl-item b { color: var(--c); }
 .gl-item.err { opacity: .6; }
+.share-reward { margin: 6px 0 0; padding: 8px 10px; border-radius: 10px; background: color-mix(in srgb, #f5a524 16%, transparent); }
+.share-reward[hidden] { display: none; }

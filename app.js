@@ -1489,6 +1489,8 @@ function showLogin(prefill = '') {
 function enterApp() {
   document.body.classList.remove('logged-out');
   $('#login').hidden = true;
+  if (isAccount()) { ClassStore.loaded = false; ClassStore.refresh(); setTimeout(collectReferrals, 1500); }
+  updateShareCard();
   showView('today');
   maybeTutorial();
 }
@@ -1566,6 +1568,7 @@ async function signUp(username, pw) {
     saveSession(s, username);
     adoptUsername();
     await pushNow(true); // Daten dieses Geräts ins neue Konto
+    await claimReferral();
     await showRecovery();
   } catch (e) { loginError(authErrorText(e, 'signup')); }
 }
@@ -1738,7 +1741,7 @@ function refreshAccountCard() {
     box.replaceChildren(...[
       accountsOn() && btn('Konto verknüpfen', () => { showLogin(); setLoginMode('signup'); }, 'btn primary'),
       accountsOn() && btn('Mit bestehendem Konto anmelden', () => { showLogin(); setLoginMode('login'); }),
-      btn('Abmelden', () => { setAuth(null); showLogin(); toast('Abgemeldet. Deine Daten bleiben auf diesem Gerät.'); }),
+      btn('Abmelden', () => { setAuth(null); ClassStore.online = false; ClassStore.loaded = false; state.klasse.cls = null; state.klasse.posts = []; state.klasse.members = []; save(); showLogin(); toast('Abgemeldet. Deine Daten bleiben auf diesem Gerät.'); }),
     ].filter(Boolean));
   }
 }
@@ -4436,27 +4439,88 @@ const POST_TYPES = {
   frage: { name: 'Was war heute?', icon: '🙋' },
 };
 const REPORT_REASONS = ['Beleidigung oder Mobbing', 'Spam', 'Falsche Infos', 'Private Daten oder Fotos', 'Sonstiges'];
+// Fehlertexte vom Server in einfache Sätze übersetzen
+function classErrorText(e) {
+  if (e?.code === 'offline') return 'Keine Internetverbindung. Versuch es gleich nochmal.';
+  if (/too_many/.test(e?.message || '')) return 'Langsam! Du hast gerade sehr viel gepostet. Warte ein bisschen.';
+  if (/not_member/.test(e?.message || '')) return 'Du bist nicht mehr in dieser Klasse.';
+  if (/too_big/.test(e?.message || '')) return 'Das ist zu groß zum Teilen.';
+  return 'Das hat nicht geklappt. Versuch es gleich nochmal.';
+}
 const ClassStore = {
-  online: false,
+  online: false,   // true = die Klasse läuft über den Server
+  missing: false,  // Server-Funktionen noch nicht eingerichtet (klasse.sql fehlt)
+  loaded: false,
   data() { return state.klasse; },
+  canServer() { return accountsOn() && isAccount() && !this.missing; },
+  async rpc(fn, body = {}) {
+    return sb(`/rest/v1/rpc/${fn}`, { method: 'POST', token: await accessToken(), body });
+  },
+  // Klasse vom Server holen und in state.klasse eintragen
+  async refresh() {
+    if (!this.canServer()) { this.online = false; return; }
+    try {
+      const r = await this.rpc('my_class');
+      this.online = true; this.loaded = true;
+      this.apply(r);
+    } catch (e) {
+      if (e.status === 404 || e.code === 'PGRST202') { this.missing = true; this.online = false; }
+      else this.online = true; // offline: zwischengespeicherte Klasse zeigen
+    }
+    if (currentView === 'klasse') renderKlasse();
+  },
+  apply(r) {
+    const k = state.klasse;
+    const before = JSON.stringify([k.cls, k.members, k.posts, k.banned]);
+    k.banned = !!(r && r.banned);
+    if (!r || r.banned) { k.cls = null; k.members = []; k.posts = []; }
+    else {
+      k.username = r.me;
+      const tt = r.timetable ? { ...r.timetable, id: String(r.timetable.at) } : null;
+      k.cls = { id: r.id, name: r.name, desc: r.desc, code: r.code, owner: r.owner, created: r.created, server: true, timetable: tt, changes: r.changes || {} };
+      k.members = (r.members || []).map((m) => ({ ...m, me: m.name === r.me }));
+      k.posts = r.posts || [];
+      k.pendingJoin = k.pendingJoin && k.pendingJoin !== r.code ? k.pendingJoin : null;
+    }
+    if (JSON.stringify([k.cls, k.members, k.posts, k.banned]) !== before) { save(); if (currentView !== 'klasse') render(); }
+  },
   makeCode() {
     const abc = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
     return Array.from({ length: 6 }, () => abc[Math.floor(Math.random() * abc.length)]).join('');
   },
-  create(name, desc) {
+  async create(name, desc) {
     const k = state.klasse;
+    if (this.online) { this.apply(await this.rpc('create_class', { pname: name, pdescr: desc })); return; }
     k.cls = { id: uid(), name, desc, code: this.makeCode(), owner: k.username, created: todayIso() };
     k.members = [{ name: k.username, points: 0, ranked: true, me: true }];
     k.posts = [];
     save();
   },
-  join(code) {
-    if (!this.online) return { ok: false, msg: 'Beitreten mit einem Code klappt, sobald die Server-Verbindung eingerichtet ist. Bis dahin kannst du eine Klasse gründen und alles ausprobieren.' };
-    return { ok: false, msg: 'Code nicht gefunden.' };
+  async join(code) {
+    if (!this.online) return { ok: false, msg: this.canServer() ? 'Keine Verbindung zum Server. Versuch es gleich nochmal.' : 'Beitreten mit einem Code klappt, sobald die Server-Verbindung eingerichtet ist. Bis dahin kannst du eine Klasse gründen und alles ausprobieren.' };
+    if (!/^[A-Z0-9]{6}$/.test(code)) return { ok: false, msg: 'Der Code hat 6 Zeichen, zum Beispiel K7QM2P.' };
+    try {
+      const r = await this.rpc('join_class', { pcode: code });
+      if (r?.error === 'not_found') return { ok: false, msg: 'Diesen Code gibt es nicht. Prüf ihn nochmal.' };
+      if (r?.error === 'banned') return { ok: false, msg: 'Du wurdest aus dieser Klasse entfernt.' };
+      if (r?.error === 'full') return { ok: false, msg: 'Die Klasse ist voll (60 Mitglieder).' };
+      state.klasse.pendingJoin = null;
+      this.apply(r);
+      return { ok: true, msg: `Willkommen in „${r.name}“! 🎉` };
+    } catch (e) { return { ok: false, msg: classErrorText(e) }; }
   },
-  leave() { const k = state.klasse; k.cls = null; k.posts = []; k.members = []; save(); },
-  post(p) {
+  async leave() {
     const k = state.klasse;
+    if (this.online) await this.rpc('leave_class');
+    k.cls = null; k.posts = []; k.members = []; k.followClass = false; save();
+  },
+  async post(p) {
+    const k = state.klasse;
+    if (this.online) {
+      const pts = await this.rpc('add_post', { cid: k.cls.id, ptype: p.type, psubject: p.subject, pdate: p.date || null, pbody: p.text, preply: p.replyTo || null });
+      await this.refresh();
+      return pts;
+    }
     const post = { id: uid(), author: k.username, created: Date.now(), helpful: [], ...p };
     k.posts.unshift(post);
     const pts = p.type === 'protokoll' ? 15 : p.type === 'frage' ? 0 : 3;
@@ -4465,28 +4529,50 @@ const ClassStore = {
     save();
     return pts;
   },
-  helpful(post) {
+  async helpful(post) {
     const k = state.klasse;
     if (post.helpful.includes(k.username) || post.author === k.username) return;
     post.helpful.push(k.username);
     save();
+    if (this.online) await this.rpc('mark_helpful', { pid: post.id }).catch(() => {});
+  },
+  async remove(post) {
+    const k = state.klasse;
+    k.posts = k.posts.filter((x) => x.id !== post.id); save();
+    if (this.online) await this.rpc('delete_post', { pid: post.id });
+  },
+  async ban(name) {
+    const k = state.klasse;
+    if (!this.online) { k.members = k.members.filter((m) => m.name !== name); k.posts = k.posts.filter((p) => p.author !== name); save(); return; }
+    await this.rpc('ban_member', { cid: k.cls.id, member_name: name });
+    await this.refresh();
+  },
+  async setRanked(on) {
+    const k = state.klasse, me = k.members.find((m) => m.me);
+    if (me) me.ranked = on;
+    save();
+    if (this.online) await this.rpc('set_ranked', { cid: k.cls.id, on_list: on }).catch(() => {});
   },
   // Stundenplan der Klasse: ein Mitglied teilt seinen Plan, alle können ihn übernehmen
-  sharePlan() {
+  async sharePlan() {
     const k = state.klasse;
     const colors = {};
     Object.keys(state.timetable).forEach((key) => { const n = state.timetable[key]?.subject; if (n) colors[n] = subjectColor(n); });
-    k.cls.timetable = {
-      id: uid(), by: k.username, at: Date.now(),
+    const plan = {
       timetable: JSON.parse(JSON.stringify(state.timetable)),
       periods: JSON.parse(JSON.stringify(state.periods)),
       dayTimes: JSON.parse(JSON.stringify(state.dayTimes || {})),
       days: state.settings.days, ab: JSON.parse(JSON.stringify(abSettings())), colors,
     };
-    k.followClass = true; k.adoptedPlan = k.cls.timetable.id;
-    save();
+    if (this.online) {
+      await this.rpc('share_timetable', { cid: k.cls.id, plan });
+      await this.refresh();
+    } else {
+      k.cls.timetable = { ...plan, id: uid(), by: k.username, at: Date.now() };
+    }
+    k.followClass = true; k.adoptedPlan = k.cls.timetable?.id; save();
   },
-  setChange(key, entry) {
+  async setChange(key, entry) {
     const c = state.klasse.cls;
     if (!c) return;
     c.changes = c.changes || {};
@@ -4495,12 +4581,20 @@ const ClassStore = {
     const limit = iso(addDays(new Date(), -14));
     Object.keys(c.changes).forEach((x) => { if (x.split('|')[0] < limit) delete c.changes[x]; });
     save();
+    if (this.online) {
+      try { await this.rpc('set_change', { cid: c.id, ckey: key, pentry: entry }); }
+      catch (e) { toast(classErrorText(e)); }
+    }
   },
-  report(post, reason, note) {
+  async report(post, reason, note) {
+    if (this.online) { await this.rpc('report_post', { pid: post.id, preason: reason, pnote: note }); return; }
     state.klasse.reports.push({ id: uid(), post: post.id, author: post.author, reason, note, at: Date.now() });
     save();
   },
 };
+// Klasse regelmäßig auffrischen, solange man sie ansieht
+setInterval(() => { if (document.visibilityState === 'visible' && currentView === 'klasse') ClassStore.refresh(); }, 30000);
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') ClassStore.refresh(); });
 let classFilter = 'all';
 let klasseTab = 'feed';
 let composeOpen = false;
@@ -4515,7 +4609,8 @@ function timeAgo(ms) {
   return formatDate(iso(new Date(ms)), false);
 }
 function inviteLink() {
-  return `${location.origin}${location.pathname}?join=${state.klasse.cls.code}`;
+  const ref = isAccount() && getAuth()?.username ? `&ref=${encodeURIComponent(getAuth().username.toLowerCase())}` : '';
+  return `${location.origin}${location.pathname}?join=${state.klasse.cls.code}${ref}`;
 }
 // Teilen über das Teilen-Menü (WhatsApp & Co.), sonst in die Zwischenablage
 async function shareText(title, text, url, copiedMsg) {
@@ -4527,9 +4622,12 @@ async function shareText(title, text, url, copiedMsg) {
 }
 const APP_URL = new URL('./', location.href).href;
 function shareApp() {
+  const me = isAccount() && getAuth()?.username;
+  const url = me ? `${APP_URL}?ref=${encodeURIComponent(me.toLowerCase())}` : APP_URL;
   shareText('NextClassmate',
-    'Schau mal, was ich gefunden habe! 🦊 NextClassmate ist eine super App für den Schulalltag, quasi dein schlauster Mitschüler: Stundenplan, Hausaufgaben, Noten und Karteikarten an einem Ort. Kostenlos und ohne Werbung. Hier kannst du direkt loslegen:',
-    APP_URL, 'Text und Link kopiert ✓');
+    'Schau mal, was ich gefunden habe! 🦊 NextClassmate ist eine super App für den Schulalltag, quasi dein schlauster Mitschüler: Stundenplan, Hausaufgaben, Noten und Karteikarten an einem Ort. Kostenlos und ohne Werbung.'
+      + (me ? ' Wenn du über diesen Link ein Konto erstellst, bekommst du 50 Münzen geschenkt 🪙' : ' Hier kannst du direkt loslegen:'),
+    url, 'Text und Link kopiert ✓');
 }
 async function shareInvite() {
   const k = state.klasse;
@@ -4553,7 +4651,30 @@ function renderKlasse() {
     return;
   }
   const preview = !ClassStore.online && el('div', { class: 'preview-note' }, '🔌 Vorschau: Die Klasse ist noch nur auf diesem Gerät. Sobald die Server-Verbindung eingerichtet ist, sehen alle Mitglieder dasselbe.');
-  // 1. Benutzername
+  // Mit Konto läuft die Klasse über den Server
+  if (ClassStore.canServer() && !ClassStore.loaded) {
+    if (!ClassStore._loading) { ClassStore._loading = true; ClassStore.refresh().finally(() => { ClassStore._loading = false; ClassStore.loaded = true; renderKlasse(); }); }
+    if (!k.cls) { fill(box, el('div', { class: 'empty-state' }, 'Klasse wird geladen …')); return; }
+  }
+  if (accountsOn() && !isAccount()) {
+    fill(box, el('div', { class: 'hero klasse-hero' },
+      el('p', { class: 'date' }, 'Klasse'),
+      el('p', { class: 'greet' }, 'Zusammen schafft man mehr'),
+      el('p', { class: 'hero-motivate' }, 'Teilt Hausaufgaben, Tests und den Stundenplan mit eurer Klasse. Dafür brauchst du ein kostenloses Konto, damit deine Mitschüler wissen, wer etwas gepostet hat.')),
+      el('div', { class: 'card' },
+        el('h2', {}, '👤 Konto erstellen'),
+        el('p', { class: 'muted small' }, 'Nur Benutzername und Passwort, keine E-Mail. Deine Daten bleiben erhalten.'),
+        el('button', { class: 'btn primary', onclick: () => { showLogin(); setLoginMode('signup'); } }, '✨ Konto erstellen'),
+        el('button', { class: 'btn', onclick: () => { showLogin(); setLoginMode('login'); } }, 'Ich habe schon ein Konto')));
+    return;
+  }
+  if (k.banned && !k.cls) {
+    fill(box, el('div', { class: 'card' }, el('h2', {}, 'Du wurdest aus der Klasse entfernt'),
+      el('p', { class: 'muted small' }, 'Der Gründer der Klasse hat dich gesperrt. Du kannst einer anderen Klasse beitreten oder eine eigene gründen.'),
+      el('button', { class: 'btn primary', onclick: () => { k.banned = false; save(); renderKlasse(); } }, 'Okay')));
+    return;
+  }
+  // 1. Benutzername (nur ohne Server)
   if (!k.username) {
     const input = el('input', { placeholder: 'z. B. leo_09', maxlength: 20, autocomplete: 'off', autocapitalize: 'off' });
     fill(box, el('div', { class: 'hero klasse-hero' },
@@ -4586,18 +4707,23 @@ function renderKlasse() {
           el('h2', {}, '🔑 Klasse beitreten'),
           el('p', { class: 'muted small' }, 'Gib den 6-stelligen Code ein.'),
           code,
-          el('button', { class: 'btn primary full', onclick: () => {
-            const r = ClassStore.join(code.value.trim().toUpperCase());
-            toast(r.msg);
+          el('button', { class: 'btn primary full', onclick: (e) => {
+            withBusy(e.currentTarget, async () => {
+              const r = await ClassStore.join(code.value.trim().toUpperCase());
+              toast(r.msg);
+              if (r.ok) { confetti(40); renderKlasse(); }
+            });
           } }, 'Beitreten')),
         el('div', { class: 'card' },
           el('h2', {}, '✨ Klasse gründen'),
           el('label', { class: 'field' }, 'Name', name),
           el('label', { class: 'field' }, 'Beschreibung', desc),
-          el('button', { class: 'btn primary full', onclick: () => {
+          el('button', { class: 'btn primary full', onclick: (e) => {
             if (name.value.trim().length < 2) { toast('Gib der Klasse einen Namen'); return; }
-            ClassStore.create(name.value.trim(), desc.value.trim());
-            confetti(40); renderKlasse();
+            withBusy(e.currentTarget, async () => {
+              try { await ClassStore.create(name.value.trim(), desc.value.trim()); confetti(40); renderKlasse(); }
+              catch (x) { toast(classErrorText(x)); }
+            });
           } }, 'Gründen und Code bekommen'))));
     return;
   }
@@ -4642,13 +4768,17 @@ function renderKlasse() {
         el('button', { class: 'btn primary', onclick: shareInvite }, '🔗 Einladungslink teilen')),
       el('div', { class: 'card' },
         el('h2', {}, `Mitglieder (${k.members.length})`),
-        el('ul', { class: 'k-members' }, k.members.map((m) => el('li', {}, el('span', { class: 'avatar' }, (m.name || '?').slice(0, 1).toUpperCase()), el('span', { class: 'grow' }, m.name, m.me ? ' (du)' : ''), m.name === k.cls.owner && el('span', { class: 'chip' }, 'Gründer'))))),
+        el('ul', { class: 'k-members' }, k.members.map((m) => el('li', {}, el('span', { class: 'avatar' }, (m.name || '?').slice(0, 1).toUpperCase()), el('span', { class: 'grow' }, m.name, m.me ? ' (du)' : ''), m.name === k.cls.owner && el('span', { class: 'chip' }, 'Gründer'),
+          k.cls.owner === k.username && !m.me && el('button', { class: 'btn small-btn report', title: 'Aus der Klasse entfernen', 'aria-label': `${m.name} aus der Klasse entfernen`, onclick: () => {
+            if (!confirm(`${m.name} aus der Klasse entfernen und sperren? Die Beiträge werden ausgeblendet.`)) return;
+            ClassStore.ban(m.name).then(() => toast(`${m.name} wurde entfernt`)).catch((x) => toast(classErrorText(x))).finally(renderKlasse);
+          } }, '⛔'))))),
       k.cls.desc && el('div', { class: 'card' }, el('h2', {}, 'Beschreibung'), el('p', {}, k.cls.desc)),
       el('div', { class: 'card rules' },
         el('h2', {}, 'Klassen-Regeln'),
         el('ul', {}, el('li', {}, 'Kein Mobbing, keine Beleidigungen.'), el('li', {}, 'Keine privaten Daten oder Fotos von Personen.'), el('li', {}, 'Nur Schulsachen. Unpassendes mit ⚑ melden.')),
         el('a', { href: 'rechtliches.html#nutzung', class: 'small' }, 'Alle Nutzungsbedingungen ›')),
-      el('button', { class: 'btn danger', onclick: () => { if (confirm(`Klasse „${k.cls.name}“ verlassen?`)) { ClassStore.leave(); klasseTab = 'feed'; renderKlasse(); } } }, 'Klasse verlassen'),
+      el('button', { class: 'btn danger', onclick: () => { if (confirm(`Klasse „${k.cls.name}“ verlassen?`)) { ClassStore.leave().catch((x) => toast(classErrorText(x))).finally(() => { klasseTab = 'feed'; renderKlasse(); }); } } }, 'Klasse verlassen'),
       preview,
     ];
   }
@@ -4691,9 +4821,8 @@ function shareClassPlan() {
   const k = state.klasse;
   if (!hasOwnPlan()) { toast('Trag zuerst deinen Stundenplan unter „Plan“ ein'); return; }
   if (k.cls.timetable && k.cls.timetable.by !== k.username && !confirm(`Es gibt schon einen Klassen-Stundenplan von ${k.cls.timetable.by}. Durch deinen ersetzen?`)) return;
-  ClassStore.sharePlan();
-  confetti(30); toast('Stundenplan mit der Klasse geteilt ✓');
-  renderKlasse();
+  ClassStore.sharePlan().then(() => { confetti(30); toast('Stundenplan mit der Klasse geteilt ✓'); })
+    .catch((x) => toast(classErrorText(x))).finally(renderKlasse);
 }
 function classPlanGrid(snap, monday) {
   const changes = state.klasse.cls.changes || {};
@@ -4813,14 +4942,19 @@ function composeCard() {
     text,
     el('div', { class: 'row gap' },
       el('span', { class: 'muted small grow' }, composeType === 'protokoll' ? '+15 🪙 fürs Protokoll' : composeType === 'frage' ? 'Deine Klasse bekommt die Frage' : '+3 🪙 fürs Teilen'),
-      el('button', { class: 'btn primary', onclick: () => {
+      el('button', { class: 'btn primary', onclick: (ev) => {
         const t = text.value.trim();
         if (t.length < 3) { toast('Schreib noch etwas mehr'); return; }
-        const pts = ClassStore.post({ type: composeType, subject: subj.value.trim(), date: date.value, text: t, replyTo: composeReply?.id || null });
-        composeReply = null; composeOpen = false;
-        if (pts) earn(pts, composeType === 'protokoll' ? 'Protokoll geschrieben' : 'Mit der Klasse geteilt', composeType === 'protokoll' ? 'plan' : null);
-        else toast('Frage gestellt ✓');
-        renderKlasse();
+        const type = composeType;
+        withBusy(ev.currentTarget, async () => {
+          let pts;
+          try { pts = await ClassStore.post({ type, subject: subj.value.trim(), date: date.value, text: t, replyTo: composeReply?.id || null }); }
+          catch (x) { toast(classErrorText(x)); return; }
+          composeReply = null; composeOpen = false;
+          if (pts) earn(pts, type === 'protokoll' ? 'Protokoll geschrieben' : 'Mit der Klasse geteilt', type === 'protokoll' ? 'plan' : null);
+          else toast('Frage gestellt ✓');
+          renderKlasse();
+        });
       } }, 'Posten')));
 }
 function openCompose(type, replyTo) {
@@ -4849,6 +4983,10 @@ function postCard(p) {
       (p.type === 'hw' || p.type === 'test') && el('button', { class: `btn small-btn ${taken ? '' : 'primary'}`, disabled: taken, onclick: () => takeOver(p) }, taken ? 'Übernommen ✓' : '＋ Übernehmen'),
       p.type === 'frage' && el('button', { class: 'btn small-btn primary', onclick: () => openCompose('protokoll', p) }, 'Antworten'),
       p.type === 'protokoll' && el('button', { class: `btn small-btn ${p.helpful.includes(k.username) ? 'on' : ''}`, disabled: mine, onclick: () => { ClassStore.helpful(p); buzz(8); renderKlasse(); } }, `👍 ${p.helpful.length || ''}`),
+      (mine || k.cls.owner === k.username) && el('button', { class: 'btn small-btn report', title: 'Löschen', 'aria-label': 'Beitrag löschen', onclick: () => {
+        if (!confirm('Diesen Beitrag löschen?')) return;
+        ClassStore.remove(p).then(() => toast('Gelöscht')).catch((x) => toast(classErrorText(x))).finally(renderKlasse);
+      } }, '🗑'),
       !mine && el('button', { class: 'btn small-btn report', title: 'Melden', 'aria-label': 'Beitrag melden', onclick: () => openReport(p) }, '⚑')));
 }
 function takeOver(p) {
@@ -4865,7 +5003,7 @@ function rankCard() {
   const list = k.members.filter((m) => m.ranked).sort((a, b) => b.points - a.points);
   return el('div', { class: 'card rank-card' },
     el('div', { class: 'q-head' }, el('h2', {}, '🏆 Rangliste'), el('span', { class: 'spacer' }),
-      me && el('label', { class: 'switch-label small' }, el('input', { type: 'checkbox', checked: me.ranked, onchange: (e) => { me.ranked = e.target.checked; save(); renderKlasse(); } }), ' Mich anzeigen')),
+      me && el('label', { class: 'switch-label small' }, el('input', { type: 'checkbox', checked: me.ranked, onchange: (e) => { ClassStore.setRanked(e.target.checked).then(renderKlasse); } }), ' Mich anzeigen')),
     el('p', { class: 'muted small' }, 'Punkte gibt es fürs Teilen (+3) und für Protokolle (+15).'),
     list.length
       ? el('ol', { class: 'rank-list' }, list.map((m, i) => el('li', { class: m.me ? 'me' : '' },
@@ -4884,7 +5022,7 @@ function openReport(p) {
 }
 setupDialog(dlgReport, (action, f) => {
   if (action !== 'save' || !reportPost) return;
-  ClassStore.report(reportPost, f.reason.value, f.note.value.trim());
+  ClassStore.report(reportPost, f.reason.value, f.note.value.trim()).catch(() => toast('Melden hat nicht geklappt. Versuch es nochmal.'));
   toast('Danke! Die Meldung geht an den Admin der App.');
 });
 // Einladungslink: ?join=CODE
@@ -4892,6 +5030,8 @@ setupDialog(dlgReport, (action, f) => {
   const code = new URLSearchParams(location.search).get('join');
   if (!code) return;
   state.klasse.pendingJoin = code.toUpperCase().slice(0, 6);
+  const ref = new URLSearchParams(location.search).get('ref');
+  if (ref && /^[a-z0-9_.-]{3,20}$/i.test(ref)) try { localStorage.setItem('schulplaner.ref', ref.toLowerCase()); } catch (e) { /* egal */ }
   history.replaceState(null, '', location.pathname + '#klasse');
 })();
 
@@ -5088,6 +5228,49 @@ $('#p-city').addEventListener('change', async (e) => {
     save(); toast(`Wetter für ${hit.name} ✓`); loadWeather(true);
   } catch (err) { toast('Ortssuche geht gerade nicht'); }
 });
+
+/* ---------- Weiterempfehlen: 100 Münzen für dich, 50 für den neuen Freund ---------- */
+const REF_KEY = 'schulplaner.ref';
+const REF_REWARD = 100, REF_WELCOME = 50;
+(function catchRef() {
+  const r = new URLSearchParams(location.search).get('ref');
+  if (!r) return;
+  if (/^[a-z0-9_.-]{3,20}$/i.test(r)) try { localStorage.setItem(REF_KEY, r.toLowerCase()); } catch (e) { /* egal */ }
+  const u = new URL(location.href); u.searchParams.delete('ref');
+  history.replaceState(null, '', u.pathname + u.search + u.hash);
+})();
+async function claimReferral() {
+  const ref = localStorage.getItem(REF_KEY);
+  if (!ref || !isAccount()) return;
+  try {
+    const ok = await ClassStore.rpc('claim_referral', { ref });
+    localStorage.removeItem(REF_KEY);
+    if (ok === true) {
+      earn(REF_WELCOME, `Willkommensbonus · eingeladen von ${ref}`);
+      setTimeout(() => { toast(`🎁 ${ref} hat dich eingeladen: +${REF_WELCOME} 🪙`); confetti(60); }, 800);
+    }
+  } catch (e) { /* Server noch nicht eingerichtet: später nochmal */ }
+}
+async function collectReferrals() {
+  if (!accountsOn() || !isAccount()) return;
+  try {
+    const n = await ClassStore.rpc('collect_referrals');
+    if (n > 0) {
+      earn(REF_REWARD * n, n === 1 ? 'Ein Freund ist dazugekommen' : `${n} Freunde sind dazugekommen`);
+      setTimeout(() => { toast(`🎉 ${n === 1 ? 'Ein Freund hat' : n + ' Freunde haben'} sich über deinen Link angemeldet: +${REF_REWARD * n} 🪙`); confetti(80); buzz([20, 40, 20, 40, 60]); }, 600);
+    }
+  } catch (e) { /* egal, nächstes Mal */ }
+}
+function updateShareCard() {
+  const p = $('#share-reward');
+  if (!p) return;
+  const on = accountsOn() && isAccount();
+  p.hidden = !accountsOn() || isUnder16();
+  p.innerHTML = on
+    ? `🪙 Für jeden Freund, der über deinen Link ein Konto erstellt, bekommst du <b>${REF_REWARD} Münzen</b> und er <b>${REF_WELCOME}</b>.`
+    : `🪙 Mit einem Konto bekommst du <b>${REF_REWARD} Münzen</b> für jeden Freund, der über deinen Link dazukommt.`;
+}
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') collectReferrals(); });
 
 /* ---------- Start ---------- */
 
