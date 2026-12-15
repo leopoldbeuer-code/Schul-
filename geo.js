@@ -82,8 +82,9 @@ const GEO_MODES = [
   { id: 'bl', icon: '🇩🇪', name: 'Bundesländer', sub: 'Und ihre Hauptstädte' },
   { id: 'facts', icon: '🧠', name: 'Europa-Wissen', sub: 'Berge, Inseln, Meere, Flüsse' },
 ];
-const geo = (() => { let s = {}; try { s = JSON.parse(localStorage.getItem('schulplaner.geo')) || {}; } catch (e) { s = {}; } return { mode: s.mode || null, best: s.best || {}, q: null, streak: 0, right: 0, total: 0, locked: false, zoom: 1, cx: null, cy: null, say: null }; })();
-function geoSave() { localStorage.setItem('schulplaner.geo', JSON.stringify({ mode: geo.mode, best: geo.best })); }
+const geo = (() => { let s = {}; try { s = JSON.parse(localStorage.getItem('schulplaner.geo')) || {}; } catch (e) { s = {}; } return { mode: s.mode || null, best: s.best || {}, scores: s.scores || {}, round: null, result: null, q: null, streak: 0, right: 0, total: 0, locked: false, zoom: 1, cx: null, cy: null, say: null }; })();
+function geoSave() { localStorage.setItem('schulplaner.geo', JSON.stringify({ mode: geo.mode, best: geo.best, scores: geo.scores })); }
+const GEO_ROUND = 10;
 const geoPick = (a) => a[Math.floor(Math.random() * a.length)];
 const geoShuffle = (a) => { const b = [...a]; for (let i = b.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [b[i], b[j]] = [b[j], b[i]]; } return b; };
 const geoBig = () => GEO_EU.countries.filter((c) => c.area >= 30);
@@ -137,37 +138,84 @@ function geoFocus(id) {
   if (c.area < 600) { geo.zoom = 3; geo.cx = c.cx; geo.cy = c.cy; } else if (c.area < 4000) { geo.zoom = 1.8; geo.cx = c.cx; geo.cy = c.cy; } else { geo.zoom = 1; geo.cx = null; geo.cy = null; }
   if (id === 'Russia') { geo.zoom = 1; geo.cx = null; geo.cy = null; }
 }
+// Punkte: 10 pro richtige Antwort, bis zu 5 extra fürs schnelle Antworten, 2 extra ab 3 richtigen in Folge
 function geoScore(ok) {
   geo.total++;
+  let pts = 0;
   if (ok) {
     geo.right++; geo.streak++;
     if (geo.streak > (geo.best[geo.mode] || 0)) { geo.best[geo.mode] = geo.streak; geoSave(); }
-    if (geo.streak % 5 === 0 && typeof earn === 'function') earn(2, `Geografie: ${geo.streak} richtig in Folge`, null);
+    const sec = geo.qStart ? (Date.now() - geo.qStart) / 1000 : 10;
+    pts = 10 + Math.max(0, 5 - Math.floor(sec / 2)) + (geo.streak >= 3 ? 2 : 0);
     buzz?.(8);
   } else { geo.streak = 0; buzz?.([20, 40, 20]); }
+  if (geo.round) { geo.round.n++; geo.round.score += pts; geo.round.right += ok ? 1 : 0; }
+  return pts;
 }
-function renderGeo() {
+function geoFinishRound() {
+  const r = geo.round, mode = geo.mode;
+  const list = (geo.scores[mode] = geo.scores[mode] || []);
+  const record = !list.length || r.score > Math.max(...list.map((x) => x.score));
+  list.push({ score: r.score, right: r.right, date: todayIso() });
+  list.sort((a, b) => b.score - a.score); list.splice(5);
+  geoSave();
+  geo.result = { ...r, record, cls: null, clsState: 'loading' };
+  const coins = r.score >= 120 ? 6 : r.score >= 80 ? 4 : 2;
+  if (typeof earn === 'function') setTimeout(() => earn(coins, `Geografie-Runde: ${r.score} Punkte`, null), 400);
+  if (record) setTimeout(() => confetti?.(80), 300);
+  // Klassen-Bestenliste (wenn angemeldet und in einer Klasse)
+  if (typeof isAccount === 'function' && isAccount() && state.klasse?.cls?.server) {
+    const g = `geo-${mode}`;
+    ClassStore.rpc('submit_game_score', { pgame: g, pscore: r.score })
+      .then(() => ClassStore.rpc('class_game_top', { pgame: g }))
+      .then((top) => { if (geo.result) { geo.result.cls = top || []; geo.result.clsState = 'ok'; if (currentView === 'geo') renderGeografie(); } })
+      .catch(() => { if (geo.result) { geo.result.clsState = 'off'; if (currentView === 'geo') renderGeografie(); } });
+  } else geo.result.clsState = 'none';
+}
+function geoResultCard() {
+  const r = geo.result, mode = GEO_MODES.find((m) => m.id === geo.mode), list = geo.scores[geo.mode] || [];
+  const again = () => { geo.result = null; geo.round = { n: 0, score: 0, right: 0 }; geo.q = null; geo.streak = 0; renderGeografie(); };
+  return el('div', { class: 'geo-result' },
+    el('div', { class: 'card geo-res-main' },
+      el('div', { class: 'geo-globe' }, r.record ? '🏆' : '🌍'),
+      el('p', { class: 'muted small' }, `${mode.icon} ${mode.name} · Runde fertig`),
+      el('div', { class: 'geo-res-score' }, String(r.score), el('span', {}, ' Punkte')),
+      el('p', {}, `${r.right} von ${GEO_ROUND} richtig`, r.record ? el('b', { class: 'geo-rec' }, ' · Neuer Rekord!') : ''),
+      el('div', { class: 'row gap wrap geo-res-btns' }, el('button', { class: 'btn primary', onclick: again }, '↻ Nochmal spielen'), el('button', { class: 'btn', onclick: () => { geo.result = null; geo.round = null; geo.mode = null; geoSave(); renderGeografie(); } }, 'Andere Spiele'))),
+    el('div', { class: 'card' }, el('h2', {}, '⭐ Deine Bestenliste'),
+      el('ol', { class: 'rank-list' }, list.map((x, i) => el('li', { class: x.score === r.score && x.date === todayIso() ? 'me' : '' }, el('span', { class: 'rank-pos' }, ['🥇', '🥈', '🥉'][i] || `${i + 1}.`), el('span', { class: 'grow' }, formatDate(x.date, false)), el('b', {}, `${x.score} P.`))))),
+    el('div', { class: 'card' }, el('h2', {}, '🏫 Bestenliste deiner Klasse'),
+      r.clsState === 'loading' ? el('p', { class: 'muted small' }, 'Lädt …')
+        : r.clsState === 'none' ? el('p', { class: 'muted small' }, 'Tritt mit deinem Konto einer Klasse bei, dann siehst du hier, wer in deiner Klasse am meisten Punkte hat.')
+          : r.clsState === 'off' ? el('p', { class: 'muted small' }, 'Die Klassen-Bestenliste ist gerade nicht erreichbar. Versuch es später nochmal.')
+            : r.cls.length ? el('ol', { class: 'rank-list' }, r.cls.map((x, i) => el('li', { class: x.me ? 'me' : '' }, el('span', { class: 'rank-pos' }, ['🥇', '🥈', '🥉'][i] || `${i + 1}.`), el('span', { class: 'grow' }, x.name), el('b', {}, `${x.best} P.`))))
+              : el('p', { class: 'muted small' }, 'Noch keine Ergebnisse.')));
+}
+function renderGeografie() {
   const box = $('#geo-main');
   if (!box) return;
   if (typeof GEO_EU === 'undefined') { box.replaceChildren(el('p', { class: 'muted' }, 'Die Karte wird geladen …')); return; }
   if (!geo.mode) {
     box.replaceChildren(
       el('div', { class: 'card geo-intro' }, el('div', { class: 'geo-globe' }, '🌍'), el('div', {}, el('h2', {}, 'Geografie'), el('p', { class: 'muted small' }, 'Lerne Länder, Hauptstädte und Flüsse mit kleinen Spielen. Alle 5 richtigen in Folge gibt es Münzen.'))),
-      el('div', { class: 'geo-modes' }, GEO_MODES.map((m) => el('button', { class: 'card geo-mode', onclick: () => { geo.mode = m.id; geo.streak = 0; geo.right = 0; geo.total = 0; geo.q = null; geo.say = null; geo.zoom = 1; geo.cx = geo.cy = null; geoSave(); renderGeo(); } },
+      el('div', { class: 'geo-modes' }, GEO_MODES.map((m) => el('button', { class: 'card geo-mode', onclick: () => { geo.mode = m.id; geo.streak = 0; geo.right = 0; geo.total = 0; geo.q = null; geo.say = null; geo.result = null; geo.round = m.id === 'say' ? null : { n: 0, score: 0, right: 0 }; geo.zoom = 1; geo.cx = geo.cy = null; geoSave(); renderGeografie(); } },
         el('span', { class: 'geo-mi' }, m.icon), el('b', {}, m.name), el('span', { class: 'muted small' }, m.sub), geo.best[m.id] ? el('span', { class: 'geo-best' }, `🏆 ${geo.best[m.id]}`) : null))));
     return;
   }
   const mode = GEO_MODES.find((m) => m.id === geo.mode);
-  const head = el('div', { class: 'geo-head' }, el('button', { class: 'btn small-btn', onclick: () => { geo.mode = null; geoSave(); renderGeo(); } }, '‹ Alle Spiele'),
+  const head = el('div', { class: 'geo-head' }, el('button', { class: 'btn small-btn', onclick: () => { geo.mode = null; geoSave(); renderGeografie(); } }, '‹ Alle Spiele'),
     el('b', { class: 'grow' }, `${mode.icon} ${mode.name}`),
-    el('span', { class: 'geo-stats' }, `🔥 ${geo.streak}`, el('span', { class: 'muted' }, ` · 🏆 ${geo.best[geo.mode] || 0} · ${geo.right}/${geo.total}`)));
+    geo.round ? el('span', { class: 'geo-stats' }, el('span', { class: 'geo-pts' }, `⭐ ${geo.round.score}`), el('span', { class: 'muted' }, ` · Frage ${Math.min(geo.round.n + 1, GEO_ROUND)}/${GEO_ROUND} · 🔥 ${geo.streak}`))
+      : el('span', { class: 'geo-stats' }, `🔥 ${geo.streak}`));
+  if (geo.result) { box.replaceChildren(head, geoResultCard()); return; }
+  if (!geo.round && geo.mode !== 'say') geo.round = { n: 0, score: 0, right: 0 };
   if (geo.mode === 'say') { box.replaceChildren(head, geoSayCard()); return; }
   if (!geo.q) { geoNewQuestion(); if (geo.q.country && geo.q.kind !== 'map') geoFocus(geo.q.country); else { geo.zoom = 1; geo.cx = geo.cy = null; } }
   const q = geo.q;
   const fb = el('div', { class: 'geo-fb' });
   const showMap = q.kind === 'map' || (q.country && !q.hideMap);
   const mapBox = showMap ? el('div', { class: 'geo-map-wrap' }) : null;
-  const next = (ms) => setTimeout(() => { geo.q = null; renderGeo(); }, ms);
+  const next = (ms) => setTimeout(() => { geo.q = null; geo.locked = false; if (geo.round && geo.round.n >= GEO_ROUND) geoFinishRound(); renderGeografie(); }, ms);
   const drawMap = (o = {}) => { if (mapBox) mapBox.innerHTML = geoMapSvg({ hi: q.kind === 'map' ? null : q.country, ...o }); };
   if (mapBox) {
     drawMap();
@@ -177,9 +225,9 @@ function renderGeo() {
         if (!id || geo.locked) return;
         geo.locked = true;
         const ok = id === q.country, c = GEO_EU.countries.find((x) => x.id === q.country), t = GEO_EU.countries.find((x) => x.id === id);
-        geoScore(ok);
+        const pts = geoScore(ok);
         drawMap(ok ? { ok: id, label: id } : { bad: id, ok: q.country, label: q.country });
-        fb.textContent = ok ? `Richtig! Das ist ${c.de} 🎉` : `Das war ${t.de}. ${c.de} ist grün markiert.`;
+        fb.textContent = ok ? `Richtig! Das ist ${c.de} 🎉 +${pts}` : `Das war ${t.de}. ${c.de} ist grün markiert.`;
         fb.className = `geo-fb ${ok ? 'ok' : 'bad'}`;
         next(ok ? 1100 : 2400);
       });
@@ -193,16 +241,18 @@ function renderGeo() {
   }
   const opts = q.kind === 'mc' ? el('div', { class: 'geo-opts' }, q.opts.map((o) => el('button', { class: 'geo-opt', onclick: (e) => {
     if (geo.locked) return; geo.locked = true;
-    const ok = o === q.ans; geoScore(ok);
+    const ok = o === q.ans; const pts = geoScore(ok);
     e.currentTarget.classList.add(ok ? 'ok' : 'bad');
     if (!ok) $$('.geo-opt', opts).find((b) => b.textContent === q.ans)?.classList.add('ok');
-    fb.textContent = ok ? `Richtig! ${q.info}` : `Leider nicht. ${q.info}`;
+    fb.textContent = ok ? `Richtig! +${pts} ⭐ ${q.info}` : `Leider nicht. ${q.info}`;
     fb.className = `geo-fb ${ok ? 'ok' : 'bad'}`;
     if (q.country && mapBox) drawMap({ ok: q.country, label: q.country });
     next(ok ? 1200 : 2600);
   } }, o))) : null;
-  box.replaceChildren(head, el('div', { class: `geo-play ${mapBox ? 'with-map' : ''}` },
-    mapBox, el('div', { class: 'card geo-q' }, el('p', { class: 'geo-qt' }, q.text), opts, fb)));
+  if (!geo.locked) geo.qStart = Date.now();
+  const banner = el('div', { class: 'geo-banner' }, el('span', { class: 'geo-bn' }, `${Math.min((geo.round?.n || 0) + 1, GEO_ROUND)}`), el('p', { class: 'geo-qt' }, q.text));
+  box.replaceChildren(head, banner, el('div', { class: `geo-play ${mapBox ? 'with-map' : ''} ${q.kind === 'map' ? 'map-only' : ''}` },
+    mapBox, (opts || q.kind === 'map') && el('div', { class: 'card geo-q' }, opts, fb)));
 }
 // Karte mit dem Finger verschieben (wenn vergrößert)
 function geoPan(box, redraw) {
@@ -233,22 +283,22 @@ function geoSayCard() {
       s.shown ? el('p', { class: 'geo-cap' }, '🏛 ', c.cap) : el('p', { class: 'muted' }, 'Sag die Hauptstadt laut, dann deck sie auf.'),
       s.shown
         ? el('div', { class: 'row gap' },
-          el('button', { class: 'btn grow', onclick: () => { s.list.push(s.list.shift()); s.again++; s.shown = false; geo.streak = 0; renderGeo(); } }, '↻ Nochmal üben'),
-          el('button', { class: 'btn primary grow', onclick: () => { s.list.shift(); s.known++; s.shown = false; geoScore(true); if (!s.list.length) { confetti?.(60); toast('Alle Länder geschafft! 🎉'); } renderGeo(); } }, '✓ Wusste ich'))
-        : el('button', { class: 'btn primary', onclick: () => { s.shown = true; renderGeo(); } }, 'Aufdecken'),
+          el('button', { class: 'btn grow', onclick: () => { s.list.push(s.list.shift()); s.again++; s.shown = false; geo.streak = 0; renderGeografie(); } }, '↻ Nochmal üben'),
+          el('button', { class: 'btn primary grow', onclick: () => { s.list.shift(); s.known++; s.shown = false; geoScore(true); if (!s.list.length) { confetti?.(60); toast('Alle Länder geschafft! 🎉'); } renderGeografie(); } }, '✓ Wusste ich'))
+        : el('button', { class: 'btn primary', onclick: () => { s.shown = true; renderGeografie(); } }, 'Aufdecken'),
     ));
 }
 // Karte nach dem Aufbau füllen (für Aufsagen)
 (() => {
-  const orig = renderGeo;
-  renderGeo = function () {
+  const orig = renderGeografie;
+  renderGeografie = function () {
     orig();
     if (geo.mode === 'say') { const w = $('#geo-main .geo-map-wrap'); const c = geo.say && geo.say.list[0]; if (w && c) w.innerHTML = geoMapSvg({ hi: c, label: geo.say.shown ? c : null }); }
   };
 })();
-// in die App einhängen: render() ruft renderGeo, wenn Geografie offen ist
+// in die App einhängen: render() ruft renderGeografie, wenn Geografie offen ist
 (() => {
   if (typeof render !== 'function') return;
   const orig = render;
-  render = function (...a) { const r = orig.apply(this, a); if (currentView === 'geo' && !geo.locked) renderGeo(); return r; };
+  render = function (...a) { const r = orig.apply(this, a); if (currentView === 'geo' && !geo.locked) renderGeografie(); return r; };
 })();

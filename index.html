@@ -27,7 +27,7 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icons/icon-192.png" type="image/png">
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-  <link rel="stylesheet" href="styles.css?v=2.45">
+  <link rel="stylesheet" href="styles.css?v=2.46">
 </head>
 <body>
   <!-- Altersabfrage beim ersten Öffnen -->
@@ -538,7 +538,7 @@
         </div>
       </div>
       <p class="center"><button class="btn" id="feedback-btn" type="button">💬 Fehler melden oder Idee schicken</button></p>
-      <p class="muted small center">NextClassmate · Version 2.45 <span class="beta-badge">Beta</span></p>
+      <p class="muted small center">NextClassmate · Version 2.46 <span class="beta-badge">Beta</span></p>
     </section>
   </main>
 
@@ -553,27 +553,30 @@
 
   <div class="side-scrim" id="side-scrim" hidden></div>
   <aside class="side-menu" id="side-menu" aria-label="Menü">
-    <div class="sm-head"><img src="icons/icon-192.png" alt="" width="40" height="40"><div><b>NextClassmate</b><span>Your smartest classmate.</span></div>
-      <button class="icon-btn sm-close" id="sm-close" aria-label="Menü schließen">✕</button></div>
+    <div class="sm-head">
+      <button class="sm-toggle" id="sm-toggle" aria-label="Menü ausklappen" aria-expanded="false"><span class="sm-burger"><i></i><i></i><i></i></span></button>
+      <span class="sm-brand"><b>NextClassmate</b><span>Your smartest classmate.</span></span>
+    </div>
+    <button class="sm-account" id="sm-account" aria-label="Mein Konto"><span class="sm-avatar" id="sm-avatar">?</span><span class="sm-t"><b id="sm-acc-name">Gast</b><small id="sm-acc-user"></small></span></button>
     <div class="sm-scroll">
       <p class="sm-sec">Planung</p>
-      <button data-view="today"><span class="sm-ic">☀︎</span>Heute</button>
-      <button data-view="timetable"><span class="sm-ic">▦</span>Plan</button>
-      <button data-view="homework"><span class="sm-ic">✎</span>Aufgaben</button>
-      <button data-view="cards"><span class="sm-ic">❏</span>Lernen</button>
+      <button data-view="today" title="Heute"><span class="sm-ic">☀️</span><span class="sm-l">Heute</span></button>
+      <button data-view="timetable" title="Plan"><span class="sm-ic">🗓️</span><span class="sm-l">Plan</span></button>
+      <button data-view="homework" title="Aufgaben"><span class="sm-ic">✏️</span><span class="sm-l">Aufgaben</span></button>
+      <button data-view="cards" title="Lernen"><span class="sm-ic">🧠</span><span class="sm-l">Lernen</span></button>
       <p class="sm-sec">Klasse</p>
-      <button data-view="klasse" class="sm-klasse"><span class="sm-ic">💬</span>Klasse &amp; Chat</button>
-      <button data-view="grades"><span class="sm-ic">★</span>Noten</button>
-      <button data-view="font"><span class="sm-ic">✍︎</span>Meine Schrift</button>
+      <button data-view="klasse" class="sm-klasse" title="Klasse &amp; Chat"><span class="sm-ic">💬</span><span class="sm-l">Klasse &amp; Chat</span></button>
+      <button data-view="grades" title="Noten"><span class="sm-ic">⭐</span><span class="sm-l">Noten</span></button>
+      <button data-view="font" title="Meine Schrift"><span class="sm-ic">✍️</span><span class="sm-l">Meine Schrift</span></button>
       <p class="sm-sec">Fächer</p>
-      <button data-view="calc"><span class="sm-ic sm-sub" style="--c:#3b82f6">∑</span><span class="sm-t">Mathe<small>Rechner &amp; Graphen</small></span></button>
-      <button data-view="font" data-sub="deutsch"><span class="sm-ic sm-sub" style="--c:#ef4444">D</span><span class="sm-t">Deutsch<small>Schrift &amp; Schönschrift</small></span></button>
-      <button data-go="english"><span class="sm-ic sm-sub" style="--c:#10b981">E</span><span class="sm-t">Englisch<small>Vokabeltrainer</small></span></button>
-      <button data-view="geo"><span class="sm-ic sm-sub" style="--c:#0ea5e9">🌍</span><span class="sm-t">Geografie<small>Länder, Hauptstädte, Flüsse</small></span><i class="sm-new">neu</i></button>
-      <button data-view="music"><span class="sm-ic sm-sub" style="--c:#a855f7">♪</span><span class="sm-t">Musik<small>Klavier, Noten, Metronom</small></span></button>
+      <button data-view="calc" title="Mathe"><span class="sm-ic sm-sub" style="--c:#3b82f6">🧮</span><span class="sm-t">Mathe<small>Rechner &amp; Graphen</small></span></button>
+      <button data-view="font" data-sub="deutsch" title="Deutsch"><span class="sm-ic sm-sub" style="--c:#ef4444">📖</span><span class="sm-t">Deutsch<small>Schrift &amp; Schönschrift</small></span></button>
+      <button data-go="english" title="Englisch"><span class="sm-ic sm-sub" style="--c:#10b981">🇬🇧</span><span class="sm-t">Englisch<small>Vokabeltrainer</small></span></button>
+      <button data-view="geo" title="Geografie"><span class="sm-ic sm-sub" style="--c:#0ea5e9">🌍</span><span class="sm-t">Geografie<small>Länder, Hauptstädte, Flüsse</small></span><i class="sm-new">neu</i></button>
+      <button data-view="music" title="Musik"><span class="sm-ic sm-sub" style="--c:#a855f7">🎵</span><span class="sm-t">Musik<small>Klavier, Noten, Metronom</small></span></button>
       <p class="sm-sec">Mehr</p>
-      <button data-view="rewards"><span class="sm-ic">🪙</span>Belohnungen</button>
-      <button data-view="settings"><span class="sm-ic">⚙︎</span>Einstellungen</button>
+      <button data-view="rewards" title="Belohnungen"><span class="sm-ic">🪙</span><span class="sm-l">Belohnungen</span></button>
+      <button data-view="settings" title="Einstellungen"><span class="sm-ic">⚙️</span><span class="sm-l">Einstellungen</span></button>
     </div>
   </aside>
 
@@ -799,6 +802,17 @@
     </div>
   </dialog>
 
+  <dialog id="dlg-password">
+    <form method="dialog" class="dlg">
+      <h2>🔑 Passwort ändern</h2>
+      <p class="muted small">Dein Passwort wird nur verschlüsselt gespeichert. Darum kann es niemand anzeigen, auch die App nicht. Du kannst dir aber ein neues geben.</p>
+      <label>Neues Passwort<input name="pw1" type="password" autocomplete="new-password" minlength="8"></label>
+      <label>Nochmal eingeben<input name="pw2" type="password" autocomplete="new-password" minlength="8"></label>
+      <p class="login-error small" id="pw-msg"></p>
+      <div class="dlg-actions"><span class="spacer"></span><button value="cancel" class="btn">Abbrechen</button><button value="save" class="btn primary">Speichern</button></div>
+    </form>
+  </dialog>
+
   <dialog id="dlg-beta" class="beta-dlg">
     <form method="dialog" class="dlg">
       <div class="beta-head"><span class="beta-fox">🦊</span><h2>Willkommen in der Beta! <span class="beta-badge">Beta</span></h2></div>
@@ -985,13 +999,14 @@
   <datalist id="subject-options"></datalist>
   <div id="toast" role="status" aria-live="polite"></div>
 
-  <script src="config.js?v=2.45"></script>
-  <script src="app.js?v=2.45"></script>
-  <script src="calc.js?v=2.45"></script>
-  <script src="calc2.js?v=2.45"></script>
-  <script src="music.js?v=2.45"></script>
-  <script src="geo-data.js?v=2.45"></script>
-  <script src="geo.js?v=2.45"></script>
-  <script src="mascot.js?v=2.45"></script>
+  <script src="config.js?v=2.46"></script>
+  <script src="app.js?v=2.46"></script>
+  <script src="calc.js?v=2.46"></script>
+  <script src="calc2.js?v=2.46"></script>
+  <script src="music.js?v=2.46"></script>
+  <script src="mathsprint.js?v=2.46"></script>
+  <script src="geo-data.js?v=2.46"></script>
+  <script src="geo.js?v=2.46"></script>
+  <script src="mascot.js?v=2.46"></script>
 </body>
 </html>

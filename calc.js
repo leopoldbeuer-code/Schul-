@@ -146,11 +146,11 @@ function renderCalc() {
     loadMath().then(() => renderCalc()).catch(() => box.replaceChildren(el('div', { class: 'card' }, 'Der Rechner konnte nicht geladen werden. Bist du offline? Öffne ihn einmal mit Internet.')));
     return;
   }
-  const modes = [['calc', '🧮 Rechner'], ['eq', '＝ Gleichung'], ['graph', '📈 Graph'], ['ana', '∫ Analysis'], ['geo', '📐 Vektoren'], ['mat', '▦ Matrix'], ['stoch', '🎲 Stochastik'], ['stats', '📊 Statistik']];
+  const modes = [['sprint', '⚡ Kopfrechnen'], ['calc', '🧮 Rechner'], ['eq', '＝ Gleichung'], ['graph', '📈 Graph'], ['ana', '∫ Analysis'], ['geo', '📐 Vektoren'], ['mat', '▦ Matrix'], ['stoch', '🎲 Stochastik'], ['stats', '📊 Statistik']];
   const tabs = el('div', { class: 'segmented calc-tabs' }, modes.map(([id, n]) => el('button', {
     class: calc.mode === id ? 'active' : '', onclick: () => { calc.mode = id; saveCalc(); renderCalc(); },
   }, n)));
-  const extra = { ana: typeof renderAna === 'function' && renderAna, geo: typeof renderGeo === 'function' && renderGeo, mat: typeof renderMat === 'function' && renderMat, stoch: typeof renderStoch === 'function' && renderStoch };
+  const extra = { sprint: typeof renderSprint === 'function' && renderSprint, ana: typeof renderAna === 'function' && renderAna, geo: typeof renderGeo === 'function' && renderGeo, mat: typeof renderMat === 'function' && renderMat, stoch: typeof renderStoch === 'function' && renderStoch };
   const body = calc.mode === 'eq' ? renderEq() : calc.mode === 'graph' ? renderGraph() : calc.mode === 'stats' ? renderStats() : extra[calc.mode] ? extra[calc.mode]() : renderBasic();
   const musicLink = el('button', { class: 'chip-pick plain music-link', onclick: () => showView('music') }, '🎹 Musik: Klavier und Noten ›');
   box.replaceChildren(tabs, ...[body].flat().filter(Boolean), musicLink);

@@ -467,6 +467,7 @@ function showView(name) {
   $$('.side-menu button[data-view]').forEach((b) => b.classList.toggle('active', b.dataset.view === name && !b.dataset.sub));
   $('#tab-menu')?.classList.toggle('active', !['today', 'timetable', 'homework', 'klasse'].includes(name));
   closeMenu();
+  renderMenuAccount();
   requestAnimationFrame(moveTabIndicator);
   $('#view-title').textContent = $(`#view-${name}`).dataset.title;
   $('#add-btn').hidden = !(name === 'homework' || name === 'events' || name === 'today' || name === 'cards');
@@ -478,18 +479,45 @@ function showView(name) {
 }
 
 /* Seitenmenü (☰): auf dem Handy zum Ausklappen, auf iPad/Mac dauerhaft links */
-function openMenu() { $('#side-menu').classList.add('open'); $('#side-scrim').hidden = false; $('#tab-menu')?.setAttribute('aria-expanded', 'true'); buzz(5); }
-function closeMenu() { const m = $('#side-menu'); if (!m) return; m.classList.remove('open'); $('#side-scrim').hidden = true; $('#tab-menu')?.setAttribute('aria-expanded', 'false'); }
-$('#tab-menu').addEventListener('click', (e) => { e.stopPropagation(); $('#side-menu').classList.contains('open') ? closeMenu() : openMenu(); });
+// Eingeklappt: schmale Leiste mit Symbolen. Ausgeklappt: mit Beschriftung.
+const menuWide = () => window.matchMedia('(min-width: 1100px)').matches;
+function menuPinned() { const v = localStorage.getItem('schulplaner.menuOpen'); return v == null ? menuWide() : v === '1'; }
+function applyMenu(open) {
+  const m = $('#side-menu'); if (!m) return;
+  m.classList.toggle('open', open);
+  document.body.classList.toggle('menu-open', open);
+  $('#side-scrim').hidden = !open || menuWide();
+  $('#sm-toggle')?.setAttribute('aria-expanded', String(open));
+  $('#tab-menu')?.setAttribute('aria-expanded', String(open));
+}
+function openMenu() { applyMenu(true); buzz(5); if (menuWide()) localStorage.setItem('schulplaner.menuOpen', '1'); }
+function closeMenu(force) { if (!$('#side-menu')) return; if (menuWide() && !force) return; applyMenu(false); }
+function toggleMenu() {
+  const open = !$('#side-menu').classList.contains('open');
+  if (menuWide()) localStorage.setItem('schulplaner.menuOpen', open ? '1' : '0');
+  applyMenu(open); buzz(5);
+}
+window.addEventListener('resize', () => applyMenu(menuWide() ? menuPinned() : false));
+setTimeout(() => applyMenu(menuWide() ? menuPinned() : false), 0);
+// Konto oben im Menü
+function renderMenuAccount() {
+  const a = getAuth(), acc = a && a.mode === 'account';
+  const name = state.profile?.name || (acc ? a.username : 'Gast');
+  $('#sm-avatar').textContent = (name || '?').slice(0, 1).toUpperCase();
+  $('#sm-acc-name').textContent = name;
+  $('#sm-acc-user').textContent = acc ? `@${a.username}` : 'Nur auf diesem Gerät';
+}
+$('#sm-account').addEventListener('click', () => { showView('settings'); setTimeout(() => $('#account-card')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 80); });
+$('#sm-toggle').addEventListener('click', toggleMenu);
+$('#tab-menu').addEventListener('click', (e) => { e.stopPropagation(); toggleMenu(); });
 $('#top-menu').addEventListener('click', openMenu);
-$('#sm-close').addEventListener('click', closeMenu);
-$('#side-scrim').addEventListener('click', closeMenu);
+$('#side-scrim').addEventListener('click', () => closeMenu(true));
 $$('.side-menu button[data-view]').forEach((b) => b.addEventListener('click', () => { if (b.dataset.view === 'cards') openDeckId = null; showView(b.dataset.view); }));
 $('.side-menu [data-go="english"]').addEventListener('click', () => openEnglishTrainer());
 // Wischen nach links schließt das Menü
 (() => { let x0 = null; const m = $('#side-menu');
   m.addEventListener('touchstart', (e) => { x0 = e.touches[0].clientX; }, { passive: true });
-  m.addEventListener('touchend', (e) => { if (x0 != null && e.changedTouches[0].clientX - x0 < -60) closeMenu(); x0 = null; }, { passive: true }); })();
+  m.addEventListener('touchend', (e) => { if (x0 != null && e.changedTouches[0].clientX - x0 < -60) closeMenu(true); x0 = null; }, { passive: true }); })();
 // Englisch: vorhandenen Englisch-Stapel öffnen oder einen neuen anlegen
 function openEnglishTrainer() {
   let d = state.decks.find((x) => /engl/i.test(`${x.subject} ${x.front} ${x.name}`));
@@ -554,6 +582,7 @@ function renderTodayTests() {
 /* ---------- Darstellung ---------- */
 
 function render() {
+  if (typeof renderMenuAccount === 'function' && $('#sm-avatar')) renderMenuAccount();
   renderSubjectOptions();
   if (currentView === 'today') renderToday();
   if (currentView === 'timetable') renderTimetable();
@@ -1727,6 +1756,19 @@ setupDialog(dlgBackup, (action, f) => {
 });
 
 /* ---------- Konto: Benutzername + Passwort (Supabase) ---------- */
+// Passwort ändern (angemeldet): neues Passwort direkt bei Supabase setzen
+setTimeout(() => setupDialog($('#dlg-password'), (action, f) => {
+  if (action !== 'save') return;
+  const pw = f.pw1.value;
+  if (pw.length < 8) { $('#pw-msg').textContent = 'Mindestens 8 Zeichen.'; return false; }
+  if (pw !== f.pw2.value) { $('#pw-msg').textContent = 'Die beiden Passwörter sind nicht gleich.'; return false; }
+  const b = $('#dlg-password .btn.primary');
+  withBusy(b, async () => {
+    try { await sb('/auth/v1/user', { method: 'PUT', token: await accessToken(), body: { password: pw } }); $('#dlg-password').close(); toast('Passwort geändert ✓'); }
+    catch (err) { $('#pw-msg').textContent = err.code === 'same_password' ? 'Das ist dein altes Passwort. Nimm ein neues.' : err.code === 'weak_password' ? 'Das Passwort ist zu schwach.' : 'Hat nicht geklappt. Prüf dein Internet und versuch es nochmal.'; }
+  });
+  return false;
+}), 0);
 // Ohne Werte in config.js läuft die App im "Nur dieses Gerät"-Modus.
 const AUTH_KEY = 'schulplaner.auth';
 const SYNC_KEY = 'schulplaner.sync';
@@ -2144,7 +2186,7 @@ function refreshAccountCard() {
   const a = getAuth();
   const btn = (label, onclick, cls = 'btn') => el('button', { class: cls, onclick }, label);
   if (isAccount()) {
-    info.replaceChildren('Angemeldet als ', el('b', {}, a.username));
+    info.replaceChildren(el('span', { class: 'acc-row' }, el('span', { class: 'sm-avatar big' }, (state.profile?.name || a.username).slice(0, 1).toUpperCase()), el('span', {}, el('b', {}, state.profile?.name || a.username), el('br'), el('span', { class: 'muted' }, `Benutzername: @${a.username}`), el('br'), el('span', { class: 'muted' }, 'Passwort: •••••••• (wird nie angezeigt)'))));
     const s = getSync();
     const when = s.lastSync ? new Date(s.lastSync).toLocaleString('de-DE', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : 'noch nie';
     sync.replaceChildren(el('span', { class: `sync-dot ${s.error || s.dirty ? 'warn' : ''}` }),
@@ -2153,6 +2195,7 @@ function refreshAccountCard() {
           : `Deine Daten sind auf all deinen Geräten gleich. Zuletzt synchronisiert: ${when}`);
     box.replaceChildren(
       btn('Jetzt synchronisieren', () => syncNow({ quiet: false }), 'btn primary'),
+      btn('🔒 Passwort ändern', () => { const f = $('form', $('#dlg-password')); f.reset(); $('#pw-msg').textContent = ''; $('#dlg-password').showModal(); }),
       btn('🔑 Neuen Notfall-Code erstellen', async () => { if (confirm('Neuen Notfall-Code erstellen? Der alte Code gilt danach nicht mehr.')) await showRecovery(); }),
       btn('Abmelden', async () => {
         if (getSync().dirty) await pushNow(true);
