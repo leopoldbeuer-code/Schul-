@@ -1481,8 +1481,7 @@ function renderGrades() {
   const withAvg = avgs.filter((a) => a.avg != null);
   const total = mean(withAvg.map((a) => a.avg));
   const allGrades = state.grades.filter((g) => (g.scale || 'noten') === scale);
-  $('#grades-bars').innerHTML = gradeBars(avgs, scale);
-  $('#grades-radar').innerHTML = gradeRadar(avgs, scale);
+  renderChartCard(avgs, scale);
   const best = withAvg.slice().sort((a, b) => goodness(b.avg, scale) - goodness(a.avg, scale))[0];
   $('#grades-hero').replaceChildren(
     el('div', { class: 'ring-row' },
@@ -1697,6 +1696,7 @@ function normalizeRewards(r = {}, settings = {}) {
     focusMinutes: Number(r.focusMinutes) || 0,
     quests: r.quests || null,
     ownedPatterns: Array.isArray(r.ownedPatterns) ? r.ownedPatterns : null,
+    ownedCharts: Array.isArray(r.ownedCharts) ? r.ownedCharts : ['bars', 'radar'],
   };
 }
 
@@ -3889,6 +3889,124 @@ setupDialog(dlgReport, (action, f) => {
   state.klasse.pendingJoin = code.toUpperCase().slice(0, 6);
   history.replaceState(null, '', location.pathname + '#klasse');
 })();
+
+/* ---------- Noten: Diagrammart wählen, weitere mit Münzen freischalten ---------- */
+const CHARTS = [
+  { id: 'bars', icon: '▤', name: 'Balken', price: 0 },
+  { id: 'radar', icon: '✶', name: 'Netz', price: 0 },
+  { id: 'columns', icon: '▥', name: 'Säulen', price: 40 },
+  { id: 'rings', icon: '◎', name: 'Ringe', price: 60 },
+  { id: 'bubbles', icon: '◉', name: 'Blasen', price: 80 },
+  { id: 'timeline', icon: '⟋', name: 'Verlauf', price: 100 },
+];
+function ownedCharts() {
+  const r = state.rewards;
+  if (!Array.isArray(r.ownedCharts)) r.ownedCharts = ['bars', 'radar'];
+  return r.ownedCharts;
+}
+function currentChart() {
+  const c = state.gradeSettings.chart;
+  return ownedCharts().includes(c) ? c : 'radar';
+}
+function pickChart(c) {
+  if (!ownedCharts().includes(c.id)) {
+    if (!confirm(`Diagramm „${c.name}“ für ${c.price} Münzen freischalten? Du hast ${state.rewards.coins} 🪙.`)) return;
+    if (!spend(c.price, `Diagramm ${c.name}`)) return;
+    ownedCharts().push(c.id);
+    confetti(30);
+  }
+  state.gradeSettings.chart = c.id;
+  save(); buzz(8); renderGrades();
+}
+function renderChartCard(avgs, scale) {
+  const cur = currentChart();
+  $('#chart-picker').replaceChildren(...CHARTS.map((c) => {
+    const owned = ownedCharts().includes(c.id);
+    return el('button', { class: `chart-pick ${c.id === cur ? 'on' : ''} ${owned ? '' : 'locked'}`, onclick: () => pickChart(c), title: owned ? c.name : `${c.name} · ${c.price} Münzen` },
+      el('span', { class: 'cp-icon' }, c.icon), el('span', {}, c.name), !owned && el('i', {}, `🔒 ${c.price}`));
+  }));
+  const hints = { bars: 'Länger = besser.', radar: 'Je weiter außen, desto besser.', columns: 'Höher = besser.', rings: 'Ein voller Ring ist die Bestnote.', bubbles: 'Größer = besser.', timeline: 'Alle Noten über die Zeit, gute Noten oben.' };
+  $('#chart-hint').textContent = hints[cur];
+  const fn = { bars: gradeBars, radar: gradeRadar, columns: gradeColumns, rings: gradeRings, bubbles: gradeBubbles, timeline: gradeTimeline }[cur];
+  $('#grades-chart').innerHTML = fn(avgs, scale);
+  $('#grades-chart').dataset.chart = cur;
+}
+const noData = (n) => `<p class="muted small">Sobald du Noten einträgst, erscheint hier dein Diagramm.${n ? ` (${n})` : ''}</p>`;
+function gradeColumns(avgs, scale) {
+  const rows = avgs.filter((a) => a.avg != null);
+  if (!rows.length) return noData();
+  const W = 520, H = 240, B = 40, T = 26, gap = 14;
+  const w = Math.min(70, (W - gap * (rows.length + 1)) / rows.length);
+  const x0 = (W - (rows.length * w + (rows.length - 1) * gap)) / 2;
+  let svg = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Säulen">`;
+  rows.forEach((a, i) => {
+    const g = Math.max(0.04, goodness(a.avg, scale)), h = g * (H - B - T), x = x0 + i * (w + gap), y = H - B - h;
+    const id = 'cg' + uid();
+    svg += `<defs><linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${subjectColor(a.name)}"/><stop offset="1" stop-color="${subjectColor(a.name)}" stop-opacity=".55"/></linearGradient></defs>`;
+    svg += `<g class="col" style="animation-delay:${i * 60}ms"><title>${escapeHtml(a.name)}: ${fmtAvg(a.avg, scale)}</title><rect x="${x}" y="${y}" width="${w}" height="${h}" rx="12" fill="url(#${id})"/>`;
+    svg += `<text x="${x + w / 2}" y="${y - 8}" text-anchor="middle" class="c-val">${fmtAvg(a.avg, scale)}</text></g>`;
+    svg += `<text x="${x + w / 2}" y="${H - 16}" text-anchor="middle" class="c-name">${escapeHtml(a.name.length > 8 ? a.name.slice(0, 7) + '…' : a.name)}</text>`;
+  });
+  return svg + '</svg>';
+}
+function gradeRings(avgs, scale) {
+  const rows = avgs.filter((a) => a.avg != null).sort((a, b) => goodness(b.avg, scale) - goodness(a.avg, scale)).slice(0, 6);
+  if (!rows.length) return noData();
+  const S = 260, c = S / 2, sw = 13, gapR = 4;
+  let svg = `<div class="rings-wrap"><svg viewBox="0 0 ${S} ${S}" class="rings" role="img" aria-label="Ringe">`;
+  rows.forEach((a, i) => {
+    const r = c - sw / 2 - 4 - i * (sw + gapR);
+    const C = 2 * Math.PI * r, g = Math.max(0.03, goodness(a.avg, scale));
+    svg += `<circle cx="${c}" cy="${c}" r="${r}" fill="none" stroke="${subjectColor(a.name)}" stroke-opacity=".16" stroke-width="${sw}"/>`;
+    svg += `<circle class="ring-arc" cx="${c}" cy="${c}" r="${r}" fill="none" stroke="${subjectColor(a.name)}" stroke-width="${sw}" stroke-linecap="round" stroke-dasharray="${(C * g).toFixed(1)} ${C.toFixed(1)}" transform="rotate(-90 ${c} ${c})" style="--len:${(C * g).toFixed(1)};animation-delay:${i * 80}ms"><title>${escapeHtml(a.name)}: ${fmtAvg(a.avg, scale)}</title></circle>`;
+  });
+  svg += '</svg><ul class="rings-legend">';
+  rows.forEach((a) => { svg += `<li><i style="background:${subjectColor(a.name)}"></i>${escapeHtml(a.name)}<b>${fmtAvg(a.avg, scale)}</b></li>`; });
+  return svg + '</ul></div>';
+}
+function gradeBubbles(avgs, scale) {
+  const rows = avgs.filter((a) => a.avg != null);
+  if (!rows.length) return noData();
+  const W = 520, H = 260;
+  // einfache Anordnung: Blasen nebeneinander, Größe nach Note, leicht versetzt
+  const rs = rows.map((a) => 26 + goodness(a.avg, scale) * 38);
+  const total = rs.reduce((s, r) => s + r * 2, 0) + (rows.length - 1) * 8;
+  const scaleF = Math.min(1, (W - 20) / total);
+  let x = (W - total * scaleF) / 2;
+  let svg = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Blasen">`;
+  rows.forEach((a, i) => {
+    const r = rs[i] * scaleF, cx = x + r, cy = H / 2 + (i % 2 ? 26 : -26) * scaleF;
+    x += r * 2 + 8 * scaleF;
+    svg += `<g class="bubble" style="animation-delay:${i * 70}ms;transform-origin:${cx}px ${cy}px"><title>${escapeHtml(a.name)}: ${fmtAvg(a.avg, scale)}</title>`;
+    svg += `<circle cx="${cx}" cy="${cy}" r="${r}" fill="${subjectColor(a.name)}" fill-opacity=".88"/>`;
+    svg += `<circle cx="${cx - r * 0.35}" cy="${cy - r * 0.4}" r="${r * 0.22}" fill="#fff" fill-opacity=".25"/>`;
+    svg += `<text x="${cx}" y="${cy + 2}" text-anchor="middle" class="b-val" style="font-size:${Math.max(12, r * 0.42)}px">${fmtAvg(a.avg, scale)}</text>`;
+    svg += `<text x="${cx}" y="${cy + Math.max(14, r * 0.42)}" text-anchor="middle" class="b-name" style="font-size:${Math.max(9, r * 0.24)}px">${escapeHtml(a.name.length > 9 ? a.name.slice(0, 8) + '…' : a.name)}</text></g>`;
+  });
+  return svg + '</svg>';
+}
+function gradeTimeline(avgs, scale) {
+  const rows = avgs.filter((a) => a.grades.length > 0);
+  const all = rows.flatMap((a) => a.grades);
+  if (all.length < 2) return noData('mindestens 2 Noten');
+  const dates = all.map((g) => parseIso(g.date || todayIso()).getTime());
+  const min = Math.min(...dates), max = Math.max(...dates), span = Math.max(1, max - min);
+  const W = 520, H = 230, L = 30, R = 14, T = 14, B = 28;
+  const x = (d) => L + ((parseIso(d || todayIso()).getTime() - min) / span) * (W - L - R);
+  const y = (g) => T + (1 - goodness(gradeNumber(g), scale)) * (H - T - B);
+  const ticks = scale === 'punkte' ? [0, 5, 10, 15] : [1, 2, 3, 4, 5, 6];
+  let svg = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Verlauf">`;
+  ticks.forEach((t) => { const yy = T + (1 - goodness(t, scale)) * (H - T - B); svg += `<line x1="${L}" x2="${W - R}" y1="${yy}" y2="${yy}" class="grid"/><text x="${L - 8}" y="${yy + 4}" text-anchor="end" class="axis">${t}</text>`; });
+  rows.forEach((a) => {
+    const pts = a.grades.slice().sort((p, q) => (p.date || '').localeCompare(q.date || ''));
+    const col = subjectColor(a.name);
+    if (pts.length > 1) svg += `<path class="g-line" pathLength="1" d="${pts.map((g, i) => `${i ? 'L' : 'M'}${x(g.date).toFixed(1)},${y(g).toFixed(1)}`).join(' ')}" fill="none" stroke="${col}" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>`;
+    pts.forEach((g) => { svg += `<circle cx="${x(g.date).toFixed(1)}" cy="${y(g).toFixed(1)}" r="4" fill="${col}" stroke="var(--card)" stroke-width="2"><title>${escapeHtml(a.name)} · ${g.value} · ${formatDate(g.date, false)}</title></circle>`; });
+  });
+  svg += `<text x="${L}" y="${H - 6}" class="axis">${formatDate(iso(new Date(min)), false)}</text><text x="${W - R}" y="${H - 6}" text-anchor="end" class="axis">${formatDate(iso(new Date(max)), false)}</text>`;
+  svg += '</svg><div class="tl-legend">' + rows.map((a) => `<span><i style="background:${subjectColor(a.name)}"></i>${escapeHtml(a.name)}</span>`).join('') + '</div>';
+  return svg;
+}
 
 /* ---------- Start ---------- */
 

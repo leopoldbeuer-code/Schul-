@@ -13,7 +13,7 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icons/icon-192.png" type="image/png">
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-  <link rel="stylesheet" href="styles.css?v=2.0">
+  <link rel="stylesheet" href="styles.css?v=2.1">
 </head>
 <body>
   <!-- Anmeldung -->
@@ -196,14 +196,11 @@
     <!-- Noten -->
     <section id="view-grades" class="view" data-title="Noten" hidden>
       <div class="hero grades-hero ring-hero" id="grades-hero"></div>
-      <div class="card" id="grades-radar-card">
-        <h2>Dein Fächer-Netz</h2>
-        <p class="muted small">Je weiter außen, desto besser.</p>
-        <div id="grades-radar"></div>
-      </div>
       <div class="card" id="grades-chart-card">
-        <h2>Deine Fächer im Vergleich</h2>
-        <div id="grades-bars"></div>
+        <h2>Deine Fächer</h2>
+        <div class="chart-picker" id="chart-picker"></div>
+        <p class="muted small" id="chart-hint"></p>
+        <div id="grades-chart" class="g-chart big-chart"></div>
       </div>
       <div id="grades-list" class="grades-grid"></div>
       <div class="card">
@@ -425,7 +422,7 @@
       </div>
 
       <button class="btn wide-btn" id="tutorial-again">Kurze Einführung nochmal ansehen</button>
-      <p class="muted small center">Schulplaner · Version 2.0</p>
+      <p class="muted small center">Schulplaner · Version 2.1</p>
     </section>
   </main>
 
@@ -764,6 +761,6 @@
   <datalist id="subject-options"></datalist>
   <div id="toast" role="status" aria-live="polite"></div>
 
-  <script src="app.js?v=2.0"></script>
+  <script src="app.js?v=2.1"></script>
 </body>
 </html>
