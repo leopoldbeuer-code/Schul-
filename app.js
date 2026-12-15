@@ -1035,8 +1035,35 @@ function openLesson(day, period) {
   f.span.closest('label').hidden = start + 1 >= state.periods.length;
   f.weeks.value = l && /-[AB]$/.test(l.key) ? l.key.slice(-1) : (l ? 'all' : (ttWeek && hasOtherWeek(day, start) ? ttWeek : 'all'));
   f.weeks.closest('label').hidden = !abEnabled();
+  lessonColor = null;
+  renderLessonColors();
   dlgLesson.showModal();
 }
+// Farbe direkt beim Fach auswählen
+let lessonColor = null;
+function lessonSubjectName() {
+  const v = $('form', dlgLesson).subject.value.trim();
+  return Object.keys(state.subjects).find((s) => s.toLowerCase() === v.toLowerCase()) || v;
+}
+function renderLessonColors() {
+  const name = lessonSubjectName();
+  const cur = lessonColor || (name && state.subjects[name]?.color) || null;
+  const usedBy = {};
+  Object.entries(state.subjects).forEach(([n, x]) => { if (n !== name && x?.color) usedBy[x.color.toLowerCase()] = n; });
+  const custom = cur && !PALETTE.includes(cur.toLowerCase()) ? cur : '#888888';
+  $('#lesson-colors').replaceChildren(
+    ...PALETTE.map((c) => el('button', {
+      type: 'button', class: `swatch ${cur && cur.toLowerCase() === c ? 'on' : ''} ${usedBy[c] ? 'used' : ''}`, style: `--c:${c}`, role: 'radio',
+      'aria-checked': cur && cur.toLowerCase() === c ? 'true' : 'false', title: usedBy[c] ? `schon bei ${usedBy[c]}` : 'frei',
+      'aria-label': usedBy[c] ? `Farbe, schon bei ${usedBy[c]}` : 'Farbe, noch frei',
+      onclick: () => { lessonColor = c; renderLessonColors(); buzz(6); },
+    })),
+    el('label', { class: `swatch custom ${cur && !PALETTE.includes(cur.toLowerCase()) ? 'on' : ''}`, title: 'Eigene Farbe', style: `--c:${custom}` },
+      el('input', { type: 'color', value: custom, oninput: (e) => { lessonColor = e.target.value; renderLessonColors(); } }), '＋'));
+  const used = cur && usedBy[cur.toLowerCase()];
+  $('#lesson-colors').append(el('p', { class: 'color-hint small' }, !name ? 'Gib zuerst das Fach ein.' : used ? `⚠︎ Diese Farbe hat schon ${used}.` : 'Ein Punkt in der Ecke heißt: Die Farbe hat schon ein anderes Fach.'));
+}
+$('form', dlgLesson).subject.addEventListener('input', () => renderLessonColors());
 // Gibt es in der anderen Woche schon etwas Eigenes in diesem Feld?
 function hasOtherWeek(day, i) {
   const other = ttWeek === 'A' ? 'B' : 'A';
@@ -1056,6 +1083,7 @@ setupDialog(dlgLesson, (action, f) => {
       const existing = Object.keys(state.subjects).find((s) => s.toLowerCase() === subject.toLowerCase());
       const name = existing || subject;
       ensureSubject(name);
+      if (lessonColor) state.subjects[name] = { ...state.subjects[name], color: lessonColor };
       const weeks = abEnabled() ? f.weeks.value : 'all';
       const span = f.span.value === '2' && period + 1 < state.periods.length ? 2 : 1;
       deleteSlot(day, period, weeks);
@@ -4234,13 +4262,15 @@ function renderHwFocus() {
 const TUTORIAL_KEY = 'schulplaner.tutorial';
 const TUT_STEPS = [
   { art: '🦊', title: 'Willkommen bei NextClassmate!', text: 'Ich bin Flix, dein Lern-Fuchs. In zwei Minuten kennst du alles. Du kannst die Einführung jederzeit in den Einstellungen nochmal ansehen.' },
-  { art: '▦', view: 'timetable', title: 'Zuerst: dein Stundenplan', text: 'Tippe auf ein leeres Feld und trag dein Fach ein. Alles andere (Heute, Hausaufgaben, Noten, Schulranzen) baut darauf auf.' },
-  { art: '☀︎', view: 'today', title: 'Heute', text: 'Hier siehst du deine Stunden, was fällig ist und was morgen in den Ranzen muss. Mit ⇄ markierst du Ausfall oder Vertretung.' },
-  { art: '✎', view: 'homework', title: 'Hausaufgaben', text: 'Trag Aufgaben mit ＋ ein und hak sie ab. Mit dem Fokus-Timer arbeitest du ungestört und sammelst Münzen.' },
+  { art: '▦', view: 'timetable', title: 'Zuerst: dein Stundenplan', text: 'Tippe auf ein leeres Feld und trag Fach, Raum und Lehrer ein. Die Farbe des Fachs wählst du direkt dort aus. Alles andere baut auf dem Plan auf.' },
+  { art: '☀︎', view: 'today', title: 'Heute', text: 'Hier siehst du deine Stunden, das Wetter, was fällig ist und was morgen in den Ranzen muss. Mit ⇄ markierst du Ausfall oder Vertretung.' },
+  { art: '✎', view: 'homework', title: 'Hausaufgaben', text: 'Trag Aufgaben mit ＋ ein und hak sie ab. Mit dem Fokus-Timer arbeitest du ungestört, mit Regen-, Wald- oder Meer-Szene, und sammelst Münzen.' },
   { art: '❏', view: 'cards', title: 'Karteikarten', text: 'Fotografier deine Vokabelliste, die App macht Karten daraus. Was du schon kannst, kommt seltener dran.' },
-  { art: '☺︎', view: 'klasse', title: 'Klasse', text: 'Teilt Hausaufgaben und Tests mit eurer Klasse. Wer krank war, fragt „Was war heute?“, und wer ein Protokoll schreibt, bekommt Münzen.' },
-  { art: '★', view: 'grades', title: 'Noten', text: 'Trag Noten ein und sieh deinen Schnitt. Der Notenrechner sagt dir, welche Note du für dein Ziel brauchst.' },
-  { art: '🪙', title: 'Münzen und Serien', text: 'Für Hausaufgaben, gepackten Ranzen, Fokus und Lernen gibt es Münzen. Damit schaltest du Farben und Hintergründe frei.' },
+  { art: '✍︎', view: 'font', title: 'Deine Schrift', text: 'Schreib jeden Buchstaben zweimal, dann setzt die App Texte in deiner Handschrift. Größe, Neigung und Farbe stellst du ein und speicherst alles als PDF.' },
+  { art: '☺︎', view: 'klasse', title: 'Klasse', text: 'Teilt Hausaufgaben, Tests und euren Stundenplan mit der Klasse. Einer stellt den Plan ein, alle anderen übernehmen ihn mit einem Tipp, und Ausfälle sehen alle sofort. Dafür brauchst du ein Konto (ab 16).' },
+  { art: '★', view: 'grades', title: 'Noten', text: 'Trag Noten ein und sieh deinen Schnitt mit Diagramm für jedes Fach. Der Notenrechner sagt dir, welche Note du für dein Ziel brauchst.' },
+  { art: '∑', view: 'calc', title: 'Mathe-Rechner', text: 'Ein Rechner für alles bis zum Abitur: Gleichungen mit Rechenweg, Graphen, Ableitungen und Integrale, Vektoren, Matrizen und Stochastik. Die letzten 10 Rechnungen merkt er sich.' },
+  { art: '🪙', title: 'Münzen und Serien', text: 'Für Hausaufgaben, gepackten Ranzen, Fokus und Lernen gibt es Münzen. Damit schaltest du Farben und Diagramme frei. Warst du mal einen Tag nicht da, rettest du deine Serie mit Münzen. Und für jeden Freund, den du einlädst, gibt es 100 Münzen.' },
 ];
 let tutStep = 0;
 function showTutorial(fromStart = true) {

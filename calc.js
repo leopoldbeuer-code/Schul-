@@ -13,13 +13,13 @@ const calc = (() => {
     mode: s.mode || 'calc', angle: s.angle || 'deg', frac: !!s.frac,
     expr: '', ans: s.ans ?? 0, history: Array.isArray(s.history) ? s.history.slice(0, CALC_HISTORY_MAX) : [],
     eq: s.eq || 'x^2 - 5x + 6 = 0', sys: s.sys || ['2x + 3y = 12', 'x - y = 1', ''],
-    fx: s.fx || ['x^2 - 4', '', ''], view: null, stats: s.stats || '',
+    fx: s.fx || ['x^2 - 4', '', ''], view: null, stats: s.stats || '', x: s.x && typeof s.x === 'object' ? s.x : {},
     shift: false, kbd: false,
   };
 })();
 function saveCalc() {
-  const { mode, angle, frac, ans, history, eq, sys, fx, stats } = calc;
-  localStorage.setItem(CALC_KEY, JSON.stringify({ mode, angle, frac, ans, history, eq, sys, fx, stats }));
+  const { mode, angle, frac, ans, history, eq, sys, fx, stats, x } = calc;
+  localStorage.setItem(CALC_KEY, JSON.stringify({ mode, angle, frac, ans, history, eq, sys, fx, stats, x }));
 }
 function loadMath() {
   if (M) return Promise.resolve(M);
@@ -49,8 +49,21 @@ function angleScope(extra = {}) {
   };
 }
 const fixTiny = (v) => (Math.abs(v) < 1e-13 ? 0 : Math.abs(v - Math.round(v)) < 1e-11 * Math.max(1, Math.abs(v)) ? Math.round(v) : v);
+// Matrizen und Vektoren: [1 2; 3 4] oder [1,2;3,4] (ohne Leerzeichen: Komma trennt)
+function prepBrackets(e) {
+  return e.replace(/\[([^\[\]]*)\]/g, (m, inner) => {
+    const spaced = /\d\s+[\d−\-(.]/.test(inner) || /,\s/.test(inner);
+    const rows = inner.split(';').map((r) => {
+      let t = r.trim();
+      if (spaced) t = t.replace(/(\d),(\d)/g, '$1.$2').replace(/,\s*/g, ' ').trim().split(/\s+/).join('__C__');
+      else t = t.replace(/,/g, '__C__');
+      return t;
+    });
+    return `[${rows.join('__R__')}]`;
+  });
+}
 function prep(raw) {
-  let e = String(raw);
+  let e = prepBrackets(String(raw));
   e = e.replace(/×|·/g, '*').replace(/÷|:/g, '/').replace(/−/g, '-').replace(/π/g, 'pi')
     .replace(/²/g, '^2').replace(/³/g, '^3').replace(/√\(/g, 'sqrt(').replace(/∛\(/g, 'cbrt(').replace(/√(\d+(?:[.,]\d+)?)/g, 'sqrt($1)')
     .replace(/(\d),(\d)/g, '$1.$2')            // 2,5 -> 2.5 (Komma als Dezimalzeichen)
@@ -59,7 +72,7 @@ function prep(raw) {
     .replace(/\bln\(/g, '__LN__(').replace(/\blg\(/g, 'log10(').replace(/\blog\(/g, '__LOG__(')
     .replace(/__LN__\(/g, 'log(').replace(/\be\^/g, 'exp(1)^');
   // log(x) = Zehnerlogarithmus, log(x; b) = Logarithmus zur Basis b
-  e = e.replace(/__LOG__\(/g, 'logb(');
+  e = e.replace(/__LOG__\(/g, 'logb(').replace(/__C__/g, ',').replace(/__R__/g, ';');
   // fehlende schließende Klammern ergänzen (wie viele Taschenrechner)
   const open = (e.match(/\(/g) || []).length - (e.match(/\)/g) || []).length;
   if (open > 0 && open < 6) e += ')'.repeat(open);
@@ -67,7 +80,7 @@ function prep(raw) {
 }
 function logb(x, b) { return b === undefined ? Math.log10(M.number(x)) : Math.log(M.number(x)) / Math.log(M.number(b)); }
 function evalExpr(raw, extra) {
-  const scope = angleScope({ logb, ...extra });
+  const scope = angleScope({ logb, ...(typeof CALC_FNS !== 'undefined' ? CALC_FNS : {}), ...extra });
   return M.evaluate(prep(raw), scope);
 }
 function fmtNum(v, digits = 10) {
@@ -92,7 +105,11 @@ function fmtResult(r) {
   }
   if (r && r.isFraction) return M.format(r, { fraction: 'ratio' });
   if (r && r.isUnit) return M.format(r, { precision: 10 }).replace(/(\d)\.(\d)/g, '$1,$2');
-  if (r && (r.isMatrix || Array.isArray(r))) return M.format(r, { precision: 8 });
+  if (r && (r.isMatrix || Array.isArray(r))) {
+    const a = r.isMatrix ? r.toArray() : r;
+    const f = (v) => (typeof v === 'number' ? fmtNum(v, 8) : fmtResult(v));
+    return Array.isArray(a[0]) ? `[${a.map((row) => row.map(f).join('  ')).join(' ; ')}]` : `(${a.map(f).join(' | ')})`;
+  }
   if (r && r.isResultSet) return fmtResult(r.entries[r.entries.length - 1]);
   if (typeof r === 'function') return 'Funktion';
   return M.format(r, { precision: 10 });
@@ -128,11 +145,12 @@ function renderCalc() {
     loadMath().then(() => renderCalc()).catch(() => box.replaceChildren(el('div', { class: 'card' }, 'Der Rechner konnte nicht geladen werden. Bist du offline? Öffne ihn einmal mit Internet.')));
     return;
   }
-  const modes = [['calc', '🧮 Rechner'], ['eq', '＝ Gleichung'], ['graph', '📈 Graph'], ['stats', '📊 Statistik']];
+  const modes = [['calc', '🧮 Rechner'], ['eq', '＝ Gleichung'], ['graph', '📈 Graph'], ['ana', '∫ Analysis'], ['geo', '📐 Vektoren'], ['mat', '▦ Matrix'], ['stoch', '🎲 Stochastik'], ['stats', '📊 Statistik']];
   const tabs = el('div', { class: 'segmented calc-tabs' }, modes.map(([id, n]) => el('button', {
     class: calc.mode === id ? 'active' : '', onclick: () => { calc.mode = id; saveCalc(); renderCalc(); },
   }, n)));
-  const body = calc.mode === 'eq' ? renderEq() : calc.mode === 'graph' ? renderGraph() : calc.mode === 'stats' ? renderStats() : renderBasic();
+  const extra = { ana: typeof renderAna === 'function' && renderAna, geo: typeof renderGeo === 'function' && renderGeo, mat: typeof renderMat === 'function' && renderMat, stoch: typeof renderStoch === 'function' && renderStoch };
+  const body = calc.mode === 'eq' ? renderEq() : calc.mode === 'graph' ? renderGraph() : calc.mode === 'stats' ? renderStats() : extra[calc.mode] ? extra[calc.mode]() : renderBasic();
   box.replaceChildren(tabs, ...[body].flat().filter(Boolean));
   if (calc.mode === 'graph') requestAnimationFrame(drawGraph);
   if (calc.mode === 'calc') updatePreview();
@@ -188,7 +206,10 @@ function renderBasic() {
       el('li', {}, 'Trigonometrie in Grad (DEG) oder Bogenmaß (RAD), 2nd für sin⁻¹ usw.'),
       el('li', {}, 'Einheiten: 5 km to m, 30 km/h to m/s, 100 cm^2 to m^2'),
       el('li', {}, 'Variablen: a = 5, dann a^2 + 1'),
-      el('li', {}, 'Mehr: abs(−3), round(2,567; 2), gcd(12; 18), lcm(4; 6), 12 mod 5, 5!')));
+      el('li', {}, 'Mehr: abs(−3), round(2,567; 2), gcd(12; 18), lcm(4; 6), 12 mod 5, 5!'),
+      el('li', {}, 'Komplexe Zahlen: (3 + 4i) · (1 − 2i), √(−9), abs(3 + 4i), arg(i), conj(2 + i)'),
+      el('li', {}, 'Vektoren und Matrizen: [1 2 3] · [4 5 6] mit dot(...), cross(...), det([1 2; 3 4]), inv([1 2; 3 4])'),
+      el('li', {}, 'Stochastik: nCr(10; 3), nPr(5; 2), binompdf(10; 0,5; 3), binomcdf(10; 0,5; 3), normalcdf(−1; 1; 0; 1), invnorm(0,95; 0; 1)')));
   return [display, shiftBtn && pad, hist, tips];
 }
 let calcVars = {};
