@@ -13,7 +13,7 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icons/icon-192.png" type="image/png">
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-  <link rel="stylesheet" href="styles.css?v=2.5">
+  <link rel="stylesheet" href="styles.css?v=2.6">
 </head>
 <body>
   <!-- Anmeldung -->
@@ -417,7 +417,6 @@
       <div class="card">
         <h2>Extras</h2>
         <div class="extras">
-          <button class="extra-btn" data-go="font"><span>✍︎</span><b>Meine Schrift</b><small>Text in deiner Handschrift</small></button>
           <button class="extra-btn" data-go="rewards"><span>🪙</span><b>Belohnungen</b><small>Level, Shop und Fokus</small></button>
         </div>
         <div class="redeem-row">
@@ -450,19 +449,19 @@
       </div>
 
       <button class="btn wide-btn" id="tutorial-again">Kurze Einführung nochmal ansehen</button>
-      <p class="muted small center">Klassly · Version 2.5</p>
+      <p class="muted small center">Klassly · Version 2.6</p>
     </section>
   </main>
 
   <nav class="tabbar">
     <span class="tab-ind" aria-hidden="true"></span>
     <button data-view="today" class="active"><span class="ti">☀︎</span><span>Heute</span></button>
-    <button data-view="timetable"><span class="ti">▦</span><span>Stundenplan</span></button>
-    <button data-view="homework"><span class="ti">✎</span><span>Hausaufgaben</span></button>
+    <button data-view="timetable" title="Stundenplan"><span class="ti">▦</span><span>Plan</span></button>
+    <button data-view="homework" title="Hausaufgaben"><span class="ti">✎</span><span>Aufgaben</span></button>
     <button data-view="cards"><span class="ti">❏</span><span>Lernen</span></button>
+    <button data-view="font" title="Meine Schrift"><span class="ti">✍︎</span><span>Schrift</span></button>
     <button data-view="klasse"><span class="ti">☺︎</span><span>Klasse</span></button>
     <button data-view="grades"><span class="ti">★</span><span>Noten</span></button>
-    
   </nav>
 
   <!-- Dialog: Stundenplan-Feld -->
@@ -801,7 +800,7 @@
   <datalist id="subject-options"></datalist>
   <div id="toast" role="status" aria-live="polite"></div>
 
-  <script src="config.js?v=2.5"></script>
-  <script src="app.js?v=2.5"></script>
+  <script src="config.js?v=2.6"></script>
+  <script src="app.js?v=2.6"></script>
 </body>
 </html>
