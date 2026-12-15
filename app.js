@@ -16,14 +16,16 @@ const EVENT_TYPES = {
   sonstiges: 'Termin',
 };
 const OLD_PALETTE = ['#7c3aed', '#2563eb', '#059669', '#ea580c', '#e11d48', '#db2777', '#0891b2', '#4f46e5', '#65a30d', '#c026d3', '#0d9488', '#d97706'];
-const PALETTE = ['#7a5af8', '#3b82f6', '#12a383', '#f0883e', '#e5566f', '#d55db0', '#1fa2c4', '#5b6ee1', '#74b23f', '#a463d8', '#15a39a', '#dba12a'];
+const PALETTE_V2 = ['#7a5af8', '#3b82f6', '#12a383', '#f0883e', '#e5566f', '#d55db0', '#1fa2c4', '#5b6ee1', '#74b23f', '#a463d8', '#15a39a', '#dba12a'];
+// Deutlich verschiedene Farben, alle dunkel genug für weiße Schrift
+const PALETTE = ['#2563eb', '#dc2626', '#15803d', '#ea580c', '#7c3aed', '#0d9488', '#db2777', '#92400e', '#475569', '#4d7c0f', '#a16207', '#4338ca'];
 
 /* ---------- Daten ---------- */
 
 function defaultState() {
   return {
     version: 1,
-    settings: { theme: 'auto', days: 5 },
+    settings: { theme: 'auto', days: 5, colorsV: 3 },
     periods: [
       { start: '08:00', end: '08:45' },
       { start: '08:50', end: '09:35' },
@@ -65,20 +67,27 @@ function loadState() {
 
 // alte, sehr knallige Fachfarben auf die abgestimmte Palette umstellen
 function harmonizeSubjects(subjects) {
+  // Einmalig: alle Standardfarben neu und eindeutig verteilen, eigene Farben bleiben
+  const auto = [...OLD_PALETTE, ...PALETTE_V2];
+  const used = new Set(Object.values(subjects).map((x) => (x?.color || '').toLowerCase()).filter((c) => !auto.includes(c)));
+  let n = 0;
   for (const k of Object.keys(subjects)) {
-    const i = OLD_PALETTE.indexOf((subjects[k]?.color || '').toLowerCase());
-    if (i >= 0) subjects[k] = { ...subjects[k], color: PALETTE[i] };
+    if (!auto.includes((subjects[k]?.color || '').toLowerCase())) continue;
+    let c = PALETTE.find((x) => !used.has(x)) || PALETTE[n % PALETTE.length];
+    used.add(c); n++;
+    subjects[k] = { ...subjects[k], color: c };
   }
   return subjects;
 }
 function normalize(data) {
   const base = defaultState();
   if (!data || typeof data !== 'object') throw new Error('Ungültige Daten');
+  const oldColors = (data.settings || {}).colorsV !== 3;
   return {
     version: 1,
-    settings: { ...base.settings, ...(data.settings || {}) },
+    settings: { ...base.settings, ...(data.settings || {}), colorsV: 3 },
     periods: Array.isArray(data.periods) && data.periods.length ? data.periods : base.periods,
-    subjects: data.subjects && typeof data.subjects === 'object' ? harmonizeSubjects(data.subjects) : {},
+    subjects: data.subjects && typeof data.subjects === 'object' ? (oldColors ? harmonizeSubjects(data.subjects) : data.subjects) : {},
     timetable: data.timetable && typeof data.timetable === 'object' ? data.timetable : {},
     homework: Array.isArray(data.homework) ? data.homework : [],
     events: Array.isArray(data.events) ? data.events : [],
@@ -429,7 +438,7 @@ function lessonWithHomework(l, date, { isNow = false, addFor = 'next' } = {}) {
     el('div', { class: 'main' },
       el('div', { class: 'lesson-head' },
         newSubj ? el('span', { class: 'title' }, newSubj, ' ', el('s', { class: 'muted small' }, subject)) : el('span', { class: 'title' }, subject),
-        el('span', { class: 'sub' }, [lessonLabel(l) + ' Std.', room && `Raum ${room}`, ch?.type === 'vertretung' && ch.teacher && `bei ${ch.teacher}`].filter(Boolean).join(' · ')),
+        el('span', { class: 'sub' }, [lessonLabel(l) + ' Std.', room && `Raum ${room}`, ch?.type === 'vertretung' && ch.teacher ? `bei ${ch.teacher}` : l.cell.teacher && l.cell.teacher].filter(Boolean).join(' · ')),
         ch?.type === 'ausfall' && el('span', { class: 'pill chg ausfall' }, 'Fällt aus'),
         ch?.type === 'vertretung' && el('span', { class: 'pill chg vertretung' }, 'Vertretung'),
         isNow && !ch && el('span', { class: 'pill' }, 'Jetzt')),
@@ -639,6 +648,7 @@ function renderTimetable() {
       },
       filled && el('span', { class: 's' }, cell.subject),
       filled && cell.room && el('span', { class: 'r' }, cell.room),
+      filled && cell.teacher && el('span', { class: 't' }, cell.teacher),
       filled && (only || l.span === 2) && el('span', { class: 'tags' },
         l.span === 2 && el('span', { class: 'tag' }, 'Block'),
         only && el('span', { class: 'tag' }, `nur ${only}`)),
@@ -4854,6 +4864,7 @@ function classPlanGrid(snap, monday) {
         },
         el('span', { class: 's' }, subj),
         (ch?.type === 'vertretung' && ch.room) || l.cell.room ? el('span', { class: 'r' }, (ch?.type === 'vertretung' && ch.room) || l.cell.room) : null,
+        ((ch?.type === 'vertretung' && ch.teacher) || l.cell.teacher) ? el('span', { class: 't' }, (ch?.type === 'vertretung' && ch.teacher) || l.cell.teacher) : null,
         ch && el('span', { class: 'cp-badge' }, ch.type === 'ausfall' ? 'fällt aus' : 'Vertr.'));
       })));
     return el('div', { class: 'table-wrap' }, el('table', { class: 'timetable cp-table' }, el('thead', {}, head), el('tbody', {}, rows)));

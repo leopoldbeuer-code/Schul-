@@ -165,7 +165,7 @@ li.done .title, li.done .sub { text-decoration: line-through; opacity: .6; }
 }
 .timetable td.filled {
   border-left-color: transparent; color: #fff;
-  background: linear-gradient(160deg, color-mix(in srgb, var(--c) 82%, #fff) 0%, var(--c) 100%);
+  background: linear-gradient(160deg, color-mix(in srgb, var(--c) 90%, #fff) 0%, var(--c) 100%);
   box-shadow: 0 4px 12px color-mix(in srgb, var(--c) 30%, transparent);
 }
 .timetable td.filled .r { color: rgba(255, 255, 255, .85); }
@@ -1729,3 +1729,6 @@ dialog.focus-dlg[open] { animation: focusIn .6s var(--ease-spring, ease) both; }
 .gl-item.err { opacity: .6; }
 .share-reward { margin: 6px 0 0; padding: 8px 10px; border-radius: 10px; background: color-mix(in srgb, #f5a524 16%, transparent); }
 .share-reward[hidden] { display: none; }
+/* Lehrer im Stundenplan 2.27 */
+.timetable td .t { font-size: 11px; display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; opacity: .85; font-style: italic; }
+.timetable td.filled .t { color: rgba(255, 255, 255, .9); }
