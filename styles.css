@@ -1786,3 +1786,4 @@ dialog.focus-dlg[open] { animation: focusIn .6s var(--ease-spring, ease) both; }
 .test-count b { font-size: 20px; line-height: 1; color: var(--c); }
 .test-count i { font-style: normal; font-size: 10.5px; color: var(--muted); }
 .test-list .main { flex: 1; min-width: 0; }
+.daytimes-note { border-left: 4px solid #f5a524; margin-bottom: 10px; } .daytimes-note p { margin: 4px 0; }

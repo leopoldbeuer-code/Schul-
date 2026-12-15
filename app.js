@@ -716,6 +716,7 @@ function renderTimetable() {
     }
   });
   table.replaceChildren(el('thead', {}, head), el('tbody', {}, rows));
+  renderDayTimesNote();
   renderTimetableSettings();
 }
 
@@ -964,6 +965,26 @@ function renderSettings() {
   $$('#theme-switch button').forEach((b) => b.classList.toggle('active', b.dataset.theme === state.settings.theme));
 }
 
+// Zeigen, wenn einzelne Tage eigene Uhrzeiten haben (sonst wundert man sich über andere Schlusszeiten)
+function renderDayTimesNote() {
+  const box = $('#tt-daytimes');
+  if (!box) return;
+  const own = Object.keys(state.dayTimes).filter((k) => {
+    const [d, i] = k.split('-').map(Number); const p = state.periods[i];
+    return p && d < state.settings.days && (state.dayTimes[k].start !== p.start || state.dayTimes[k].end !== p.end);
+  });
+  if (!own.length) { box.replaceChildren(); return; }
+  const byDay = {};
+  own.forEach((k) => { const [d, i] = k.split('-').map(Number); (byDay[d] = byDay[d] || []).push(i); });
+  box.replaceChildren(el('div', { class: 'card daytimes-note' },
+    el('b', {}, '⏰ Einige Tage haben eigene Uhrzeiten'),
+    el('p', { class: 'muted small' }, Object.entries(byDay).map(([d, is]) => `${DAY_NAMES[d]}: ${is.sort((a, b) => a - b).map((i) => `${i + 1}. Std. ${state.dayTimes[`${d}-${i}`].start}–${state.dayTimes[`${d}-${i}`].end}`).join(', ')}`).join(' · ')),
+    el('p', { class: 'muted small' }, 'Diese Zeiten gelten statt der normalen Zeiten links. Wenn das nicht stimmt, setz sie zurück.'),
+    el('button', { class: 'btn small-btn', onclick: () => {
+      if (!confirm('Alle Tage auf die normalen Uhrzeiten (links) zurücksetzen?')) return;
+      state.dayTimes = {}; save(); render(); toast('Alle Tage haben wieder die normalen Zeiten');
+    } }, 'Alle Tage auf normale Zeiten setzen')));
+}
 function renderTimetableSettings() {
   $$('#days-switch button').forEach((b) => b.classList.toggle('active', Number(b.dataset.days) === state.settings.days));
   $$('#ab-switch button').forEach((b) => b.classList.toggle('active', (b.dataset.ab === 'on') === abEnabled()));
@@ -1075,6 +1096,10 @@ function openLesson(day, period) {
   f.room.value = cell.room || '';
   f.teacher.value = cell.teacher || '';
   f.span.value = l && l.span === 2 ? '2' : '1';
+  // Uhrzeiten direkt anzeigen, damit man sieht, was "Block" bedeutet
+  const t1 = periodTime(day, start), t2 = start + 1 < state.periods.length ? periodTime(day, start + 1) : null;
+  f.span.options[0].textContent = `Einzelstunde (${t1.start}–${t1.end})`;
+  f.span.options[1].textContent = t2 ? `Block über 2 Stunden (${t1.start}–${t2.end}, Pause zählt nicht)` : 'Block (Doppelstunde)';
   f.span.closest('label').hidden = start + 1 >= state.periods.length;
   f.weeks.value = l && /-[AB]$/.test(l.key) ? l.key.slice(-1) : (l ? 'all' : (ttWeek && hasOtherWeek(day, start) ? ttWeek : 'all'));
   f.weeks.closest('label').hidden = !abEnabled();
