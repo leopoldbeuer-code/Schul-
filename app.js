@@ -1327,6 +1327,9 @@ const CFG = window.KLASSLY_CONFIG || {};
 const ACCOUNTS_READY = !!(CFG.supabaseUrl && CFG.supabaseAnonKey);
 const API = (CFG.supabaseUrl || '').replace(/\/+$/, '');
 const USERNAME_RE = /^[a-zA-Z0-9_.-]{3,20}$/;
+// Unter 16: kein Konto, keine Klasse, alles bleibt auf dem Gerät
+const isUnder16 = () => localStorage.getItem('schulplaner.age') === 'under';
+const accountsOn = () => ACCOUNTS_READY && !isUnder16();
 const AUTH_DOMAIN = CFG.authDomain || 'klassly.local';
 
 function getAuth() {
@@ -1446,12 +1449,16 @@ function showLogin(prefill = '') {
   const f = $('#login-account');
   setLoginMode('login');
   // Ohne Supabase-Werte: nur "Ohne Konto starten" anbieten
-  $('#login-offline-note').hidden = ACCOUNTS_READY;
-  [f.username, f.password, $('.login-seg'), $('#login-submit')].forEach((n) => { n.hidden = !ACCOUNTS_READY; });
-  if (!ACCOUNTS_READY) $('#login-forgot').hidden = true;
-  $('#login-local').textContent = ACCOUNTS_READY ? 'Ohne Konto weiter' : 'Ohne Konto starten';
-  $('#login-local').classList.toggle('login-btn', !ACCOUNTS_READY);
-  $('#login-local').classList.toggle('primary', !ACCOUNTS_READY);
+  const on = accountsOn();
+  $('#login-offline-note').hidden = on;
+  $('#login-offline-note').textContent = isUnder16()
+    ? '🔒 Unter 16 nutzt du Klassly ohne Konto. Das geht genauso gut: Alles bleibt sicher auf diesem Gerät.'
+    : '🔧 Konten werden gerade eingerichtet. Bis dahin kannst du Klassly schon ohne Konto nutzen, deine Daten bleiben dann auf diesem Gerät.';
+  [f.username, f.password, f.password2, $('.login-seg'), $('#login-submit'), $('#login-hint')].forEach((n) => { if (!on) n.hidden = true; else if (n !== f.password2 && n.id !== 'login-hint') n.hidden = false; });
+  if (!on) $('#login-forgot').hidden = true;
+  $('#login-local').textContent = on ? 'Ohne Konto weiter' : 'Ohne Konto starten';
+  $('#login-local').classList.toggle('login-btn', !on);
+  $('#login-local').classList.toggle('primary', !on);
   f.username.value = prefill || '';
   f.password.value = ''; f.password2.value = '';
 }
@@ -1491,7 +1498,7 @@ async function withBusy(btn, fn) {
 }
 $('#login-account').addEventListener('submit', (e) => {
   e.preventDefault();
-  if (!ACCOUNTS_READY) return;
+  if (!accountsOn()) return;
   const f = e.target;
   const username = f.username.value.trim();
   const pw = f.password.value;
@@ -1685,12 +1692,14 @@ function refreshAccountCard() {
       btn('Konto löschen', deleteAccount, 'btn danger'));
   } else {
     info.textContent = 'Du nutzt Klassly ohne Konto.';
-    sync.textContent = ACCOUNTS_READY
+    sync.textContent = isUnder16()
+      ? 'Unter 16 nutzt du Klassly ohne Konto. Deine Daten sind nur auf diesem Gerät gespeichert. Tipp: Mach ab und zu eine Sicherung.'
+      : ACCOUNTS_READY
       ? 'Verknüpfe ein Konto, dann sind deine Daten auf Handy, Tablet und Computer gleich, und nichts geht verloren, wenn du das Gerät wechselst.'
       : 'Deine Daten sind nur auf diesem Gerät gespeichert. Konten kommen bald.';
     box.replaceChildren(...[
-      ACCOUNTS_READY && btn('Konto verknüpfen', () => { showLogin(); setLoginMode('signup'); }, 'btn primary'),
-      ACCOUNTS_READY && btn('Mit bestehendem Konto anmelden', () => { showLogin(); setLoginMode('login'); }),
+      accountsOn() && btn('Konto verknüpfen', () => { showLogin(); setLoginMode('signup'); }, 'btn primary'),
+      accountsOn() && btn('Mit bestehendem Konto anmelden', () => { showLogin(); setLoginMode('login'); }),
       btn('Abmelden', () => { setAuth(null); showLogin(); toast('Abgemeldet. Deine Daten bleiben auf diesem Gerät.'); }),
     ].filter(Boolean));
   }
@@ -4220,6 +4229,15 @@ function renderKlasse() {
   const k = state.klasse;
   const box = $('#klasse-main');
   const fill = (node, ...kids) => node.replaceChildren(...kids.flat().filter((x) => x != null && x !== false));
+  if (isUnder16()) {
+    fill(box, el('div', { class: 'hero klasse-hero' },
+      el('p', { class: 'date' }, 'Klasse'),
+      el('p', { class: 'greet' }, 'Die Klasse gibt es ab 16'),
+      el('p', { class: 'hero-motivate' }, 'Hier teilen Mitschüler Hausaufgaben, Tests und Protokolle. Weil dabei Beiträge mit anderen geteilt werden, ist das erst ab 16 Jahren möglich. Alles andere in Klassly kannst du ganz normal nutzen.')),
+      el('div', { class: 'card' }, el('h2', {}, 'Tipp'), el('p', { class: 'muted small' }, 'Hausaufgaben, die dir jemand schickt, kannst du unter „Aufgaben“ mit ＋ selbst eintragen.'),
+        el('button', { class: 'btn primary', onclick: () => showView('homework') }, 'Zu den Aufgaben')));
+    return;
+  }
   const preview = !ClassStore.online && el('div', { class: 'preview-note' }, '🔌 Vorschau: Die Klasse ist noch nur auf diesem Gerät. Sobald die Server-Verbindung eingerichtet ist, sehen alle Mitglieder dasselbe.');
   // 1. Benutzername
   if (!k.username) {
@@ -4556,6 +4574,23 @@ function gradeTimeline(avgs, scale) {
 /* ---------- Start ---------- */
 
 applyTheme();
+// Altersschranke: erst ab 16
+const AGE_KEY = 'schulplaner.age';
+if (!localStorage.getItem(AGE_KEY)) {
+  document.body.classList.add('age-check');
+  $('#age-gate').hidden = false;
+}
+$('#age-ok').addEventListener('click', () => {
+  localStorage.setItem(AGE_KEY, 'ok');
+  $('#age-gate').hidden = true;
+  document.body.classList.remove('age-check');
+});
+$('#age-under').addEventListener('click', () => {
+  localStorage.setItem(AGE_KEY, 'under');
+  $('#age-gate').hidden = true;
+  document.body.classList.remove('age-check');
+  if (!$('#login').hidden) showLogin();
+});
 if (!getAuth()) showLogin();
 else if (isAccount()) { adoptUsername(); syncNow(); }
 loadHolidays();

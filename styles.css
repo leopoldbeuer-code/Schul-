@@ -1532,3 +1532,19 @@ body { padding-bottom: calc(86px + env(safe-area-inset-bottom)); }
 .k-members { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
 .k-members li { display: flex; align-items: center; gap: 10px; }
 @media (max-width: 480px) { .k-tabs button { font-size: 12.5px; padding-left: 4px; padding-right: 4px; } }
+.login-birth { display: flex; flex-direction: column; gap: 4px; font-size: 14px; font-weight: 600; color: var(--muted); }
+.login-birth[hidden] { display: none; }
+.login-birth small { font-weight: 400; }
+.login-birth input { height: 54px; border-radius: 14px; border: 1px solid var(--line); background: var(--bg); padding: 0 16px; font-size: 17px; color: var(--text); width: 100%; }
+
+/* Altersschranke */
+.age-gate { position: fixed; inset: 0; z-index: 100; display: grid; place-items: center; padding: 20px; background: linear-gradient(160deg, #5b3fd6, #9b7bff); }
+.age-gate[hidden] { display: none; }
+body.age-check { overflow: hidden; }
+body.age-check #login { display: none !important; }
+.age-card { width: min(420px, 100%); background: var(--card); color: var(--text); border-radius: 28px; padding: 28px 24px 18px; text-align: center; display: flex; flex-direction: column; gap: 10px; box-shadow: 0 20px 60px rgba(30, 10, 90, .35); }
+.age-card img { margin: 0 auto; border-radius: 16px; }
+.age-card h1 { margin: 6px 0 0; font-size: 24px; }
+.age-card p { margin: 0 0 8px; color: var(--muted); }
+.age-legal { font-size: 13px; margin-top: 6px !important; }
+.age-legal a { color: var(--muted); }

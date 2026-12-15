@@ -13,9 +13,21 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icons/icon-192.png" type="image/png">
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-  <link rel="stylesheet" href="styles.css?v=2.14">
+  <link rel="stylesheet" href="styles.css?v=2.15">
 </head>
 <body>
+  <!-- Altersabfrage beim ersten Öffnen -->
+  <div id="age-gate" class="age-gate" hidden>
+    <div class="age-card">
+      <img src="icons/icon-192.png" alt="" width="64" height="64">
+      <h1>Willkommen bei Klassly</h1>
+      <p>Bevor es losgeht: Wie alt bist du? Ein Konto und die Klasse gibt es ab <b>16 Jahren</b>. Alles andere kannst du in jedem Alter nutzen.</p>
+      <button class="login-btn primary" id="age-ok"><span>Ich bin 16 oder älter</span></button>
+      <button class="login-btn" id="age-under"><span>Ich bin unter 16</span></button>
+      <p class="age-legal"><a href="rechtliches.html#impressum">Impressum</a> · <a href="rechtliches.html#datenschutz">Datenschutz</a> · <a href="rechtliches.html#nutzung">Nutzungsbedingungen</a></p>
+    </div>
+  </div>
+
   <!-- Anmeldung -->
   <div id="login" class="login" hidden>
     <div class="login-img" id="login-img"></div>
@@ -467,7 +479,7 @@
           <a class="legal-link" href="rechtliches.html#nutzung"><span>📜</span><b>Nutzungsbedingungen</b><small>Regeln, auch für die Klasse</small></a>
         </div>
       </div>
-      <p class="muted small center">Klassly · Version 2.14</p>
+      <p class="muted small center">Klassly · Version 2.15</p>
     </section>
   </main>
 
@@ -818,7 +830,7 @@
   <datalist id="subject-options"></datalist>
   <div id="toast" role="status" aria-live="polite"></div>
 
-  <script src="config.js?v=2.14"></script>
-  <script src="app.js?v=2.14"></script>
+  <script src="config.js?v=2.15"></script>
+  <script src="app.js?v=2.15"></script>
 </body>
 </html>
