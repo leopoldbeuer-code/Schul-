@@ -632,7 +632,7 @@ function renderToday() {
   const lessons1 = lessonsOfDay(weekdayIndex(day1), w1);
   const items = lessons1.map((l) => {
     const t = lessonTimes(l);
-    const isNow = isToday && mins >= toMinutes(t.start) && mins <= toMinutes(t.end);
+    const isNow = isToday && mins >= toMinutes(t.start) && mins < toMinutes(t.end);
     return lessonWithHomework(l, d1, { isNow });
   });
   $('#today-lessons').replaceChildren(...(items.length ? items : [emptyItem(Object.keys(state.timetable).length ? 'Kein Unterricht eingetragen.' : 'Trag zuerst deinen Stundenplan ein (Tab „Stundenplan“).')]));
@@ -744,9 +744,9 @@ function renderHero(now) {
   let k = '', v = '', d = '';
   const ds = iso(now);
   const held = lessons.filter((l) => changeOf(ds, l)?.type !== 'ausfall');
-  const cur = held.find((l) => { const t = lessonTimes(l); return mins >= toMinutes(t.start) && mins <= toMinutes(t.end); });
+  const cur = held.find((l) => { const t = lessonTimes(l); return mins >= toMinutes(t.start) && mins < toMinutes(t.end); });
   const next = held.find((l) => toMinutes(lessonTimes(l).start) > mins);
-  const inPart = cur && lessonParts(cur).find((p) => mins >= toMinutes(p.start) && mins <= toMinutes(p.end));
+  const inPart = cur && lessonParts(cur).find((p) => mins >= toMinutes(p.start) && mins < toMinutes(p.end));
   if (cur && !inPart) {
     // Pause mitten im Block
     const p = lessonParts(cur).find((x) => toMinutes(x.start) > mins);
@@ -758,6 +758,11 @@ function renderHero(now) {
     const left = lessonParts(cur).reduce((n, p) => n + Math.max(0, toMinutes(p.end) - Math.max(mins, toMinutes(p.start))), 0);
     k = 'Jetzt'; v = cur.cell.subject;
     d = [cur.cell.room && `Raum ${cur.cell.room}`, `bis ${t.end}`, `noch ${left} Min. Unterricht`].filter(Boolean).join(' · ');
+  } else if (next && held.some((l) => toMinutes(lessonTimes(l).end) <= mins) && toMinutes(lessonTimes(next).start) - mins <= 45) {
+    // kurze Pause zwischen zwei Stunden
+    const t = lessonTimes(next);
+    k = 'Pause'; v = `Gleich: ${next.cell.subject}`;
+    d = [`um ${t.start}`, next.cell.room && `Raum ${next.cell.room}`, `noch ${toMinutes(t.start) - mins} Min. Pause`].filter(Boolean).join(' · ');
   } else if (next) {
     const t = lessonTimes(next);
     k = 'Als Nächstes'; v = next.cell.subject;
@@ -1348,6 +1353,15 @@ setupDialog(dlgPeriod, (action, f) => {
     return false;
   }
   const p = state.periods[periodIndex];
+  const prev = state.periods[periodIndex - 1], nxt = state.periods[periodIndex + 1];
+  if (prev && start < toMinutes(prev.end)) {
+    $('#period-msg').textContent = `Die ${periodIndex}. Stunde geht bis ${prev.end}. Diese Stunde kann erst danach anfangen.`;
+    return false;
+  }
+  if (nxt && !f.shift.checked && end > toMinutes(nxt.start)) {
+    $('#period-msg').textContent = `Die ${periodIndex + 2}. Stunde fängt schon um ${nxt.start} an. Setz den Haken „Folgende Stunden mitverschieben“ oder wähl ein früheres Ende.`;
+    return false;
+  }
   // Folgende Stunden so verschieben, dass die Pause danach gleich bleibt (bezogen auf das neue Ende)
   const delta = end - toMinutes(p.end);
   p.start = f.start.value;
@@ -5349,7 +5363,7 @@ function classPlanGrid(snap, monday) {
     let last = 0;
     snap.periods.forEach((_, i) => { for (let d = 0; d < snap.days; d++) { const l = lessonAt(d, i, week); if (l && l.cell && l.cell.subject) last = Math.max(last, l.start + l.span - 1); } });
     const rows = snap.periods.slice(0, last + 1).map((p, i) => el('tr', {},
-      el('th', { class: 'period' }, el('b', {}, `${i + 1}.`), el('span', {}, p.start)),
+      el('th', { class: 'period' }, el('b', {}, `${i + 1}.`), el('span', {}, p.start), el('span', { class: 'cp-end' }, `–${p.end}`)),
       ...Array.from({ length: snap.days }, (_, d) => {
         const l = lessonAt(d, i, week);
         if (l && l.start < i) return null;
@@ -5366,6 +5380,8 @@ function classPlanGrid(snap, monday) {
           onclick: () => openChange(lesson, date, { classOnly: true }),
         },
         el('span', { class: 's' }, subj),
+        (() => { const t = lessonTimes(l), d0 = { start: snap.periods[l.start].start, end: snap.periods[l.start + l.span - 1].end };
+          return (l.span > 1 || t.start !== d0.start || t.end !== d0.end) ? el('span', { class: 'cp-time' }, `${t.start}–${t.end}`) : null; })(),
         (ch?.type === 'vertretung' && ch.room) || l.cell.room ? el('span', { class: 'r' }, (ch?.type === 'vertretung' && ch.room) || l.cell.room) : null,
         ((ch?.type === 'vertretung' && ch.teacher) || l.cell.teacher) ? el('span', { class: 't' }, (ch?.type === 'vertretung' && ch.teacher) || l.cell.teacher) : null,
         ch && el('span', { class: 'cp-badge' }, ch.type === 'ausfall' ? 'fällt aus' : 'Vertr.'));
@@ -5412,6 +5428,10 @@ function classPlanBody() {
         el('div', { class: 'muted small' }, `Geteilt von ${mine ? 'dir' : snap.by} · ${timeAgo(snap.at)}`,
           adopted ? '. Vertretungen der Klasse erscheinen auch in deinem Plan und bei Heute.' : '. Übernimm ihn mit einem Tipp in deinen Plan.')),
       !adopted && el('button', { class: 'btn primary', onclick: () => adoptClassPlan() }, '📥 Übernehmen')),
+    hasOwnPlan() && adopted && (JSON.stringify(state.periods) !== JSON.stringify(snap.periods) || JSON.stringify(state.dayTimes || {}) !== JSON.stringify(snap.dayTimes || {})) &&
+      el('div', { class: 'card cp-status new' }, el('div', { class: 'grow' }, el('b', {}, '⏰ Deine Zeiten sind anders als im Klassenplan'),
+        el('div', { class: 'muted small' }, 'Du hast Uhrzeiten in deinem Plan geändert. Schick sie an die Klasse, damit alle die richtigen Zeiten sehen.')),
+        el('button', { class: 'btn primary', onclick: shareClassPlan }, '🔄 Zeiten aktualisieren')),
     el('div', { class: 'segmented cp-week' }, [['0', 'Diese Woche'], ['1', 'Nächste Woche']].map(([v, n]) =>
       el('button', { class: String(classPlanWeek) === v ? 'active' : '', onclick: () => { classPlanWeek = +v; renderKlasse(); } }, n))),
     classPlanGrid(snap, monday),

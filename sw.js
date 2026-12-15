@@ -1,17 +1,17 @@
 // Service Worker: Offline-Nutzung und Benachrichtigungen
 // Bei jeder neuen Version die Nummer erhöhen, dann wird der alte Speicher gelöscht.
-const VERSION = 'v2.41';
+const VERSION = 'v2.42';
 const CACHE = `schulplaner-${VERSION}`;
 const SHELL = [
   './',
   './index.html',
-  './styles.css?v=2.41',
-  './config.js?v=2.41',
-  './app.js?v=2.41',
-  './calc.js?v=2.41',
-  './calc2.js?v=2.41',
-  './music.js?v=2.41',
-  './mascot.js?v=2.41',
+  './styles.css?v=2.42',
+  './config.js?v=2.42',
+  './app.js?v=2.42',
+  './calc.js?v=2.42',
+  './calc2.js?v=2.42',
+  './music.js?v=2.42',
+  './mascot.js?v=2.42',
   './vendor/mathjs/math.min.js?v=15.3.0',
   './rechtliches.html',
   './manifest.webmanifest',
