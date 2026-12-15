@@ -27,7 +27,7 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icons/icon-192.png" type="image/png">
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-  <link rel="stylesheet" href="styles.css?v=2.39">
+  <link rel="stylesheet" href="styles.css?v=2.40">
 </head>
 <body>
   <!-- Altersabfrage beim ersten Öffnen -->
@@ -533,7 +533,7 @@
         </div>
       </div>
       <p class="center"><button class="btn" id="feedback-btn" type="button">💬 Fehler melden oder Idee schicken</button></p>
-      <p class="muted small center">NextClassmate · Version 2.39 <span class="beta-badge">Beta</span></p>
+      <p class="muted small center">NextClassmate · Version 2.40 <span class="beta-badge">Beta</span></p>
     </section>
   </main>
 
@@ -666,11 +666,20 @@
   <dialog id="dlg-homework">
     <form method="dialog" class="dlg">
       <h2 id="homework-title">Neue Hausaufgabe</h2>
+      <input type="hidden" name="kind" value="">
+      <div class="segmented hw-kind" id="hw-kind">
+        <button type="button" data-kind="">📚 Hausaufgabe</button>
+        <button type="button" data-kind="vortrag">🎤 Vortrag / Referat</button>
+      </div>
       <label>Fach<input name="subject" list="subject-options" autocomplete="off" placeholder="z. B. Englisch"></label>
       <div id="hw-subj-chips" class="chip-row"></div>
-      <label>Aufgabe<textarea name="text" rows="3" placeholder="z. B. Buch S. 42, Nr. 3"></textarea></label>
-      <label>Fällig am<input name="due" type="date"></label>
+      <label><span id="hw-text-label">Aufgabe</span><textarea name="text" rows="3" placeholder="z. B. Buch S. 42, Nr. 3"></textarea></label>
+      <label><span id="hw-due-label">Fällig am</span><input name="due" type="date"></label>
       <p id="homework-due-hint" class="muted small"></p>
+      <div class="vt-plan" id="vt-plan" hidden>
+        <label class="check-label"><input type="checkbox" name="vtplan" checked style="width:auto"> 🗓 Vorbereitungsplan anlegen</label>
+        <ul class="vt-steps" id="vt-preview"></ul>
+      </div>
       <label class="check-label cal-check"><input type="checkbox" name="tocal" style="width:auto"> 📅 Auch in meinen Kalender eintragen (mit Erinnerung am Vortag)</label>
       <div class="dlg-actions">
         <button value="delete" class="btn danger-text" id="homework-delete">Löschen</button>
@@ -922,11 +931,11 @@
   <datalist id="subject-options"></datalist>
   <div id="toast" role="status" aria-live="polite"></div>
 
-  <script src="config.js?v=2.39"></script>
-  <script src="app.js?v=2.39"></script>
-  <script src="calc.js?v=2.39"></script>
-  <script src="calc2.js?v=2.39"></script>
-  <script src="music.js?v=2.39"></script>
-  <script src="mascot.js?v=2.39"></script>
+  <script src="config.js?v=2.40"></script>
+  <script src="app.js?v=2.40"></script>
+  <script src="calc.js?v=2.40"></script>
+  <script src="calc2.js?v=2.40"></script>
+  <script src="music.js?v=2.40"></script>
+  <script src="mascot.js?v=2.40"></script>
 </body>
 </html>

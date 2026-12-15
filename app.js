@@ -881,13 +881,21 @@ function homeworkItem(h) {
     }, h.done ? '✓' : ''),
     el('span', { class: 'dot', style: `background:${subjectColor(h.subject)}` }),
     el('div', { class: 'main' },
-      el('div', { class: 'title' }, h.subject || 'Ohne Fach'),
+      el('div', { class: 'title' }, h.kind === 'vortrag' && el('span', { class: 'vt-tag' }, '🎤 Vortrag'), h.subject || 'Ohne Fach'),
       el('div', { class: 'sub' }, h.text),
+      h.kind === 'vortrag' && h.steps && !h.done && el('div', { class: 'vt-steps-inline' },
+        h.steps.map((st, i) => el('button', { class: `vt-step ${st.done ? 'on' : ''} ${!st.done && st.date < today ? 'late' : ''}`, title: `${st.t} · ${relativeDay(st.date)}`,
+          onclick: (e) => { e.stopPropagation(); toggleVtStep(h, i); } }, st.done ? '✓ ' : '', st.t, !st.done && el('small', {}, ` · ${relativeDay(st.date)}`))),
+        el('span', { class: 'muted small' }, `${h.steps.filter((x) => x.done).length}/${h.steps.length} vorbereitet`)),
     ),
-    el('span', { class: `pill ${overdue ? 'overdue' : ''}` }, overdue ? `überfällig · ${relativeDay(h.due)}` : relativeDay(h.due)),
+    el('span', { class: `pill ${overdue ? 'overdue' : ''} ${h.kind === 'vortrag' ? 'vt-pill' : ''}` }, overdue ? `überfällig · ${relativeDay(h.due)}` : h.kind === 'vortrag' && !h.done ? vtCountdown(h.due) : relativeDay(h.due)),
   );
 }
 
+function vtCountdown(due) {
+  const n = daysBetween(todayIso(), due);
+  return n <= 0 ? '🎤 heute!' : n === 1 ? '🎤 morgen' : `🎤 in ${n} Tagen`;
+}
 function toggleHomework(id) {
   const h = state.homework.find((x) => x.id === id);
   if (!h) return;
@@ -1372,9 +1380,43 @@ function periodPreview() {
 /* Hausaufgabe */
 let editingHomework = null;
 const dlgHomework = $('#dlg-homework');
+/* Vortrag / Referat: eigener Typ mit Countdown und Vorbereitungsplan */
+const VT_STEPS = ['🔎 Thema recherchieren', '🧩 Gliederung machen', '🖼 Folien oder Plakat erstellen', '🗣 Laut üben (mit Uhr)'];
+function vtStepDates(due) {
+  const n = Math.max(0, daysBetween(todayIso(), due));
+  const back = [Math.ceil(n * 0.8), Math.ceil(n * 0.55), Math.ceil(n * 0.3), 1];
+  return back.map((b) => iso(addDays(parseIso(due), -Math.min(Math.max(b, 0), n))));
+}
+function setHwKind(f, kind) {
+  f.kind.value = kind;
+  const vt = kind === 'vortrag';
+  $$('#hw-kind button').forEach((b) => b.classList.toggle('active', b.dataset.kind === kind));
+  $('#homework-title').textContent = editingHomework ? (vt ? 'Vortrag bearbeiten' : 'Hausaufgabe bearbeiten') : (vt ? 'Neuer Vortrag' : 'Neue Hausaufgabe');
+  $('#hw-text-label').textContent = vt ? 'Thema' : 'Aufgabe';
+  f.text.placeholder = vt ? 'z. B. Die Französische Revolution' : 'z. B. Buch S. 42, Nr. 3';
+  $('#hw-due-label').textContent = vt ? 'Vortrag am' : 'Fällig am';
+  $('#vt-plan').hidden = !vt || !!(editingHomework && editingHomework.steps);
+  renderVtPreview(f);
+}
+function renderVtPreview(f) {
+  if ($('#vt-plan').hidden || !f.due.value) return;
+  const ds = vtStepDates(f.due.value);
+  $('#vt-preview').replaceChildren(...VT_STEPS.map((t, i) => el('li', {}, t, el('span', { class: 'muted small' }, ` · ${relativeDay(ds[i])}`))));
+  $('#vt-preview').hidden = !f.vtplan.checked;
+}
+$$('#hw-kind button').forEach((b) => b.addEventListener('click', () => setHwKind($('form', dlgHomework), b.dataset.kind)));
+$('#dlg-homework form').due.addEventListener('change', () => renderVtPreview($('form', dlgHomework)));
+$('#dlg-homework form').vtplan.addEventListener('change', () => renderVtPreview($('form', dlgHomework)));
+function toggleVtStep(h, i) {
+  const st = h.steps[i]; st.done = !st.done;
+  if (st.done) { buzz(8); if (!st.rewarded) { st.rewarded = true; earn(3, 'Vortrag vorbereitet', null); } }
+  if (h.steps.every((x) => x.done) && st.done) toast('Super vorbereitet! Jetzt kann der Vortrag kommen 🎤');
+  save(); render();
+}
 function openHomework(h = null, preset = null) {
   editingHomework = h;
   const f = $('form', dlgHomework);
+  setTimeout(() => setHwKind(f, h ? (h.kind || '') : (preset?.kind || '')), 0);
   $('#homework-title').textContent = h ? 'Hausaufgabe bearbeiten' : 'Neue Hausaufgabe';
   $('#homework-delete').hidden = !h;
   f.subject.value = h ? h.subject : (preset?.subject || '');
@@ -1426,10 +1468,13 @@ setupDialog(dlgHomework, (action, f) => {
   ensureSubject(subject);
   const due = f.due.value || todayIso();
   let savedHw = editingHomework;
+  const kind = f.kind.value || undefined;
   if (editingHomework) {
-    Object.assign(editingHomework, { subject, text, due });
+    Object.assign(editingHomework, { subject, text, due, kind });
+    if (kind === 'vortrag' && !editingHomework.steps && f.vtplan.checked) editingHomework.steps = vtStepDates(due).map((d, i) => ({ t: VT_STEPS[i], date: d, done: false }));
   } else {
-    savedHw = { id: uid(), subject, text, due, done: false, created: new Date().toISOString() };
+    savedHw = { id: uid(), subject, text, due, done: false, created: new Date().toISOString(), kind };
+    if (kind === 'vortrag' && f.vtplan.checked) savedHw.steps = vtStepDates(due).map((d, i) => ({ t: VT_STEPS[i], date: d, done: false }));
     state.homework.push(savedHw);
     toast('Hausaufgabe gespeichert');
   }

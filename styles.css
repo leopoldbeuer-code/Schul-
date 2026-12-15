@@ -2110,3 +2110,17 @@ h1 .beta-badge { font-size: 12px; top: -4px; }
 .tutorial.with-flix .tut-spot:not([hidden]) ~ .tut-card { box-shadow: 0 24px 60px rgba(0,0,0,.4); }
 .tutorial.with-flix:has(.tut-spot[hidden]) { background: rgba(12, 10, 24, .5); }
 @keyframes spot-pulse { 50% { box-shadow: 0 0 0 7px color-mix(in srgb, var(--accent) 60%, transparent), 0 0 0 200vmax rgba(12, 10, 24, .5); } }
+
+/* ---------- Vortrag / Referat ---------- */
+.hw-kind { margin-bottom: 4px; }
+.vt-tag { display: inline-block; font-size: 11px; font-weight: 800; padding: 2px 7px; border-radius: 99px; background: #fef3c7; color: #92400e; margin-right: 6px; vertical-align: 1px; }
+:root[data-theme="dark"] .vt-tag { background: #451a03; color: #fcd34d; }
+.vt-pill { background: #fef3c7 !important; color: #92400e !important; font-weight: 700; }
+:root[data-theme="dark"] .vt-pill { background: #451a03 !important; color: #fcd34d !important; }
+.vt-steps-inline { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; align-items: center; }
+.vt-step { border: 1px solid var(--line); background: var(--card); color: var(--text); border-radius: 99px; padding: 4px 10px; font-size: 12px; font-weight: 600; cursor: pointer; }
+.vt-step small { color: var(--muted); font-weight: 500; }
+.vt-step.on { background: color-mix(in srgb, #16a34a 14%, var(--card)); border-color: #16a34a; color: #15803d; }
+.vt-step.late { border-color: #f59e0b; }
+.vt-plan { background: var(--bg); border-radius: 14px; padding: 10px 12px; }
+.vt-steps { list-style: none; margin: 6px 0 0; padding: 0; display: flex; flex-direction: column; gap: 4px; font-size: 14px; }
