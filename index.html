@@ -4,7 +4,21 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Klassly</title>
-  <meta name="description" content="Stundenplan und Hausaufgabenheft">
+  <meta name="description" content="Dein Schulalltag an einem Ort: Stundenplan, Hausaufgaben, Noten und Karteikarten. Einfach, schön und kostenlos.">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Klassly">
+  <meta property="og:locale" content="de_DE">
+  <meta property="og:title" content="Klassly – dein Schulalltag an einem Ort">
+  <meta property="og:description" content="Stundenplan, Hausaufgaben, Noten und Karteikarten in einer App. Kostenlos und ohne Werbung.">
+  <meta property="og:url" content="https://leopoldbeuer-code.github.io/Schul-/">
+  <meta property="og:image" content="https://leopoldbeuer-code.github.io/Schul-/og.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Klassly: Stundenplan, Hausaufgaben, Noten und Karteikarten">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Klassly – dein Schulalltag an einem Ort">
+  <meta name="twitter:description" content="Stundenplan, Hausaufgaben, Noten und Karteikarten in einer App. Kostenlos und ohne Werbung.">
+  <meta name="twitter:image" content="https://leopoldbeuer-code.github.io/Schul-/og.jpg">
   <meta name="theme-color" content="#7c3aed">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="mobile-web-app-capable" content="yes">
@@ -13,7 +27,7 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icons/icon-192.png" type="image/png">
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-  <link rel="stylesheet" href="styles.css?v=2.15">
+  <link rel="stylesheet" href="styles.css?v=2.16">
 </head>
 <body>
   <!-- Altersabfrage beim ersten Öffnen -->
@@ -374,6 +388,15 @@
         <div class="row gap wrap" id="account-actions"></div>
       </div>
 
+      <div class="card share-card">
+        <div class="share-art">📣</div>
+        <div class="grow">
+          <h2>Klassly weiterempfehlen</h2>
+          <p class="muted small">Schick Klassly deinen Freunden, zum Beispiel per WhatsApp. Der Text ist schon fertig.</p>
+        </div>
+        <button class="btn primary" id="share-app">Teilen</button>
+      </div>
+
       <div class="card install-card" id="install-card" hidden>
         <h2>📲 Als App aufs Handy</h2>
         <p class="muted small">Dann hast du ein eigenes Symbol, die App startet ohne Browser-Leiste und funktioniert auch ohne Internet.</p>
@@ -479,7 +502,7 @@
           <a class="legal-link" href="rechtliches.html#nutzung"><span>📜</span><b>Nutzungsbedingungen</b><small>Regeln, auch für die Klasse</small></a>
         </div>
       </div>
-      <p class="muted small center">Klassly · Version 2.15</p>
+      <p class="muted small center">Klassly · Version 2.16</p>
     </section>
   </main>
 
@@ -830,7 +853,7 @@
   <datalist id="subject-options"></datalist>
   <div id="toast" role="status" aria-live="polite"></div>
 
-  <script src="config.js?v=2.15"></script>
-  <script src="app.js?v=2.15"></script>
+  <script src="config.js?v=2.16"></script>
+  <script src="app.js?v=2.16"></script>
 </body>
 </html>

@@ -1548,3 +1548,10 @@ body.age-check #login { display: none !important; }
 .age-card p { margin: 0 0 8px; color: var(--muted); }
 .age-legal { font-size: 13px; margin-top: 6px !important; }
 .age-legal a { color: var(--muted); }
+
+/* Weiterempfehlen */
+.share-card { display: flex; align-items: center; gap: 14px; }
+.share-card h2 { margin: 0 0 2px; }
+.share-card p { margin: 0; }
+.share-art { font-size: 32px; width: 54px; height: 54px; border-radius: 16px; display: grid; place-items: center; background: var(--accent-soft); flex: none; }
+@media (max-width: 480px) { .share-card { flex-wrap: wrap; } .share-card .btn { width: 100%; } }

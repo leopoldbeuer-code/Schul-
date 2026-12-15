@@ -4215,15 +4215,27 @@ function timeAgo(ms) {
 function inviteLink() {
   return `${location.origin}${location.pathname}?join=${state.klasse.cls.code}`;
 }
+// Teilen über das Teilen-Menü (WhatsApp & Co.), sonst in die Zwischenablage
+async function shareText(title, text, url, copiedMsg) {
+  try {
+    if (navigator.share) { await navigator.share({ title, text, url }); return; }
+  } catch (e) { if (e.name === 'AbortError') return; }
+  try { await navigator.clipboard.writeText(`${text}\n${url}`); toast(copiedMsg); }
+  catch (e) { toast(url); }
+}
+const APP_URL = new URL('./', location.href).href;
+function shareApp() {
+  shareText('Klassly',
+    'Schau mal, was ich gefunden habe! 🦊 Klassly ist eine super App für den Schulalltag: Stundenplan, Hausaufgaben, Noten und Karteikarten an einem Ort. Kostenlos und ohne Werbung. Hier kannst du direkt loslegen:',
+    APP_URL, 'Text und Link kopiert ✓');
+}
 async function shareInvite() {
   const k = state.klasse;
-  const text = `Komm in unsere Klasse „${k.cls.name}“ bei Klassly! Code: ${k.cls.code}`;
-  try {
-    if (navigator.share) { await navigator.share({ title: 'Klassly-Klasse', text, url: inviteLink() }); return; }
-  } catch (e) { if (e.name === 'AbortError') return; }
-  try { await navigator.clipboard.writeText(`${text}\n${inviteLink()}`); toast('Einladungslink kopiert ✓'); }
-  catch (e) { toast(inviteLink()); }
+  await shareText('Einladung in die Klasse',
+    `Hey! 👋 Komm in unsere Klasse „${k.cls.name}“ bei Klassly. Da teilen wir Hausaufgaben, Tests und was im Unterricht dran war. Mit diesem Link kannst du direkt beitreten (Code: ${k.cls.code}):`,
+    inviteLink(), 'Einladung kopiert ✓');
 }
+$('#share-app').addEventListener('click', shareApp);
 
 function renderKlasse() {
   const k = state.klasse;
