@@ -27,7 +27,7 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icons/icon-192.png" type="image/png">
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-  <link rel="stylesheet" href="styles.css?v=2.28">
+  <link rel="stylesheet" href="styles.css?v=2.29">
 </head>
 <body>
   <!-- Altersabfrage beim ersten Öffnen -->
@@ -154,6 +154,7 @@
     <section id="view-today" class="view" data-title="Heute">
       <div class="hero" id="today-hero"></div>
       <div id="today-tiles" class="tiles"></div>
+      <div id="today-testlist"></div>
       <div id="today-plan" class="plan-grid"></div>
       <div class="today-grid">
         <div class="card col-main">
@@ -515,7 +516,7 @@
           <a class="legal-link" href="rechtliches.html#nutzung"><span>📜</span><b>Nutzungsbedingungen</b><small>Regeln, auch für die Klasse</small></a>
         </div>
       </div>
-      <p class="muted small center">NextClassmate · Version 2.28</p>
+      <p class="muted small center">NextClassmate · Version 2.29</p>
     </section>
   </main>
 
@@ -544,6 +545,9 @@
           <option value="1">Einzelstunde</option>
           <option value="2">Block (Doppelstunde)</option>
         </select>
+      </label>
+      <label>Regulärer Entfall (fällt regelmäßig aus)
+        <select name="skip"></select>
       </label>
       <label>Wann
         <select name="weeks">
@@ -587,7 +591,7 @@
         <label style="flex:1">Beginn<input name="start" type="time" required></label>
         <label style="flex:1">Ende<input name="end" type="time" required></label>
       </div>
-      <label class="row gap check-label"><input name="shift" type="checkbox" checked style="width:auto"> Folgende Stunden mitverschieben</label>
+      <label class="row gap check-label"><input name="shift" type="checkbox" style="width:auto"> Folgende Stunden mitverschieben (Pause danach bleibt gleich)</label>
       <p class="muted small" id="period-msg"></p>
       <div class="dlg-actions">
         <span class="spacer"></span>
@@ -880,9 +884,9 @@
   <datalist id="subject-options"></datalist>
   <div id="toast" role="status" aria-live="polite"></div>
 
-  <script src="config.js?v=2.28"></script>
-  <script src="app.js?v=2.28"></script>
-  <script src="calc.js?v=2.28"></script>
-  <script src="calc2.js?v=2.28"></script>
+  <script src="config.js?v=2.29"></script>
+  <script src="app.js?v=2.29"></script>
+  <script src="calc.js?v=2.29"></script>
+  <script src="calc2.js?v=2.29"></script>
 </body>
 </html>

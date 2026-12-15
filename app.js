@@ -299,6 +299,13 @@ function periodTime(d, i) {
 function lessonTimes(l) {
   return { start: periodTime(l.d, l.start).start, end: periodTime(l.d, l.start + l.span - 1).end };
 }
+// Die einzelnen Stunden eines Blocks (ohne die Pause dazwischen)
+function lessonParts(l) {
+  return Array.from({ length: l.span }, (_, k) => periodTime(l.d, l.start + k));
+}
+function lessonMinutes(l) {
+  return lessonParts(l).reduce((n, p) => n + toMinutes(p.end) - toMinutes(p.start), 0);
+}
 function gapAfter(d, i) {
   const a = d == null ? state.periods[i] : periodTime(d, i);
   const b = d == null ? state.periods[i + 1] : periodTime(d, i + 1);
@@ -345,11 +352,14 @@ $$('.tabbar button').forEach((b) => b.addEventListener('click', () => {
 $('#settings-btn').addEventListener('click', () => showView('settings'));
 $$('.extra-btn').forEach((b) => b.addEventListener('click', () => showView(b.dataset.go)));
 // Gutschein-Codes (Beta: zum Testen; vor dem Start entfernen)
-const VOUCHERS = { 'FLIX-BETA': 5000 };
+const VOUCHERS = { 'FLIX-BETA': 5000, 'LEOPOLD': 200 };
 $('#redeem-btn').addEventListener('click', () => {
   const code = $('#redeem-code').value.trim().toUpperCase();
   const coins = VOUCHERS[code];
   if (!coins) { toast('Dieser Code ist ungültig'); buzz([30, 40, 30]); return; }
+  state.rewards.redeemed = Array.isArray(state.rewards.redeemed) ? state.rewards.redeemed : [];
+  if (state.rewards.redeemed.includes(code)) { toast('Diesen Code hast du schon eingelöst'); buzz([30, 40, 30]); return; }
+  state.rewards.redeemed.push(code);
   state.rewards.coins += coins;
   save(); renderCoins(); coinBurst(30); confetti(70);
   toast(`🎉 +${coins} 🪙 gutgeschrieben!`);
@@ -362,6 +372,27 @@ $('#add-btn').addEventListener('click', () => {
   else if (currentView === 'cards') { const d = openDeckId && deckById(openDeckId); if (d) openImport(d); else openDeck(); }
   else openHomework();
 });
+
+/* ---------- Heute: alle anstehenden Tests ---------- */
+function renderTodayTests() {
+  const box = $('#today-testlist');
+  if (!box) return;
+  const tests = state.events.filter((e) => e.date >= todayIso()).sort((a, b) => a.date.localeCompare(b.date));
+  box.replaceChildren(el('div', { class: 'card tests-card' },
+    el('div', { class: 'q-head' }, el('h2', {}, `📝 Tests${tests.length ? ` (${tests.length})` : ''}`), el('span', { class: 'spacer' }),
+      el('button', { class: 'btn primary small-btn', onclick: () => openEvent() }, '＋ Test eintragen')),
+    tests.length
+      ? el('ul', { class: 'list compact test-list' }, tests.slice(0, 8).map((e) => {
+        const n = daysBetween(todayIso(), e.date);
+        return el('li', { class: 'clickable', style: `--c:${subjectColor(e.subject)}`, onclick: () => viewTest(e) },
+          el('span', { class: 'test-count' }, el('b', {}, n === 0 ? '!' : n), el('i', {}, n === 0 ? 'heute' : n === 1 ? 'Tag' : 'Tage')),
+          el('div', { class: 'main' }, el('div', { class: 'title' }, e.subject || e.title || 'Test'),
+            el('div', { class: 'sub' }, `${EVENT_TYPES[e.type] || 'Test'} · ${formatDate(e.date)}${topicsOf(e).length ? ` · ${topicsOf(e).length} Themen` : ''}`)),
+          el('span', { class: 'pill' }, countdownText(e.date)));
+      }))
+      : el('p', { class: 'muted small' }, 'Keine Tests eingetragen. Trag sie ein, dann bekommst du einen Countdown und einen Lernplan.'),
+    tests.length > 0 && el('p', { class: 'muted small' }, 'Für jeden Test in den nächsten 3 Wochen gibt es oben einen eigenen Lernplan.')));
+}
 
 /* ---------- Darstellung ---------- */
 
@@ -455,6 +486,7 @@ function renderToday() {
   const now = new Date();
   renderHero(now);
   renderTiles();
+  renderTodayTests();
 
   // Welcher Schultag ist "heute"? Nach Schulschluss oder am Wochenende: der nächste.
   let day1 = new Date(now);
@@ -570,12 +602,22 @@ function renderHero(now) {
   const mins = nowMinutes();
   const lessons = wd < state.settings.days ? lessonsOfDay(wd, weekOf(now)) : [];
   let k = '', v = '', d = '';
-  const cur = lessons.find((l) => { const t = lessonTimes(l); return mins >= toMinutes(t.start) && mins <= toMinutes(t.end); });
-  const next = lessons.find((l) => toMinutes(lessonTimes(l).start) > mins);
-  if (cur) {
+  const ds = iso(now);
+  const held = lessons.filter((l) => changeOf(ds, l)?.type !== 'ausfall');
+  const cur = held.find((l) => { const t = lessonTimes(l); return mins >= toMinutes(t.start) && mins <= toMinutes(t.end); });
+  const next = held.find((l) => toMinutes(lessonTimes(l).start) > mins);
+  const inPart = cur && lessonParts(cur).find((p) => mins >= toMinutes(p.start) && mins <= toMinutes(p.end));
+  if (cur && !inPart) {
+    // Pause mitten im Block
+    const p = lessonParts(cur).find((x) => toMinutes(x.start) > mins);
+    k = 'Pause'; v = cur.cell.subject;
+    d = `geht um ${p.start} weiter · noch ${toMinutes(p.start) - mins} Min. Pause`;
+  } else if (cur) {
     const t = lessonTimes(cur);
+    // nur echte Unterrichtszeit zählen, Pausen im Block nicht
+    const left = lessonParts(cur).reduce((n, p) => n + Math.max(0, toMinutes(p.end) - Math.max(mins, toMinutes(p.start))), 0);
     k = 'Jetzt'; v = cur.cell.subject;
-    d = [cur.cell.room && `Raum ${cur.cell.room}`, `bis ${t.end}`, `noch ${toMinutes(t.end) - mins} Min.`].filter(Boolean).join(' · ');
+    d = [cur.cell.room && `Raum ${cur.cell.room}`, `bis ${t.end}`, `noch ${left} Min. Unterricht`].filter(Boolean).join(' · ');
   } else if (next) {
     const t = lessonTimes(next);
     k = 'Als Nächstes'; v = next.cell.subject;
@@ -649,9 +691,10 @@ function renderTimetable() {
       filled && el('span', { class: 's' }, cell.subject),
       filled && cell.room && el('span', { class: 'r' }, cell.room),
       filled && cell.teacher && el('span', { class: 't' }, cell.teacher),
-      filled && (only || l.span === 2) && el('span', { class: 'tags' },
+      filled && (only || l.span === 2 || cell.skip) && el('span', { class: 'tags' },
         l.span === 2 && el('span', { class: 'tag' }, 'Block'),
-        only && el('span', { class: 'tag' }, `nur ${only}`)),
+        only && el('span', { class: 'tag' }, `nur ${only}`),
+        cell.skip && el('span', { class: 'tag' }, { even: 'Entfall gerade KW', odd: 'Entfall ungerade KW', A: 'Entfall A-Woche', B: 'Entfall B-Woche' }[cell.skip])),
       filled && own && el('span', { class: 'own-time' }, `${own.start}–${own.end}`));
     })));
     // Pausenzeile nach jeder Stunde (außer der letzten)
@@ -1035,6 +1078,8 @@ function openLesson(day, period) {
   f.span.closest('label').hidden = start + 1 >= state.periods.length;
   f.weeks.value = l && /-[AB]$/.test(l.key) ? l.key.slice(-1) : (l ? 'all' : (ttWeek && hasOtherWeek(day, start) ? ttWeek : 'all'));
   f.weeks.closest('label').hidden = !abEnabled();
+  f.skip.replaceChildren(...Object.entries(SKIP_OPTIONS).filter(([k]) => abEnabled() || !['A', 'B'].includes(k)).map(([k, n]) => el('option', { value: k }, n)));
+  f.skip.value = cell.skip || '';
   lessonColor = null;
   renderLessonColors();
   dlgLesson.showModal();
@@ -1090,6 +1135,7 @@ setupDialog(dlgLesson, (action, f) => {
       if (span === 2) deleteSlot(day, period + 1, weeks); // Platz für den Block
       const entry = { subject: name, room: f.room.value.trim(), teacher: f.teacher.value.trim() };
       if (span === 2) entry.span = 2;
+      if (f.skip.value) entry.skip = f.skip.value;
       state.timetable[weeks === 'all' ? `${day}-${period}` : `${day}-${period}-${weeks}`] = entry;
     }
   } else if (action === 'clear') {
@@ -1108,10 +1154,11 @@ function openPeriod(i) {
   $('#period-title').textContent = `${i + 1}. Stunde`;
   f.start.value = p.start;
   f.end.value = p.end;
-  f.shift.checked = true;
+  f.shift.checked = false;
   f.shift.closest('label').hidden = i === state.periods.length - 1;
   $('#period-msg').textContent = '';
   dlgPeriod.showModal();
+  periodPreview();
 }
 setupDialog(dlgPeriod, (action, f) => {
   if (action !== 'save') return;
@@ -1122,19 +1169,34 @@ setupDialog(dlgPeriod, (action, f) => {
     return false;
   }
   const p = state.periods[periodIndex];
-  const delta = start - toMinutes(p.start);
+  // Folgende Stunden so verschieben, dass die Pause danach gleich bleibt (bezogen auf das neue Ende)
+  const delta = end - toMinutes(p.end);
   p.start = f.start.value;
   p.end = f.end.value;
-  // Folgende Stunden um dieselbe Zeit verschieben (Länge und Pausen bleiben gleich)
+  // Diese Uhrzeit gilt jetzt für alle Tage (alte Sonderzeiten dieser Stunde löschen)
+  for (let d = 0; d < 7; d++) delete state.dayTimes[`${d}-${periodIndex}`];
   if (f.shift.checked && delta !== 0) {
     for (let j = periodIndex + 1; j < state.periods.length; j++) {
-      const q = state.periods[j];
-      q.start = fmtMinutes(toMinutes(q.start) + delta);
-      q.end = fmtMinutes(toMinutes(q.end) + delta);
+      state.periods[j] = shiftTime(state.periods[j], delta);
+      for (let d = 0; d < 7; d++) { const k = `${d}-${j}`; if (state.dayTimes[k]) state.dayTimes[k] = shiftTime(state.dayTimes[k], delta); }
     }
   }
   save(); render();
+  const before = periodIndex > 0 ? gapAfter(null, periodIndex - 1) : null, after = periodIndex < state.periods.length - 1 ? gapAfter(null, periodIndex) : null;
+  toast([before != null && `Pause davor: ${before} Min.`, after != null && `danach: ${after} Min.`].filter(Boolean).join(' · ') || 'Gespeichert');
 });
+// Im Dialog live zeigen, wie lang die Pausen werden
+function periodPreview() {
+  const f = $('form', dlgPeriod), i = periodIndex;
+  const s = toMinutes(f.start.value), e = toMinutes(f.end.value);
+  if (!f.start.value || !f.end.value) return;
+  const parts = [];
+  if (i > 0) parts.push(`Pause davor: ${s - toMinutes(state.periods[i - 1].end)} Min.`);
+  if (i < state.periods.length - 1) parts.push(`Pause danach: ${f.shift.checked ? gapAfter(null, i) : toMinutes(state.periods[i + 1].start) - e} Min.`);
+  parts.push(`Stunde: ${e - s} Min.`);
+  $('#period-msg').textContent = parts.join(' · ');
+}
+['start', 'end', 'shift'].forEach((n) => $('form', dlgPeriod)[n].addEventListener('input', periodPreview));
 
 /* Hausaufgabe */
 let editingHomework = null;
@@ -3885,7 +3947,31 @@ $('#calc-kind').addEventListener('change', calcResult);
 
 /* ---------- Ausfall und Vertretung ---------- */
 function changeKey(date, l) { return `${date}|${l.start}`; }
-function changeOf(date, l) { return state.changes[changeKey(date, l)] || classChangeOf(date, l); }
+function changeOf(date, l) {
+  const own = state.changes[changeKey(date, l)];
+  if (own && own.type === 'normal') return null; // regulären Entfall an diesem Tag aufgehoben
+  return own || classChangeOf(date, l) || regularSkip(date, l);
+}
+// Regulärer Entfall: Stunde fällt in bestimmten Wochen immer aus
+const SKIP_OPTIONS = { '': 'Nie', even: 'In geraden Kalenderwochen', odd: 'In ungeraden Kalenderwochen', A: 'In der A-Woche', B: 'In der B-Woche' };
+function isoWeekNo(d) {
+  const t = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()));
+  const day = t.getUTCDay() || 7;
+  t.setUTCDate(t.getUTCDate() + 4 - day);
+  const y0 = new Date(Date.UTC(t.getUTCFullYear(), 0, 1));
+  return Math.ceil(((t - y0) / 86400000 + 1) / 7);
+}
+function skipsOn(cell, date) {
+  const sk = cell && cell.skip;
+  if (!sk) return false;
+  const d = parseIso(date);
+  if (sk === 'even' || sk === 'odd') return (isoWeekNo(d) % 2 === 0) === (sk === 'even');
+  if (sk === 'A' || sk === 'B') return weekOf(d) === sk;
+  return false;
+}
+function regularSkip(date, l) {
+  return l && l.cell && skipsOn(l.cell, date) ? { type: 'ausfall', note: `Regulärer Entfall (${SKIP_OPTIONS[l.cell.skip].replace(/^In /, 'in ')})`, auto: true } : null;
+}
 // Vertretungen aus der Klasse gelten für alle, die den Klassen-Stundenplan nutzen
 function classFollowing() {
   const k = state.klasse;
@@ -3931,7 +4017,8 @@ setupDialog(dlgChange, (action, f) => {
     note: f.note.value.trim(),
   } : null;
   if (!changeCtx.classOnly) {
-    if (!entry) delete state.changes[changeCtx.key];
+    if (!entry && regularSkip(changeCtx.date, changeCtx.l)) state.changes[changeCtx.key] = { type: 'normal' };
+    else if (!entry) delete state.changes[changeCtx.key];
     else state.changes[changeCtx.key] = entry;
   }
   const toClass = changeCtx.classOnly || (classFollowing() && f.forClass.checked);
@@ -4102,7 +4189,7 @@ function planCard(e) {
   );
 }
 function renderPlans() {
-  const limit = iso(addDays(new Date(), 10));
+  const limit = iso(addDays(new Date(), 21));
   const tests = state.events.filter((e) => PLAN_TYPES.includes(e.type) && e.date > todayIso() && e.date <= limit)
     .sort((a, b) => a.date.localeCompare(b.date));
   $('#today-plan').replaceChildren(...tests.map(planCard).filter(Boolean));

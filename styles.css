@@ -1779,3 +1779,10 @@ dialog.focus-dlg[open] { animation: focusIn .6s var(--ease-spring, ease) both; }
 .color-hint { width: 100%; margin: 0; color: var(--muted); }
 @media (max-width: 360px) { .tabbar button { font-size: 8.5px; } .tabbar .ti { font-size: 17px; } .calc-tabs button { font-size: 10.5px; padding: 7px 1px; } }
 @media (max-width: 360px) { .tabbar button > span:last-child { letter-spacing: -.2px; } }
+/* Tests bei Heute 2.29 */
+.tests-card { margin-bottom: 14px; }
+.test-list li { display: flex; align-items: center; gap: 12px; border-left: 4px solid var(--c); padding-left: 10px; }
+.test-count { display: flex; flex-direction: column; align-items: center; min-width: 40px; padding: 4px 6px; border-radius: 12px; background: color-mix(in srgb, var(--c) 14%, transparent); }
+.test-count b { font-size: 20px; line-height: 1; color: var(--c); }
+.test-count i { font-style: normal; font-size: 10.5px; color: var(--muted); }
+.test-list .main { flex: 1; min-width: 0; }
