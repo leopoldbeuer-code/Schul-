@@ -6471,3 +6471,16 @@ $('#na-yes').addEventListener('click', async () => {
 });
 $('#dlg-notify-ask').addEventListener('cancel', () => naLater(3));
 setTimeout(maybeAskNotify, 15000);
+
+// Firmenlogo auf dem Anmeldebildschirm nur zeigen, wenn es ganz hineinpasst
+(function fitLoginLogo() {
+  const logo = document.querySelector('.login-logo');
+  if (!logo) return;
+  const fit = () => {
+    logo.classList.remove('no-room');
+    if (logo.scrollHeight > logo.clientHeight + 1 || logo.clientHeight < 140) logo.classList.add('no-room');
+  };
+  if ('ResizeObserver' in window) new ResizeObserver(fit).observe(logo);
+  window.addEventListener('resize', fit);
+  fit();
+})();

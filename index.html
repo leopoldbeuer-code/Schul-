@@ -27,7 +27,7 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icons/icon-192.png" type="image/png">
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-  <link rel="stylesheet" href="styles.css?v=2.49">
+  <link rel="stylesheet" href="styles.css?v=2.50">
   <script>
     /* Farbe sofort setzen, damit beim Laden nichts hell aufblitzt */
     try { var s = (JSON.parse(localStorage.getItem('schulplaner.v1')) || {}).settings || {}, t = s.theme || 'auto';
@@ -52,6 +52,17 @@
   <!-- Anmeldung -->
   <div id="login" class="login" hidden>
     <div class="login-img" id="login-img"></div>
+    <div class="login-logo" aria-label="M.O.L DOC – From Vibe to Venture – by Leopold Beuer">
+      <svg class="ml-mono" viewBox="0 0 200 110" aria-hidden="true">
+        <defs><linearGradient id="mlSilver" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#ffffff"/><stop offset=".45" stop-color="#e9e6f5"/><stop offset=".55" stop-color="#b9b3cf"/><stop offset="1" stop-color="#f4f2fb"/>
+        </linearGradient></defs>
+        <text x="100" y="92" text-anchor="middle" font-family="'Cormorant Garamond','Playfair Display',Didot,'Bodoni 72',Georgia,'Times New Roman',serif" font-size="104" font-weight="500" letter-spacing="-10" fill="url(#mlSilver)">MD</text>
+      </svg>
+      <div class="ml-name">M&thinsp;.&thinsp;O&thinsp;.&thinsp;L&ensp;DOC</div>
+      <div class="ml-slogan"><span></span>FROM VIBE TO VENTURE<span></span></div>
+      <div class="ml-by">by Leopold Beuer</div>
+    </div>
     <div class="login-sheet">
       <div class="login-brand">
         <img src="icons/icon-192.png" alt="" width="52" height="52">
@@ -554,7 +565,7 @@
         </div>
       </div>
       <p class="center"><button class="btn" id="feedback-btn" type="button">💬 Fehler melden oder Idee schicken</button></p>
-      <p class="muted small center">NextClassmate · Version 2.49 <span class="beta-badge">Beta</span></p>
+      <p class="muted small center">NextClassmate · Version 2.50 <span class="beta-badge">Beta</span></p>
     </section>
   </main>
 
@@ -1019,17 +1030,17 @@
   <datalist id="subject-options"></datalist>
   <div id="toast" role="status" aria-live="polite"></div>
 
-  <script src="config.js?v=2.49"></script>
-  <script src="app.js?v=2.49"></script>
-  <script src="calc.js?v=2.49"></script>
-  <script src="calc2.js?v=2.49"></script>
-  <script src="music.js?v=2.49"></script>
-  <script src="mathsprint.js?v=2.49"></script>
-  <script src="geo-data.js?v=2.49"></script>
-  <script src="faecher.js?v=2.49"></script>
-  <script src="lernspiele.js?v=2.49"></script>
-  <script src="geo-world.js?v=2.49"></script>
-  <script src="geo.js?v=2.49"></script>
-  <script src="mascot.js?v=2.49"></script>
+  <script src="config.js?v=2.50"></script>
+  <script src="app.js?v=2.50"></script>
+  <script src="calc.js?v=2.50"></script>
+  <script src="calc2.js?v=2.50"></script>
+  <script src="music.js?v=2.50"></script>
+  <script src="mathsprint.js?v=2.50"></script>
+  <script src="geo-data.js?v=2.50"></script>
+  <script src="faecher.js?v=2.50"></script>
+  <script src="lernspiele.js?v=2.50"></script>
+  <script src="geo-world.js?v=2.50"></script>
+  <script src="geo.js?v=2.50"></script>
+  <script src="mascot.js?v=2.50"></script>
 </body>
 </html>
