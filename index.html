@@ -27,7 +27,7 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icons/icon-192.png" type="image/png">
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-  <link rel="stylesheet" href="styles.css?v=2.31">
+  <link rel="stylesheet" href="styles.css?v=2.32">
 </head>
 <body>
   <!-- Altersabfrage beim ersten Öffnen -->
@@ -188,10 +188,10 @@
     <section id="view-timetable" class="view" data-title="Stundenplan" hidden>
       <div class="segmented" id="tt-week" hidden></div>
       <p class="muted hint">Tippe auf ein Feld, um ein Fach einzutragen. Tippe links auf eine Uhrzeit, um sie zu ändern, oder auf eine Pause, um sie für alle Tage oder einen Tag einzustellen.</p>
-      <div id="tt-daytimes"></div>
       <div class="table-wrap">
         <table id="timetable" class="timetable"></table>
       </div>
+      <div id="tt-daytimes"></div>
       <div class="row gap wrap tt-actions">
         <button id="tt-period-add" class="btn">＋ Stunde hinzufügen</button>
         <button id="tt-period-remove" class="btn">Letzte Stunde entfernen</button>
@@ -522,7 +522,7 @@
           <a class="legal-link" href="rechtliches.html#nutzung"><span>📜</span><b>Nutzungsbedingungen</b><small>Regeln, auch für die Klasse</small></a>
         </div>
       </div>
-      <p class="muted small center">NextClassmate · Version 2.31</p>
+      <p class="muted small center">NextClassmate · Version 2.32</p>
     </section>
   </main>
 
@@ -532,10 +532,11 @@
     <button data-view="timetable" title="Stundenplan"><span class="ti">▦</span><span>Plan</span></button>
     <button data-view="homework" title="Hausaufgaben"><span class="ti">✎</span><span>Aufgaben</span></button>
     <button data-view="cards"><span class="ti">❏</span><span>Lernen</span></button>
-    <button data-view="font" title="Meine Schrift"><span class="ti">✍︎</span><span>Schrift</span></button>
     <button data-view="klasse"><span class="ti">☺︎</span><span>Klasse</span></button>
     <button data-view="grades"><span class="ti">★</span><span>Noten</span></button>
+    <button data-view="font" title="Meine Schrift"><span class="ti">✍︎</span><span>Schrift</span></button>
     <button data-view="calc" title="Taschenrechner"><span class="ti">∑</span><span>Rechner</span></button>
+    <button data-view="music" title="Musik"><span class="ti">♪</span><span>Musik</span></button>
   </nav>
 
   <!-- Dialog: Stundenplan-Feld -->
@@ -622,7 +623,7 @@
           <button type="button" data-kind="muendlich">Mündlich</button>
         </div>
         <div class="g-values" id="g-values"></div>
-        <input name="label" placeholder="Wofür? z. B. Klassenarbeit 1 (optional)" autocomplete="off">
+        <div class="g-meta"><input name="label" placeholder="Wofür? z. B. Klassenarbeit 1 (optional)" autocomplete="off"><label class="g-date-new" title="Wann hast du die Note bekommen?">📅<input name="gdate" type="date"></label></div>
       </div>
       <details class="g-calc" id="g-calc">
         <summary>🎯 Welche Note brauche ich?</summary>
@@ -659,6 +660,7 @@
       <label>Aufgabe<textarea name="text" rows="3" placeholder="z. B. Buch S. 42, Nr. 3"></textarea></label>
       <label>Fällig am<input name="due" type="date"></label>
       <p id="homework-due-hint" class="muted small"></p>
+      <label class="check-label cal-check"><input type="checkbox" name="tocal" style="width:auto"> 📅 Auch in meinen Kalender eintragen (mit Erinnerung am Vortag)</label>
       <div class="dlg-actions">
         <button value="delete" class="btn danger-text" id="homework-delete">Löschen</button>
         <span class="spacer"></span>
@@ -686,6 +688,7 @@
       <label>Datum<input name="date" type="date"></label>
       <label>Themen (eins pro Zeile)<textarea name="note" rows="4" placeholder="z. B.&#10;Bruchrechnen&#10;Prozentrechnung"></textarea></label>
       <label>Titel (optional)<input name="title" autocomplete="off" placeholder="z. B. Vokabeltest Unit 3"></label>
+      <label class="check-label cal-check"><input type="checkbox" name="tocal" style="width:auto"> 📅 Auch in meinen Kalender eintragen (mit Erinnerung am Vortag)</label>
       <div class="dlg-actions">
         <button value="delete" class="btn danger-text" id="event-delete">Löschen</button>
         <span class="spacer"></span>
@@ -729,6 +732,9 @@
       <p class="muted small" id="tv-date"></p>
       <h3 class="mini">Themen</h3>
       <ul id="tv-topics" class="tv-topics"></ul>
+      <div class="cal-row"><span class="muted small">In den Kalender:</span>
+        <button type="button" class="btn small-btn" id="tv-ics">📅 iPhone/Apple</button>
+        <button type="button" class="btn small-btn" id="tv-gcal">Google</button></div>
       <div class="dlg-actions">
         <button value="edit" class="btn">Bearbeiten</button>
         <span class="spacer"></span>
@@ -892,11 +898,11 @@
   <datalist id="subject-options"></datalist>
   <div id="toast" role="status" aria-live="polite"></div>
 
-  <script src="config.js?v=2.31"></script>
-  <script src="app.js?v=2.31"></script>
-  <script src="calc.js?v=2.31"></script>
-  <script src="calc2.js?v=2.31"></script>
-  <script src="music.js?v=2.31"></script>
-  <script src="mascot.js?v=2.31"></script>
+  <script src="config.js?v=2.32"></script>
+  <script src="app.js?v=2.32"></script>
+  <script src="calc.js?v=2.32"></script>
+  <script src="calc2.js?v=2.32"></script>
+  <script src="music.js?v=2.32"></script>
+  <script src="mascot.js?v=2.32"></script>
 </body>
 </html>

@@ -37,8 +37,8 @@ function loadMath() {
 
 /* ---------- Eingabe vorbereiten und Ergebnis formatieren ---------- */
 const DEG = Math.PI / 180;
-function angleScope(extra = {}) {
-  if (calc.angle !== 'deg') return { ...extra };
+function angleScope(extra = {}, mode = calc.angle) {
+  if (mode !== 'deg') return { ...extra };
   const num = (x) => (typeof x === 'number' ? x : M.number(x));
   return {
     sin: (x) => fixTiny(Math.sin(num(x) * DEG)), cos: (x) => fixTiny(Math.cos(num(x) * DEG)), tan: (x) => {
@@ -70,7 +70,8 @@ function prep(raw) {
     .replace(/;/g, ',')                         // log(8; 2) -> Trennzeichen
     .replace(/\bAns\b|\bans\b/g, `(${calc.ans})`)
     .replace(/\bln\(/g, '__LN__(').replace(/\blg\(/g, 'log10(').replace(/\blog\(/g, '__LOG__(')
-    .replace(/__LN__\(/g, 'log(').replace(/\be\^/g, 'exp(1)^');
+    .replace(/__LN__\(/g, 'log(').replace(/(\d)e\^/g, '$1*e^').replace(/\be\^/g, 'exp(1)^')
+    .replace(/\|([^|]+)\|/g, 'abs($1)');         // |x| -> Betrag
   // log(x) = Zehnerlogarithmus, log(x; b) = Logarithmus zur Basis b
   e = e.replace(/__LOG__\(/g, 'logb(').replace(/__C__/g, ',').replace(/__R__/g, ';');
   // fehlende schließende Klammern ergänzen (wie viele Taschenrechner)
@@ -420,12 +421,17 @@ function solveSystem(eqs) {
 /* --- 3. Graph --- */
 const GRAPH_COLORS = ['#6d4ee6', '#0ea5e9', '#f97316'];
 const GRAPH_NAMES = ['f', 'g', 'h'];
+// Der Graph hat eine eigene Winkel-Einstellung (Standard: Bogenmaß, wie im Mathebuch)
+function gAngle() { return (calc.x && calc.x.gAngle) || 'rad'; }
+function hasTrig() { return calc.fx.some((f) => /\b(a?(sin|cos|tan))\b/.test(f)); }
+// Im Gradmaß ist die x-Achse gestaucht (1 Kästchen = 45°), sonst sieht man von sin(x) nur einen Strich
+function gxk() { return gAngle() === 'deg' && hasTrig() ? 1 / 45 : 1; }
 function graphFns() {
   return calc.fx.map((src, i) => {
     if (!src.trim()) return null;
     try {
       const c = M.compile(prep(src.replace(/^\s*[fgh]\s*\(\s*x\s*\)\s*=/, '').replace(/^\s*y\s*=/, '')));
-      const scope = angleScope({ logb });
+      const scope = angleScope({ logb, ...(typeof CALC_FNS !== 'undefined' ? CALC_FNS : {}) }, gAngle());
       const fn = (x) => { scope.x = x; const v = c.evaluate(scope); return typeof v === 'number' ? v : NaN; };
       fn(0.5);
       return { i, fn, color: GRAPH_COLORS[i], name: GRAPH_NAMES[i] };
@@ -447,7 +453,7 @@ function renderGraph() {
       el('button', { class: 'btn small-btn', onclick: () => zoomGraph(1.5) }, '＋ Zoom'),
       el('button', { class: 'btn small-btn', onclick: () => zoomGraph(1 / 1.5) }, '− Zoom'),
       el('button', { class: 'btn small-btn', onclick: () => { calc.view = { cx: 0, cy: 0, scale: 40 }; drawGraph(); renderGraphInfo(); } }, 'Zurücksetzen'),
-      el('button', { class: 'btn small-btn', onclick: () => { calc.angle = calc.angle === 'deg' ? 'rad' : 'deg'; saveCalc(); renderCalc(); } }, calc.angle === 'deg' ? 'Winkel: Grad' : 'Winkel: Bogenmaß')),
+      el('button', { class: 'btn small-btn', title: 'Gilt für sin, cos und tan im Graphen', onclick: () => { calc.x = calc.x || {}; calc.x.gAngle = gAngle() === 'deg' ? 'rad' : 'deg'; calc.view.cx = 0; saveCalc(); renderCalc(); } }, gAngle() === 'deg' ? 'Winkel: Grad (°)' : 'Winkel: Bogenmaß (π)')),
     el('p', { class: 'muted small' }, 'Tippe auf eine Kurve für genaue Werte. Mit einem Finger verschieben, mit zwei Fingern zoomen.'));
   const info = el('div', { id: 'graph-info' });
   setTimeout(() => { setupGraphEvents(canvas); renderGraphInfo(); }, 0);
@@ -467,26 +473,39 @@ function drawGraph() {
   const ctx = c.getContext('2d');
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   const { cx, cy, scale } = calc.view;
-  const X = (x) => w / 2 + (x - cx) * scale, Y = (y) => h / 2 - (y - cy) * scale;
-  const ux = (px) => cx + (px - w / 2) / scale;
+  const sx = scale * gxk();
+  const X = (x) => w / 2 + (x - cx) * sx, Y = (y) => h / 2 - (y - cy) * scale;
+  const ux = (px) => cx + (px - w / 2) / sx;
   const css = getComputedStyle(document.documentElement);
   const ink = css.getPropertyValue('--text').trim() || '#222', muted = css.getPropertyValue('--muted').trim() || '#888';
   ctx.fillStyle = css.getPropertyValue('--card').trim() || '#fff'; ctx.fillRect(0, 0, w, h);
   // Gitter mit passendem Abstand
-  const raw = 60 / scale, pow = 10 ** Math.floor(Math.log10(raw));
-  const step = [1, 2, 5, 10].map((m) => m * pow).find((s) => s >= raw);
+  const niceStep = (raw) => { const pow = 10 ** Math.floor(Math.log10(raw)); return [1, 2, 5, 10].map((m) => m * pow).find((s) => s >= raw); };
+  const step = niceStep(60 / scale);
+  // x-Achse: im Bogenmaß mit Trigonometrie in Vielfachen von π, im Gradmaß in 15°, 30°, 45°, 90° ...
+  const piAxis = gAngle() === 'rad' && hasTrig() && 60 / sx > 0.3 && 60 / sx < 20;
+  let stepX = niceStep(60 / sx);
+  if (piAxis) stepX = Math.PI * ([0.25, 0.5, 1, 2, 4].find((m) => m * Math.PI >= 60 / sx) || 4);
+  else if (gxk() !== 1) stepX = [15, 30, 45, 90, 180, 360, 720].find((d) => d >= 60 / sx) || stepX;
+  const piLabel = (x) => {
+    const q = Math.round((x / Math.PI) * 4); // in Vierteln von π
+    const g = (a, b) => (b ? g(b, a % b) : a), d = g(Math.abs(q), 4), n = q / d, den = 4 / d;
+    const num = n === 1 ? 'π' : n === -1 ? '−π' : `${String(n).replace('-', '−')}π`;
+    return den === 1 ? num : `${num}/${den}`;
+  };
+  const xLabel = (x) => piAxis ? piLabel(x) : gxk() !== 1 ? `${fmtNum(+x.toPrecision(6))}°` : fmtNum(+x.toPrecision(6));
   ctx.lineWidth = 1; ctx.font = '11px system-ui, sans-serif';
-  const x0 = Math.ceil(ux(0) / step) * step, x1 = ux(w);
+  const x0 = Math.ceil(ux(0) / stepX) * stepX, x1 = ux(w);
   const yTop = cy + h / 2 / scale, yBot = cy - h / 2 / scale;
   ctx.strokeStyle = 'rgba(128,128,160,.15)';
-  for (let x = x0; x <= x1; x += step) { ctx.beginPath(); ctx.moveTo(X(x), 0); ctx.lineTo(X(x), h); ctx.stroke(); }
+  for (let x = x0; x <= x1; x += stepX) { ctx.beginPath(); ctx.moveTo(X(x), 0); ctx.lineTo(X(x), h); ctx.stroke(); }
   for (let y = Math.ceil(yBot / step) * step; y <= yTop; y += step) { ctx.beginPath(); ctx.moveTo(0, Y(y)); ctx.lineTo(w, Y(y)); ctx.stroke(); }
   // Achsen
   ctx.strokeStyle = 'rgba(128,128,160,.7)'; ctx.lineWidth = 1.4;
   const ax = Math.min(Math.max(Y(0), 0), h), ay = Math.min(Math.max(X(0), 0), w);
   ctx.beginPath(); ctx.moveTo(0, ax); ctx.lineTo(w, ax); ctx.moveTo(ay, 0); ctx.lineTo(ay, h); ctx.stroke();
   ctx.fillStyle = muted;
-  for (let x = x0; x <= x1; x += step) if (Math.abs(x) > step / 2) ctx.fillText(fmtNum(+x.toPrecision(6)), X(x) + 3, Math.min(ax + 13, h - 4));
+  for (let x = x0; x <= x1; x += stepX) if (Math.abs(x) > stepX / 2) ctx.fillText(xLabel(x), X(x) + 3, Math.min(ax + 13, h - 4));
   for (let y = Math.ceil(yBot / step) * step; y <= yTop; y += step) if (Math.abs(y) > step / 2) ctx.fillText(fmtNum(+y.toPrecision(6)), Math.min(ay + 4, w - 30), Y(y) - 3);
   ctx.fillStyle = ink; ctx.font = 'bold 12px system-ui, sans-serif';
   ctx.fillText('x', w - 12, ax - 6); ctx.fillText('y', ay + 6, 12);
@@ -561,9 +580,10 @@ let graphHover = null, graphPoints = [];
 function zoomGraph(f, px, py) {
   const v = calc.view, { w, h } = graphSize();
   if (px !== undefined) { // um den Finger herum zoomen
-    const ux = v.cx + (px - w / 2) / v.scale, uy = v.cy - (py - h / 2) / v.scale;
+    const k = gxk();
+    const ux = v.cx + (px - w / 2) / (v.scale * k), uy = v.cy - (py - h / 2) / v.scale;
     v.scale = Math.min(Math.max(v.scale * f, 0.5), 5000);
-    v.cx = ux - (px - w / 2) / v.scale; v.cy = uy + (py - h / 2) / v.scale;
+    v.cx = ux - (px - w / 2) / (v.scale * k); v.cy = uy + (py - h / 2) / v.scale;
   } else v.scale = Math.min(Math.max(v.scale * f, 0.5), 5000);
   drawGraph(); renderGraphInfo();
 }
@@ -580,7 +600,7 @@ function setupGraphEvents(c) {
     }
     const dx = e.offsetX - last[0], dy = e.offsetY - last[1];
     if (Math.abs(dx) + Math.abs(dy) > 2) moved = true;
-    if (moved) { calc.view.cx -= dx / calc.view.scale; calc.view.cy += dy / calc.view.scale; last = [e.offsetX, e.offsetY]; graphHover = null; drawGraph(); }
+    if (moved) { calc.view.cx -= dx / (calc.view.scale * gxk()); calc.view.cy += dy / calc.view.scale; last = [e.offsetX, e.offsetY]; graphHover = null; drawGraph(); }
   });
   const up = (e) => { pts.delete(e.pointerId); if (pts.size < 2) pinch = null; if (!moved) hoverAt(e.offsetX, e.offsetY); else renderGraphInfo(); };
   c.addEventListener('pointerup', up); c.addEventListener('pointercancel', up);
@@ -589,7 +609,7 @@ function setupGraphEvents(c) {
 }
 function hoverAt(px, py) {
   const { w, h } = graphSize(); const v = calc.view;
-  const x = v.cx + (px - w / 2) / v.scale;
+  const x = v.cx + (px - w / 2) / (v.scale * gxk());
   let best = null;
   for (const g of graphFns()) {
     if (!g || !g.fn) continue;
@@ -606,7 +626,7 @@ function renderGraphInfo() {
   if (!box) return;
   const fns = graphFns();
   const v = calc.view, { w } = graphSize();
-  const a = v.cx - w / 2 / v.scale, b = v.cx + w / 2 / v.scale;
+  const a = v.cx - w / 2 / (v.scale * gxk()), b = v.cx + w / 2 / (v.scale * gxk());
   graphPoints = [];
   const cards = [];
   for (const g of fns) {
@@ -614,6 +634,9 @@ function renderGraphInfo() {
     if (g.err) { cards.push(el('div', { class: 'card fx-info', style: `--c:${g.color}` }, el('b', {}, `${g.name}(x): `), el('span', { class: 'eq-err' }, g.err))); continue; }
     const roots = findRoots(g.fn, a, b, 4000);
     const ext = findExtrema(g.fn, a, b);
+    // doppelte Nullstellen (Kurve berührt die x-Achse nur, z. B. x² oder (x−1)²) haben keinen Vorzeichenwechsel
+    ext.forEach((p) => { if (Math.abs(p.y) < 1e-7 && !roots.some((r) => Math.abs(r - p.x) < 1e-4)) { p.y = 0; roots.push(p.x); } });
+    roots.sort((p, q) => p - q);
     const y0 = g.fn(0);
     roots.forEach((x) => graphPoints.push({ x, y: 0, color: g.color }));
     ext.forEach((p) => graphPoints.push({ ...p, color: g.color }));

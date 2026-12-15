@@ -459,6 +459,7 @@ darkQuery.addEventListener('change', applyTheme);
 let currentView = 'today';
 
 function showView(name) {
+  if (name !== currentView && typeof endPreview === 'function') endPreview(false); // Vorschau beim Wechseln beenden
   currentView = name;
   $$('.view').forEach((v) => (v.hidden = v.id !== `view-${name}`));
   $$('.tabbar button').forEach((b) => b.classList.toggle('active', b.dataset.view === name));
@@ -705,12 +706,20 @@ function renderTiles() {
   const tDays = nextTest ? daysBetween(todayIso(), nextTest.date) : null;
   $('#today-tiles').replaceChildren(
     tile('t-hw', '✎', open.length, open.length === 1 ? 'Aufgabe offen' : 'Aufgaben offen', soon ? `${soon} bis morgen` : 'nichts Dringendes', () => showView('homework')),
-    tile('t-test', '📝', nextTest ? (tDays === 0 ? 'Heute' : tDays) : '–', nextTest ? (tDays === 0 ? (EVENT_TYPES[nextTest.type] || 'Test') : tDays === 1 ? 'Tag bis zum Test' : 'Tage bis zum Test') : 'Kein Test', nextTest ? nextTest.subject || nextTest.title : 'entspannt 😎', () => (nextTest ? viewTest(nextTest) : openEvent())),
+    (() => {
+      const t = tile('t-test', '📝', nextTest ? (tDays === 0 ? 'Heute' : tDays) : '–', nextTest ? (tDays === 0 ? (EVENT_TYPES[nextTest.type] || 'Test') : tDays === 1 ? 'Tag bis zum Test' : 'Tage bis zum Test') : 'Kein Test', nextTest ? nextTest.subject || nextTest.title : 'entspannt 😎', () => (nextTest ? viewTest(nextTest) : openEvent()));
+      // ＋ direkt in der Kachel: neuen Test eintragen, auch wenn schon einer da ist
+      t.append(el('span', { class: 'tile-plus', role: 'button', tabindex: '0', 'aria-label': 'Neuen Test eintragen', title: 'Neuen Test eintragen',
+        onclick: (e) => { e.stopPropagation(); openEvent(); }, onkeydown: (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); openEvent(); } } }, '＋'));
+      return t;
+    })(),
     tile('t-cards', '❏', due, due === 1 ? 'Karte fällig' : 'Karten fällig', due ? 'jetzt lernen ›' : 'alles gelernt', () => showView('cards')),
     tile('t-streak', '🔥', st, st === 1 ? 'Tag in Folge' : 'Tage in Folge', `Level ${lv.level} · ${lv.name}`, () => showView('rewards')),
   );
 }
 // Gleitende Markierung unter dem aktiven Tab
+// Ausblend-Rand rechts weg, sobald man ganz nach rechts gescrollt hat
+$('.tabbar').addEventListener('scroll', (e) => { const t = e.currentTarget; t.classList.toggle('end', t.scrollLeft + t.clientWidth >= t.scrollWidth - 4); }, { passive: true });
 function moveTabIndicator() {
   const ind = $('.tab-ind');
   const btn = $('.tabbar button.active');
@@ -719,7 +728,10 @@ function moveTabIndicator() {
   const bar = $('.tabbar').getBoundingClientRect(), r = btn.getBoundingClientRect();
   ind.style.opacity = '1';
   ind.style.width = `${r.width - 8}px`;
-  ind.style.transform = `translateX(${r.left - bar.left + 4}px)`;
+  const tb = $('.tabbar');
+  ind.style.transform = `translateX(${r.left - bar.left + tb.scrollLeft + 4}px)`;
+  // bei vielen Tabs (schmales Handy) den aktiven Tab ins Bild holen
+  if (tb.scrollWidth > tb.clientWidth + 2 && (r.left < bar.left || r.right > bar.right)) tb.scrollTo({ left: tb.scrollLeft + (r.left - bar.left) - (bar.width - r.width) / 2, behavior: 'smooth' });
 }
 window.addEventListener('resize', moveTabIndicator);
 function renderHero(now) {
@@ -1413,12 +1425,15 @@ setupDialog(dlgHomework, (action, f) => {
   const subject = existing || subjectRaw;
   ensureSubject(subject);
   const due = f.due.value || todayIso();
+  let savedHw = editingHomework;
   if (editingHomework) {
     Object.assign(editingHomework, { subject, text, due });
   } else {
-    state.homework.push({ id: uid(), subject, text, due, done: false, created: new Date().toISOString() });
+    savedHw = { id: uid(), subject, text, due, done: false, created: new Date().toISOString() };
+    state.homework.push(savedHw);
     toast('Hausaufgabe gespeichert');
   }
+  if (f.tocal.checked) setTimeout(() => addToCalendar(calItem('hw', savedHw)), 0);
   save(); render();
 });
 
@@ -1437,6 +1452,47 @@ function openEvent(e = null, preset = null) {
   f.note.value = e ? e.note || '' : '';
   dlgEvent.showModal();
 }
+/* ---------- Kalender: Tests und Hausaufgaben in den eigenen Kalender ---------- */
+// .ics-Datei: öffnet sich auf dem iPhone direkt im Apple-Kalender, funktioniert auch mit Outlook und Android
+const icsEsc = (t) => String(t || '').replace(/\\/g, '\\\\').replace(/\n/g, '\\n').replace(/([,;])/g, '\\$1');
+const icsDay = (d) => d.replace(/-/g, '');
+const nextDayIso = (d) => { const x = parseIso(d); x.setDate(x.getDate() + 1); return iso(x); };
+function calItem(kind, x) {
+  if (kind === 'test') {
+    const title = x.title || [EVENT_TYPES[x.type], x.subject].filter(Boolean).join(' ') || 'Test';
+    const topics = typeof topicsOf === 'function' ? topicsOf(x) : [];
+    return { id: x.id, date: x.date, title: `📝 ${title}`, desc: [topics.length ? 'Themen: ' + topics.join(', ') : '', x.note || ''].filter(Boolean).join('\n') };
+  }
+  return { id: x.id, date: x.due, title: `✎ ${[x.subject, x.text].filter(Boolean).join(': ') || 'Hausaufgabe'}`, desc: 'Hausaufgabe aus NextClassmate' };
+}
+function addToCalendar(item) {
+  const stamp = new Date().toISOString().replace(/[-:]/g, '').replace(/\.\d+/, '');
+  const ics = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//NextClassmate//DE', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH',
+    'BEGIN:VEVENT', `UID:${item.id || uid()}@nextclassmate`, `DTSTAMP:${stamp}`,
+    `DTSTART;VALUE=DATE:${icsDay(item.date)}`, `DTEND;VALUE=DATE:${icsDay(nextDayIso(item.date))}`,
+    `SUMMARY:${icsEsc(item.title)}`, item.desc ? `DESCRIPTION:${icsEsc(item.desc)}` : null,
+    'BEGIN:VALARM', 'ACTION:DISPLAY', `DESCRIPTION:${icsEsc(item.title)}`, 'TRIGGER:-PT6H', 'END:VALARM', // Vortag 18 Uhr
+    'END:VEVENT', 'END:VCALENDAR'].filter(Boolean).join('\r\n');
+  const name = `${item.title.replace(/[^\wäöüÄÖÜß -]+/g, '').trim().slice(0, 40) || 'Termin'}.ics`;
+  const ios = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  if (ios) { location.href = 'data:text/calendar;charset=utf-8,' + encodeURIComponent(ics); return; }
+  const a = el('a', { href: URL.createObjectURL(new Blob([ics], { type: 'text/calendar' })), download: name });
+  document.body.append(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+  toast('Kalender-Datei geladen. Öffne sie, um den Termin einzutragen.');
+}
+function googleCalendarUrl(item) {
+  const q = new URLSearchParams({ action: 'TEMPLATE', text: item.title, dates: `${icsDay(item.date)}/${icsDay(nextDayIso(item.date))}`, details: item.desc || '' });
+  return `https://calendar.google.com/calendar/render?${q}`;
+}
+$('#tv-ics').addEventListener('click', () => viewingTest && addToCalendar(calItem('test', viewingTest)));
+$('#tv-gcal').addEventListener('click', () => viewingTest && window.open(googleCalendarUrl(calItem('test', viewingTest)), '_blank', 'noopener'));
+// Häkchen „Auch in meinen Kalender“ merkt sich die letzte Wahl
+['#dlg-event', '#dlg-homework'].forEach((id) => {
+  const cb = $(`${id} input[name=tocal]`);
+  cb.addEventListener('change', () => { state.settings.toCal = cb.checked; save(); });
+  $(id).addEventListener('toggle', () => { cb.checked = !!state.settings.toCal; });
+  new MutationObserver(() => { if ($(id).open) cb.checked = !!state.settings.toCal; }).observe($(id), { attributes: true, attributeFilter: ['open'] });
+});
 setupDialog(dlgEvent, (action, f) => {
   if (action === 'delete' && editingEvent) {
     state.events = state.events.filter((x) => x.id !== editingEvent.id);
@@ -1455,9 +1511,11 @@ setupDialog(dlgEvent, (action, f) => {
     date: f.date.value || todayIso(),
     note: f.note.value.trim(),
   };
+  let saved = editingEvent;
   if (editingEvent) Object.assign(editingEvent, data);
-  else { state.events.push({ id: uid(), ...data }); toast('Test gespeichert'); }
+  else { saved = { id: uid(), ...data }; state.events.push(saved); toast('Test gespeichert'); }
   save(); render();
+  if (f.tocal.checked) addToCalendar(calItem('test', saved));
 });
 
 /* ---------- Sicherungscode ---------- */
@@ -2168,6 +2226,7 @@ function openGrades(subject) {
   $('#g-tag').style.setProperty('--c', subjectColor(subject));
   $('#g-tag').textContent = '';
   $('form', dlgGrades).label.value = '';
+  $('form', dlgGrades).gdate.value = todayIso();
   renderGradeDialog();
   dlgGrades.showModal();
 }
@@ -2181,7 +2240,8 @@ function renderGradeDialog() {
   $('#g-list').replaceChildren(...(a.grades.length ? a.grades.map((g) => el('li', {},
     el('span', { class: `g-chip ${g.kind}` }, String(g.value)),
     el('span', { class: 'main' }, el('b', {}, g.kind === 'schriftlich' ? 'Schriftlich' : 'Mündlich'), g.label ? ` · ${g.label}` : '',
-      el('span', { class: 'muted small' }, ` · ${formatDate(g.date, false)}`)),
+      el('label', { class: 'g-date', title: 'Datum ändern' }, el('input', { type: 'date', value: g.date || todayIso(), 'aria-label': 'Datum der Note',
+        onchange: (e) => { if (!e.target.value) return; g.date = e.target.value; save(); renderGradeDialog(); renderGrades(); toast('Datum geändert ✓'); } }))),
     el('button', { type: 'button', class: 'btn danger-text', onclick: () => {
       state.grades = state.grades.filter((x) => x.id !== g.id); save(); renderGradeDialog(); renderGrades();
     } }, 'Löschen'),
@@ -2200,7 +2260,7 @@ function renderGradeDialog() {
 }
 function addGrade(v) {
   const f = $('form', dlgGrades);
-  state.grades.push({ id: uid(), subject: gradeSubject, value: v, scale: gradeScale(), kind: gradeKind, label: f.label.value.trim(), date: todayIso() });
+  state.grades.push({ id: uid(), subject: gradeSubject, value: v, scale: gradeScale(), kind: gradeKind, label: f.label.value.trim(), date: f.gdate.value || todayIso() });
   f.label.value = '';
   save(); renderGradeDialog(); renderGrades();
   toast(`Note ${v} eingetragen`);
@@ -2467,12 +2527,32 @@ function spend(price, what) {
   toast(`${what} gekauft!`);
   return true;
 }
+/* Vorschau vor dem Kaufen: sofort ausprobieren, dann kaufen oder abbrechen */
+let shopPreview = null;
+function previewBuy({ name, price, apply, revert, buy }) {
+  endPreview(false);
+  apply();
+  const bar = el('div', { class: 'preview-bar', role: 'dialog', 'aria-label': 'Vorschau' },
+    el('div', { class: 'pv-text' }, el('b', {}, `👀 Vorschau: ${name}`), el('span', {}, `${price} 🪙 · Du hast ${state.rewards.coins} 🪙`)),
+    el('button', { class: 'btn', onclick: () => endPreview(false) }, 'Abbrechen'),
+    el('button', { class: 'btn primary', onclick: () => { const ok = spend(price, name); if (!ok) return; shopPreview.bought = true; buy(); endPreview(true); confetti(40); } }, 'Kaufen'));
+  document.body.append(bar);
+  shopPreview = { bar, revert, bought: false };
+  document.body.classList.add('previewing');
+  buzz(6);
+}
+function endPreview(bought) {
+  if (!shopPreview) return;
+  const p = shopPreview; shopPreview = null;
+  document.body.classList.remove('previewing');
+  p.bar.classList.add('out'); setTimeout(() => p.bar.remove(), 250);
+  if (!bought) p.revert();
+}
 function buyAccent(a) {
-  if (!confirm(`Die Farbe „${ACCENT_NAMES[a]}“ für ${ACCENT_PRICE} Münzen kaufen? Du hast ${state.rewards.coins} 🪙.`)) return;
-  if (!spend(ACCENT_PRICE, `Farbe ${ACCENT_NAMES[a]}`)) return;
-  state.rewards.ownedAccents.push(a);
-  state.settings.accent = a;
-  save(); applyTheme(); render();
+  previewBuy({ name: `Farbe ${ACCENT_NAMES[a]}`, price: ACCENT_PRICE,
+    apply: () => { document.documentElement.dataset.accent = a; },
+    revert: () => applyTheme(),
+    buy: () => { state.rewards.ownedAccents.push(a); state.settings.accent = a; save(); applyTheme(); render(); } });
 }
 function buyTree(t) {
   if (!spend(t.price, t.name)) return;
@@ -3439,11 +3519,11 @@ function choosePattern(k) {
 }
 function buyPattern(k) {
   const p = PATTERNS[k];
-  if (!confirm(`Den Hintergrund „${p.name}“ für ${p.price} Münzen freischalten? Du hast ${state.rewards.coins} 🪙.`)) return;
-  if (!spend(p.price, `Hintergrund ${p.name}`)) return;
-  ownedPatterns().push(k);
-  state.settings.pattern = k;
-  save(); applyPattern(); render();
+  const withPattern = (key, fn) => { const old = state.settings.pattern; state.settings.pattern = key; try { fn(); } finally { state.settings.pattern = old; } };
+  previewBuy({ name: `Hintergrund ${p.name}`, price: p.price,
+    apply: () => withPattern(k, applyPattern),
+    revert: () => applyPattern(),
+    buy: () => { ownedPatterns().push(k); state.settings.pattern = k; save(); applyPattern(); render(); } });
 }
 function renderPatternPicker() {
   const cur = state.settings.pattern || 'orbs';
@@ -5339,17 +5419,21 @@ function ownedCharts() {
   if (!Array.isArray(r.ownedCharts)) r.ownedCharts = ['bars', 'radar'];
   return r.ownedCharts;
 }
+let chartPreview = null;
 function currentChart() {
+  if (chartPreview) return chartPreview;
   const c = state.gradeSettings.chart;
   return ownedCharts().includes(c) ? c : 'radar';
 }
 function pickChart(c) {
   if (!ownedCharts().includes(c.id)) {
-    if (!confirm(`Diagramm „${c.name}“ für ${c.price} Münzen freischalten? Du hast ${state.rewards.coins} 🪙.`)) return;
-    if (!spend(c.price, `Diagramm ${c.name}`)) return;
-    ownedCharts().push(c.id);
-    confetti(30);
+    previewBuy({ name: `Diagramm ${c.name}`, price: c.price,
+      apply: () => { chartPreview = c.id; renderGrades(); },
+      revert: () => { chartPreview = null; renderGrades(); },
+      buy: () => { chartPreview = null; ownedCharts().push(c.id); state.gradeSettings.chart = c.id; save(); renderGrades(); } });
+    return;
   }
+  endPreview(false);
   state.gradeSettings.chart = c.id;
   save(); buzz(8); renderGrades();
 }
@@ -5427,7 +5511,10 @@ function gradeTimeline(avgs, scale) {
   const dates = all.map((g) => parseIso(g.date || todayIso()).getTime());
   const min = Math.min(...dates), max = Math.max(...dates), span = Math.max(1, max - min);
   const W = 520, H = 230, L = 30, R = 14, T = 14, B = 28;
-  const x = (d) => L + ((parseIso(d || todayIso()).getTime() - min) / span) * (W - L - R);
+  // Alle Noten am selben Tag? Dann nebeneinander in der Reihenfolge, statt alle auf einem Punkt
+  const sameDay = new Set(dates).size < 2;
+  const order = all.slice().sort((p, q) => (p.date || '').localeCompare(q.date || ''));
+  const xOf = (g) => sameDay ? L + ((order.indexOf(g) + 0.5) / order.length) * (W - L - R) : L + ((parseIso(g.date || todayIso()).getTime() - min) / span) * (W - L - R);
   const y = (g) => T + (1 - goodness(gradeNumber(g), scale)) * (H - T - B);
   const ticks = scale === 'punkte' ? [0, 5, 10, 15] : [1, 2, 3, 4, 5, 6];
   let svg = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Verlauf">`;
@@ -5435,11 +5522,12 @@ function gradeTimeline(avgs, scale) {
   rows.forEach((a) => {
     const pts = a.grades.slice().sort((p, q) => (p.date || '').localeCompare(q.date || ''));
     const col = subjectColor(a.name);
-    if (pts.length > 1) svg += `<path class="g-line" pathLength="1" d="${pts.map((g, i) => `${i ? 'L' : 'M'}${x(g.date).toFixed(1)},${y(g).toFixed(1)}`).join(' ')}" fill="none" stroke="${col}" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>`;
-    pts.forEach((g) => { svg += `<circle cx="${x(g.date).toFixed(1)}" cy="${y(g).toFixed(1)}" r="4" fill="${col}" stroke="var(--card)" stroke-width="2"><title>${escapeHtml(a.name)} · ${g.value} · ${formatDate(g.date, false)}</title></circle>`; });
+    if (pts.length > 1) svg += `<path class="g-line" pathLength="1" d="${pts.map((g, i) => `${i ? 'L' : 'M'}${xOf(g).toFixed(1)},${y(g).toFixed(1)}`).join(' ')}" fill="none" stroke="${col}" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>`;
+    pts.forEach((g) => { svg += `<circle cx="${xOf(g).toFixed(1)}" cy="${y(g).toFixed(1)}" r="4" fill="${col}" stroke="var(--card)" stroke-width="2"><title>${escapeHtml(a.name)} · ${g.value} · ${formatDate(g.date, false)}</title></circle>`; });
   });
   svg += `<text x="${L}" y="${H - 6}" class="axis">${formatDate(iso(new Date(min)), false)}</text><text x="${W - R}" y="${H - 6}" text-anchor="end" class="axis">${formatDate(iso(new Date(max)), false)}</text>`;
   svg += '</svg><div class="tl-legend">' + rows.map((a) => `<span><i style="background:${subjectColor(a.name)}"></i>${escapeHtml(a.name)}</span>`).join('') + '</div>';
+  if (sameDay) svg += '<p class="tl-hint">💡 Alle Noten haben das gleiche Datum, deshalb siehst du noch keinen echten Verlauf. Tippe auf ein Fach und bei einer Note auf das Datum, um einzutragen, wann du sie bekommen hast.</p>';
   return svg;
 }
 

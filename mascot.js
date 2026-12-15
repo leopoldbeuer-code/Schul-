@@ -20,36 +20,66 @@ const FLIX_TIPS = {
   any: ['Du machst das super! ⭐', 'Trink mal einen Schluck Wasser. 💧', 'Kleine Pause? Dein Gehirn sagt danke. 🌿', 'Ich bin Flix! Tipp mich an, wenn du einen Tipp willst.'],
 };
 
-// Flix als gezeichneter Fuchs (SVG), damit er sich bewegen kann: Schwanz, Ohren, Augen
-const FLIX_SVG = `<svg viewBox="0 0 100 100" aria-hidden="true">
+// Flix als gezeichneter Fuchs (SVG): Schattierung, Arme, Augenbrauen und viele Gesichter
+const FLIX_SVG = `<svg viewBox="0 0 120 120" aria-hidden="true">
   <defs>
-    <linearGradient id="fxO" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fb923c"/><stop offset="1" stop-color="#ea580c"/></linearGradient>
-    <linearGradient id="fxT" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#ea580c"/><stop offset="1" stop-color="#fb923c"/></linearGradient>
+    <radialGradient id="fxHead" cx=".45" cy=".35" r=".75"><stop offset="0" stop-color="#ffb066"/><stop offset=".55" stop-color="#f97316"/><stop offset="1" stop-color="#c2410c"/></radialGradient>
+    <radialGradient id="fxBody" cx=".4" cy=".3" r=".8"><stop offset="0" stop-color="#fb923c"/><stop offset="1" stop-color="#c2410c"/></radialGradient>
+    <linearGradient id="fxEar" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3b1406"/><stop offset=".26" stop-color="#5c1f08"/><stop offset=".3" stop-color="#ea580c"/><stop offset="1" stop-color="#f97316"/></linearGradient>
+    <linearGradient id="fxTail" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#c2410c"/><stop offset=".6" stop-color="#f97316"/><stop offset="1" stop-color="#fdba74"/></linearGradient>
+    <linearGradient id="fxFur" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#fde8d4"/></linearGradient>
+    <radialGradient id="fxIris" cx=".5" cy=".6" r=".6"><stop offset="0" stop-color="#8a4a1c"/><stop offset=".6" stop-color="#3a1a08"/><stop offset="1" stop-color="#140602"/></radialGradient>
+    <radialGradient id="fxGlow" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#fde047" stop-opacity=".9"/><stop offset="1" stop-color="#fde047" stop-opacity="0"/></radialGradient>
   </defs>
-  <ellipse class="fx-shadow" cx="50" cy="98" rx="24" ry="3"/>
-  <g class="fx-tail"><path d="M62 90 Q95 94 92 62 Q90 48 79 46 Q86 70 60 80 Z" fill="url(#fxT)"/><path d="M92 62 Q90 48 79 46 Q82 55 85 66 Q89 66 92 62 Z" fill="#fff7ed"/></g>
-  <g class="fx-body"><ellipse cx="50" cy="84" rx="20" ry="14" fill="url(#fxO)"/><ellipse cx="50" cy="88" rx="11" ry="9" fill="#fff7ed"/>
-    <ellipse class="fx-paw fx-paw-l" cx="40" cy="96" rx="6" ry="3.4" fill="#7c2d12"/><ellipse class="fx-paw fx-paw-r" cx="60" cy="96" rx="6" ry="3.4" fill="#7c2d12"/></g>
-  <g class="fx-head">
-    <g class="fx-ear fx-ear-l"><path d="M27 35 L21 6 L44 27 Z" fill="url(#fxO)"/><path d="M29 29 L25 14 L37 26 Z" fill="#431407"/></g>
-    <g class="fx-ear fx-ear-r"><path d="M73 35 L79 6 L56 27 Z" fill="url(#fxO)"/><path d="M71 29 L75 14 L63 26 Z" fill="#431407"/></g>
-    <path d="M20 40 Q21 26 35 25 L50 29 L65 25 Q79 26 80 40 Q80 58 50 71 Q20 58 20 40 Z" fill="url(#fxO)"/>
-    <path d="M24 45 Q36 46 44 56 Q48 63 50 71 Q28 63 24 45 Z M76 45 Q64 46 56 56 Q52 63 50 71 Q72 63 76 45 Z" fill="#fff7ed"/>
-    <circle class="fx-blush" cx="31" cy="53" r="3.6"/><circle class="fx-blush" cx="69" cy="53" r="3.6"/>
-    <g class="fx-eyes">
-      <g class="fx-open"><ellipse class="fx-eye" cx="38" cy="43" rx="3.8" ry="4.8"/><ellipse class="fx-eye" cx="62" cy="43" rx="3.8" ry="4.8"/>
-        <g class="fx-pupil"><circle cx="39.3" cy="41.2" r="1.4" fill="#fff"/><circle cx="63.3" cy="41.2" r="1.4" fill="#fff"/></g></g>
-      <g class="fx-happy"><path d="M33.5 45 Q38 38.5 42.5 45"/><path d="M57.5 45 Q62 38.5 66.5 45"/></g>
-      <g class="fx-sleep"><path d="M34 44 Q38 47 42 44"/><path d="M58 44 Q62 47 66 44"/></g>
-    </g>
-    <ellipse cx="50" cy="61" rx="3.8" ry="2.8" fill="#1c0a03"/>
-    <path class="fx-mouth" d="M45.5 64.5 Q50 68.5 54.5 64.5"/>
+  <ellipse class="fx-shadow" cx="60" cy="117" rx="30" ry="3.5"/>
+  <g class="fx-all"><g class="fx-tailw"><g class="fx-tail">
+    <path fill="url(#fxTail)" d="M76 106 Q100 110 104 86 Q106 70 96 60 Q92 78 78 94 Z"><animate attributeName="d" dur="2.4s" repeatCount="indefinite" calcMode="spline" keySplines=".45 0 .55 1;.45 0 .55 1" values="M76 106 Q100 110 104 86 Q106 70 96 60 Q92 78 78 94 Z;M76 106 Q106 104 110 80 Q110 62 101 55 Q99 76 78 94 Z;M76 106 Q100 110 104 86 Q106 70 96 60 Q92 78 78 94 Z"/></path>
+    <path fill="url(#fxFur)" d="M104 86 Q106 70 96 60 Q94 70 97 78 Q100 83 104 86 Z"><animate attributeName="d" dur="2.4s" repeatCount="indefinite" calcMode="spline" keySplines=".45 0 .55 1;.45 0 .55 1" values="M104 86 Q106 70 96 60 Q94 70 97 78 Q100 83 104 86 Z;M110 80 Q110 62 101 55 Q100 66 102 73 Q106 77 110 80 Z;M104 86 Q106 70 96 60 Q94 70 97 78 Q100 83 104 86 Z"/></path>
+  </g></g>
+  <g class="fx-body">
+    <path fill="url(#fxBody)" d="M40 112 Q35 90 46 80 Q60 73 74 80 Q85 90 80 112 Z"/>
+    <path fill="url(#fxFur)" d="M48 82 Q60 77 72 82 Q75 96 66 108 L63 103 L60 110 L57 103 L54 108 Q45 96 48 82 Z"/>
+    <ellipse cx="49" cy="113" rx="8.5" ry="4.6" fill="#3b1406"/><ellipse cx="71" cy="113" rx="8.5" ry="4.6" fill="#3b1406"/>
+    <ellipse cx="47" cy="111.6" rx="3.5" ry="1.4" fill="#fff" opacity=".18"/><ellipse cx="69" cy="111.6" rx="3.5" ry="1.4" fill="#fff" opacity=".18"/>
+    <g class="fx-prop fx-hold"><path fill="#f43f5e" d="M60 104 l-8-8 c-4-5 3-11 8-5 c5-6 12 0 8 5 z"/><ellipse cx="55" cy="93.5" rx="2" ry="1.3" fill="#fff" opacity=".6"/></g>
   </g>
-  <g class="fx-fx">
-    <text class="fx-z" x="74" y="22">z</text><text class="fx-z fx-z2" x="82" y="12">z</text>
-    <path class="fx-heart" d="M82 26 c-3-5-10-2-7 3 l7 7 l7-7 c3-5-4-8-7-3 z"/>
-    <path class="fx-star fx-s1" d="M12 20 l2 5 5 .5 -4 3 1.5 5 -4.5-3 -4.5 3 1.5-5 -4-3 5-.5 z"/>
-    <path class="fx-star fx-s2" d="M86 30 l1.5 3.5 3.5 .4 -2.7 2.2 1 3.6 -3.3-2 -3.3 2 1-3.6 -2.7-2.2 3.5-.4 z"/>
+  <g class="fx-head">
+    <g class="fx-ear fx-ear-l"><path fill="url(#fxEar)" d="M31 42 L25 7 Q28 4 32 7 L53 30 Z"/><path fill="#fcd9c0" d="M33 36 L29 15 L46 30 Z"/><path fill="#e9a27a" d="M34 34 L31 19 L42 30 Z" opacity=".6"/></g>
+    <g class="fx-ear fx-ear-r"><path fill="url(#fxEar)" d="M89 42 L95 7 Q92 4 88 7 L67 30 Z"/><path fill="#fcd9c0" d="M87 36 L91 15 L74 30 Z"/><path fill="#e9a27a" d="M86 34 L89 19 L78 30 Z" opacity=".6"/></g>
+    <path fill="url(#fxHead)" d="M28 48 Q28 30 44 27 L60 31 L76 27 Q92 30 92 48 Q93 56 99 60 Q91 62 87 66 Q77 79 60 83 Q43 79 33 66 Q29 62 21 60 Q27 56 28 48 Z"/>
+    <path fill="#c2410c" opacity=".45" d="M53 30 Q60 41 67 30 Q60 34 53 30 Z"/>
+    <path fill="url(#fxFur)" d="M34 55 Q46 53 54 63 Q58 70 60 83 Q43 79 33 66 Q29 62 22 60 Q30 59 34 55 Z M86 55 Q74 53 66 63 Q62 70 60 83 Q77 79 87 66 Q91 62 98 60 Q90 59 86 55 Z"/>
+    <ellipse class="fx-blush" cx="38" cy="63" rx="5.5" ry="3.2"/><ellipse class="fx-blush" cx="82" cy="63" rx="5.5" ry="3.2"/>
+    <g class="fx-brows"><path class="fx-brow fx-brow-l" d="M41 40 Q47 36.5 53 39"/><path class="fx-brow fx-brow-r" d="M67 39 Q73 36.5 79 40"/></g>
+    <g class="fx-eyes">
+      <g class="fx-e fx-e-open"><g class="fx-look">
+        <ellipse cx="47" cy="50" rx="5.2" ry="6.4" fill="url(#fxIris)"/><ellipse cx="73" cy="50" rx="5.2" ry="6.4" fill="url(#fxIris)"/>
+        <circle cx="49" cy="47.4" r="2" fill="#fff"/><circle cx="75" cy="47.4" r="2" fill="#fff"/>
+        <circle cx="45.4" cy="52.6" r=".9" fill="#fff" opacity=".8"/><circle cx="71.4" cy="52.6" r=".9" fill="#fff" opacity=".8"/></g></g>
+      <g class="fx-e fx-e-wide"><ellipse cx="47" cy="50" rx="6.4" ry="7.8" fill="#fff"/><ellipse cx="73" cy="50" rx="6.4" ry="7.8" fill="#fff"/>
+        <circle cx="47" cy="51" r="4" fill="url(#fxIris)"/><circle cx="73" cy="51" r="4" fill="url(#fxIris)"/><circle cx="48.4" cy="49.4" r="1.4" fill="#fff"/><circle cx="74.4" cy="49.4" r="1.4" fill="#fff"/></g>
+      <g class="fx-e fx-e-happy fx-line"><path d="M41.5 52 Q47 44.5 52.5 52"/><path d="M67.5 52 Q73 44.5 78.5 52"/></g>
+      <g class="fx-e fx-e-closed fx-line"><path d="M42 50 Q47 54.5 52 50"/><path d="M68 50 Q73 54.5 78 50"/></g>
+      <g class="fx-e fx-e-love"><path fill="#f43f5e" d="M47 56 l-6-6 c-3-4 2.5-8.5 6-4 c3.5-4.5 9 0 6 4 z"/><path fill="#f43f5e" d="M73 56 l-6-6 c-3-4 2.5-8.5 6-4 c3.5-4.5 9 0 6 4 z"/><circle cx="44" cy="47.6" r="1.1" fill="#fff"/><circle cx="70" cy="47.6" r="1.1" fill="#fff"/></g>
+    </g>
+    <ellipse cx="60" cy="66.5" rx="4.8" ry="3.4" fill="#1c0a03"/><ellipse cx="58.5" cy="65.3" rx="1.5" ry=".8" fill="#fff" opacity=".55"/>
+    <g class="fx-m fx-m-smile fx-line"><path d="M54 70.5 Q57 73.5 60 70.5 Q63 73.5 66 70.5"/></g>
+    <g class="fx-m fx-m-laugh"><path fill="#7f1d1d" d="M53 70 Q60 83 67 70 Q60 72.5 53 70 Z"/><path fill="#fb7185" d="M56 76 Q60 80.5 64 76 Q60 74 56 76 Z"/></g>
+    <g class="fx-m fx-m-o"><ellipse cx="60" cy="73.5" rx="3" ry="3.8" fill="#7f1d1d"/></g>
+    <g class="fx-m fx-m-sad fx-line"><path d="M55 74.5 Q60 71 65 74.5"/></g>
+  </g>
+  <g class="fx-arm fx-arm-l"><path fill="#c2410c" d="M46 83 Q39 91 40 101 Q44 105 48 101 Q48 93 51 87 Z"/><circle cx="43.5" cy="102" r="4.8" fill="#3b1406"/></g>
+  <g class="fx-arm fx-arm-r"><path fill="#c2410c" d="M74 83 Q81 91 80 101 Q76 105 72 101 Q72 93 69 87 Z"/><circle cx="76.5" cy="102" r="4.8" fill="#3b1406"/></g>
+  </g>
+  <g class="fx-props">
+    <g class="fx-prop fx-bulb"><circle cx="100" cy="20" r="13" fill="url(#fxGlow)"/><path fill="#fde047" stroke="#ca8a04" stroke-width="1" d="M100 11 a7 7 0 0 1 4 12.7 v2.3 h-8 v-2.3 A7 7 0 0 1 100 11 z"/><rect x="96.5" y="26.5" width="7" height="3" rx="1" fill="#94a3b8"/><path d="M98 17 q2-3 4 0" stroke="#fff" stroke-width="1.2" fill="none" opacity=".8"/></g>
+    <g class="fx-prop fx-q"><text x="94" y="24">?</text></g>
+    <text class="fx-prop fx-z" x="88" y="26">z</text><text class="fx-prop fx-z fx-z2" x="97" y="15">Z</text>
+    <path class="fx-prop fx-heart" d="M100 30 l-6-6 c-3-4 2.5-8.5 6-4 c3.5-4.5 9 0 6 4 z"/>
+    <path class="fx-prop fx-star fx-s1" d="M14 30 l2.4 5.6 6 .6 -4.6 3.8 1.5 5.8 -5.3-3.2 -5.3 3.2 1.5-5.8 -4.6-3.8 6-.6 z"/>
+    <path class="fx-prop fx-star fx-s2" d="M104 40 l1.8 4 4.4 .5 -3.3 2.8 1 4.2 -3.9-2.3 -3.9 2.3 1-4.2 -3.3-2.8 4.4-.5 z"/>
+    <path class="fx-prop fx-star fx-s3" d="M24 8 l1.4 3.2 3.4 .4 -2.6 2.2 .8 3.3 -3-1.8 -3 1.8 .8-3.3 -2.6-2.2 3.4-.4 z"/>
+    <path class="fx-prop fx-sweat" d="M90 34 q4 6 0 8 q-4-2 0-8 z" fill="#7dd3fc"/>
   </g>
 </svg>`;
 function flixEl() {
@@ -83,7 +113,7 @@ function flixDrag(fox, w) {
     if (moved && Math.abs(dx) > 60) {
       flix.side = (dx < 0) ? 'left' : 'right'; saveFlix();
       w.classList.toggle('left', flix.side === 'left');
-      flixSay(flix.side === 'left' ? 'Hier links ist es auch gemütlich! 🦊' : 'Zurück nach rechts! 🦊', 'jump', { force: true });
+      flixSay(flix.side === 'left' ? 'Hier links ist es auch gemütlich! 🦊' : 'Zurück nach rechts! 🦊', 'wave', { force: true });
     }
   };
   fox.addEventListener('pointerup', end); fox.addEventListener('pointercancel', end);
@@ -111,19 +141,38 @@ function flixSay(text, mood = 'happy', { force = false, ms = 4200 } = {}) {
   const w = flixEl();
   if (w.hidden) return;
   const b = $('.flix-bubble', w);
-  $('.flix-text', w).textContent = text;
+  flixType($('.flix-text', w), text);
   b.hidden = false;
   w.dataset.mood = mood; w.classList.remove('sleepy');
   w.classList.remove('react'); void w.offsetWidth; w.classList.add('react');
   clearTimeout(flixTimer);
-  flixTimer = setTimeout(() => { b.hidden = true; w.dataset.mood = ''; }, ms);
+  flixTimer = setTimeout(() => { b.hidden = true; w.dataset.mood = ''; }, ms + text.length * 22);
+}
+// Text erscheint Buchstabe für Buchstabe, wie beim Tippen
+let flixTypeT = null;
+function flixType(node, text) {
+  clearInterval(flixTypeT);
+  node.setAttribute('aria-label', text);
+  const chars = [...text];
+  let n = 0;
+  const cur = el('span', { class: 'cur' });
+  const step = () => {
+    n = Math.min(chars.length, n + 2);
+    node.replaceChildren(chars.slice(0, n).join(''), ...(n < chars.length ? [cur] : []));
+    if (n >= chars.length) clearInterval(flixTypeT);
+  };
+  step();
+  flixTypeT = setInterval(step, 28);
 }
 function flixTap() {
   const list = [...(FLIX_TIPS[currentView] || []), ...FLIX_TIPS.any];
-  buzz?.(6);
-  const b = $('#flix .flix-bubble');
+  if (typeof buzz === 'function') buzz(6);
+  const w = $('#flix'), b = $('#flix .flix-bubble');
   if (b && !b.hidden && Date.now() - flix.lastTalk < 600) return;
-  flixSay(flixPick(list), 'happy', { force: true });
+  flix.taps = (flix.taps || 0) + 1;
+  if (flix.wasSleepy) { flix.wasSleepy = false; return flixSay(flixPick(['Huch! Ich war kurz eingenickt. 😳', 'Bin wach, bin wach! 🦊💨']), 'wow', { force: true }); }
+  if (flix.taps % 5 === 0) return flixSay(flixPick(['Hihi, das kitzelt! 😆', 'Hey, nicht so doll! 😄', 'Boop! 👃']), 'giggle', { force: true });
+  flixSay(flixPick(list), 'tip', { force: true });
 }
 
 /* --- Reaktionen auf Aktionen: bestehende Funktionen sanft erweitern --- */
@@ -137,7 +186,8 @@ function flixTap() {
     const h = state.homework.find((x) => x.id === id);
     if (h && h.done) {
       const left = state.homework.filter((x) => !x.done).length;
-      flixSay(left ? flixPick(['Abgehakt! Weiter so! 🎉', 'Yes! Eine weniger! ✅', 'Stark gemacht! 💪']) : 'Alles erledigt! Zeit für Freizeit! 🥳', 'jump', { force: true });
+      if (left) flixSay(flixPick(['Abgehakt! Weiter so! 🎉', 'Yes! Eine weniger! ✅', 'Stark gemacht! 💪']), 'jump', { force: true });
+      else flixSay('Alles erledigt! Ich bin so stolz auf dich! 🥰', 'love', { force: true });
     }
   });
   wrap('startFocus', ([min]) => { flix.pending = { text: flixPick([`${min} Minuten, du schaffst das! 💪`, 'Handy weg, Kopf an. Los geht’s! 🚀', 'Ich drück dir die Pfoten! 🐾']), mood: 'cheer' }; });
@@ -148,7 +198,8 @@ function flixTap() {
       : { text: flixPick(['Kopf hoch! Eine Note sagt nicht, wer du bist. 🦊💛', 'Nicht schlimm. Schau mit dem Notenrechner, was du brauchst. Wir schaffen das zusammen!']), mood: 'comfort' };
   });
   wrap('buyFreeze', () => flixSay('Serien-Schutz gekauft! Jetzt bist du abgesichert. 🛡️', 'happy', { force: true }));
-  wrap('commitCalc', () => { if (Math.random() < 0.12) flixSay(flixPick(['Gerechnet! 🧮', 'Mathe-Profi! ➗']), 'happy'); });
+  wrap('redeemVoucher', (a, r) => { if (r) flixSay('Wow, so viele Münzen! 🤩🪙', 'wow', { force: true }); });
+  wrap('commitCalc', () => { if (Math.random() < 0.12) flixSay(flixPick(['Gerechnet! 🧮', 'Mathe-Profi! ➗', 'Hmm, lass mich mitdenken … 🤔']), 'think'); });
   // Nachricht zeigen, sobald ein Fenster (Dialog, Fokus) wieder zu ist
   document.addEventListener('close', () => {
     setTimeout(() => {
@@ -188,13 +239,16 @@ window.addEventListener('scroll', () => {
     // einmal am Tag sagt Flix den Spruch des Tages
     if (flix.quoteDay !== today && typeof dailyQuote === 'function') {
       flix.quoteDay = today; saveFlix();
-      flixSay(`${hi} Mein Spruch für heute: „${dailyQuote()}“`, 'jump', { ms: 7500 });
-    } else flixSay(hi, 'jump');
+      flixSay(`${hi} Mein Spruch für heute: „${dailyQuote()}“`, 'wave', { ms: 6000 });
+    } else flixSay(hi, 'wave');
   }, 2500);
   // Augen schauen dahin, wo man tippt
   window.addEventListener('pointerdown', (e) => {
     flix.lastAct = Date.now();
     const w = $('#flix'); if (!w || w.hidden) return;
+    // Tippen irgendwo anders: Sprechblase sofort weg, damit sie nie im Weg ist
+    if (!w.contains(e.target)) { const bb = $('.flix-bubble', w); if (!bb.hidden && Date.now() - flix.lastTalk > 400) { bb.hidden = true; clearTimeout(flixTimer); if (!w.dataset.idle) w.dataset.mood = ''; } }
+    if (w.classList.contains('sleepy')) flix.wasSleepy = true;
     w.classList.remove('sleepy');
     const r = $('.flix-fox', w).getBoundingClientRect();
     const dx = e.clientX - (r.left + r.width / 2), dy = e.clientY - (r.top + r.height * 0.4);
@@ -209,8 +263,55 @@ window.addEventListener('scroll', () => {
   }, 5000);
   // Einstellungen: Schalter
   const t = $('#flix-toggle');
-  if (t) { t.checked = flix.on; t.addEventListener('change', () => { setFlix(t.checked); if (t.checked) flixSay('Da bin ich wieder! 🦊', 'jump', { force: true }); }); }
+  if (t) { t.checked = flix.on; t.addEventListener('change', () => { setFlix(t.checked); if (t.checked) flixSay('Da bin ich wieder! 🦊', 'wave', { force: true }); }); }
   // Login, Tutorial usw. beobachten
   new MutationObserver(flixVisible).observe(document.body, { attributes: true, attributeFilter: ['class'] });
   ['#tutorial', '#age-gate', '#login'].forEach((s) => { const n = $(s); if (n) new MutationObserver(flixVisible).observe(n, { attributes: true, attributeFilter: ['hidden'] }); });
+})();
+
+/* --- Passiv-aktiv: Flix macht ab und zu von sich aus etwas, ohne zu stören --- */
+const FLIX_IDLE = ['look', 'look', 'stretch', 'wave', 'hop', 'peek', 'walk', 'spin', 'scratch'];
+let flixScrollAt = 0;
+window.addEventListener('scroll', () => { flixScrollAt = Date.now(); }, { passive: true });
+function flixBusy(w) {
+  return !w || w.hidden || !$('.flix-bubble', w).hidden || w.classList.contains('sleepy') || w.dataset.idle || document.querySelector('dialog[open]') || Date.now() - flixScrollAt < 3000 || document.hidden;
+}
+function flixIdle(kind) {
+  const w = $('#flix');
+  if (flixBusy(w)) return;
+  kind = kind || flixPick(FLIX_IDLE);
+  const fox = $('.flix-fox', w);
+  const done = (ms) => setTimeout(() => { delete w.dataset.idle; if ($('.flix-bubble', w).hidden) w.dataset.mood = ''; w.classList.remove('react'); }, ms);
+  w.dataset.idle = kind;
+  if (kind === 'walk') {
+    // läuft unten zur anderen Seite (hinter der Tab-Leiste vorbei, also über keinem Inhalt)
+    const toLeft = !w.classList.contains('left');
+    const dist = window.innerWidth - fox.offsetWidth - 16;
+    w.classList.add('walking', toLeft ? 'walk-l' : 'walk-r');
+    fox.style.transition = 'transform 2.6s cubic-bezier(.45,.05,.55,.95)';
+    fox.style.transform = `translateX(${toLeft ? -dist : dist}px)`;
+    setTimeout(() => {
+      fox.style.transition = 'none'; fox.style.transform = '';
+      w.classList.toggle('left', toLeft); flix.side = toLeft ? 'left' : 'right'; saveFlix();
+      w.classList.remove('walking', 'walk-l', 'walk-r');
+      void fox.offsetWidth; fox.style.transition = '';
+      w.dataset.mood = 'wave'; done(1600);
+    }, 2650);
+    return;
+  }
+  if (kind === 'peek') {
+    // duckt sich hinter die Tab-Leiste und schaut dann wieder hervor
+    w.classList.add('peek');
+    setTimeout(() => { w.classList.remove('peek'); w.dataset.mood = 'wow'; w.classList.add('react'); }, 2200);
+    done(3300);
+    return;
+  }
+  const map = { stretch: 'stretch', wave: 'wave', hop: 'happy', spin: 'spin', scratch: 'think', look: 'look' };
+  w.dataset.mood = map[kind];
+  w.classList.remove('react'); void w.offsetWidth; w.classList.add('react');
+  done(kind === 'look' ? 3200 : 1900);
+}
+(function flixIdleLoop() {
+  const next = () => setTimeout(() => { try { flixIdle(); } catch (e) { /* nie stören */ } next(); }, 18000 + Math.random() * 22000);
+  next();
 })();
