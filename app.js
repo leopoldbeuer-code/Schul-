@@ -863,6 +863,7 @@ function renderEvents() {
 
 /* Einstellungen */
 function renderSettings() {
+  renderInstallCard();
   renderNotifyInfo();
   renderPatternPicker();
   renderBackupInfo();
@@ -2440,7 +2441,19 @@ applyPattern();
 const NOTIFY_KEY = 'schulplaner.notified';
 let swReg = null;
 if ('serviceWorker' in navigator) {
-  navigator.serviceWorker.register('sw.js').then((r) => { swReg = r; }).catch(() => {});
+  navigator.serviceWorker.register('sw.js').then((r) => { swReg = r; r.update().catch(() => {}); }).catch(() => {});
+}
+window.addEventListener('offline', () => toast('Offline – keine Sorge, alles funktioniert weiter'));
+window.addEventListener('online', () => toast('Wieder online ✓'));
+// Hinweis zum Installieren, solange die App im Browser läuft
+function renderInstallCard() {
+  const card = $('#install-card');
+  if (!card) return;
+  card.hidden = isStandalone();
+  const ios = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  $('#install-steps').replaceChildren(...(ios
+    ? ['Tippe in Safari unten (iPhone) bzw. oben (iPad) auf das Teilen-Symbol ⬆︎.', 'Wähle „Zum Home-Bildschirm“.', 'Tippe auf „Hinzufügen“. Fertig!']
+    : ['Öffne das Browser-Menü (⋮ oder ⋯).', 'Wähle „App installieren“ oder „Zum Startbildschirm hinzufügen“.', 'Bestätigen. Fertig!']).map((t) => el('li', {}, t)));
 }
 function isStandalone() {
   return window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;

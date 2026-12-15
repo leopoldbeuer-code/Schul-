@@ -1426,3 +1426,6 @@ dialog::backdrop { background: rgba(12, 8, 30, .35); backdrop-filter: blur(6px);
 .b-name { fill: #fff; font-weight: 600; opacity: .9; }
 .tl-legend { display: flex; flex-wrap: wrap; gap: 6px 14px; justify-content: center; margin-top: 6px; font-size: 13px; color: var(--muted); }
 .tl-legend span { display: flex; align-items: center; gap: 6px; }
+.install-card { border: 1.5px solid color-mix(in srgb, var(--accent) 40%, transparent); }
+.install-card ol { margin: 6px 0 0; padding-left: 22px; }
+.install-card li { margin: 4px 0; }
