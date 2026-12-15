@@ -5109,7 +5109,14 @@ function renderKlasse() {
             withBusy(e.currentTarget, async () => {
               const r = await ClassStore.join(code.value.trim().toUpperCase());
               toast(r.msg);
-              if (r.ok) { confetti(40); renderKlasse(); }
+              if (r.ok) {
+                confetti(40); renderKlasse();
+                // Gibt es schon einen Klassen-Stundenplan? Dann gleich anbieten
+                const t = state.klasse.cls && state.klasse.cls.timetable;
+                if (t && state.klasse.adoptedPlan !== t.id) setTimeout(() => {
+                  if (confirm(`Die Klasse hat schon einen Stundenplan${t.by ? ` (von ${t.by})` : ''}. Willst du ihn gleich übernehmen? Deinen eigenen kannst du später zurückholen.`)) adoptClassPlan(true);
+                }, 400);
+              }
             });
           } }, 'Beitreten')),
         el('div', { class: 'card' },
@@ -5119,7 +5126,11 @@ function renderKlasse() {
           el('button', { class: 'btn primary full', onclick: (e) => {
             if (name.value.trim().length < 2) { toast('Gib der Klasse einen Namen'); return; }
             withBusy(e.currentTarget, async () => {
-              try { await ClassStore.create(name.value.trim(), desc.value.trim()); confetti(40); renderKlasse(); }
+              try {
+                await ClassStore.create(name.value.trim(), desc.value.trim()); confetti(40); renderKlasse();
+                // Faul-Modus: eigenen Stundenplan direkt für alle hochladen
+                if (hasOwnPlan()) setTimeout(() => { if (confirm('Deinen Stundenplan gleich für die Klasse hochladen? Dann kann ihn jeder in der Klasse sehen und mit einem Tipp übernehmen.')) shareClassPlan(); }, 400);
+              }
               catch (x) { toast(classErrorText(x)); }
             });
           } }, 'Gründen und Code bekommen'))));
@@ -5194,9 +5205,9 @@ function withPlan(snap, fn) {
   }
 }
 function hasOwnPlan() { return Object.values(state.timetable).some((c) => c && c.subject); }
-function adoptClassPlan() {
+function adoptClassPlan(asked = false) {
   const k = state.klasse, snap = k.cls.timetable;
-  if (hasOwnPlan() && k.adoptedPlan !== snap.id && !confirm('Dein jetziger Stundenplan wird durch den der Klasse ersetzt. Du kannst ihn danach wieder zurückholen. Übernehmen?')) return;
+  if (!asked && hasOwnPlan() && k.adoptedPlan !== snap.id && !confirm('Dein jetziger Stundenplan wird durch den der Klasse ersetzt. Du kannst ihn danach wieder zurückholen. Übernehmen?')) return;
   if (hasOwnPlan() && !state.planBackup) state.planBackup = { timetable: state.timetable, periods: state.periods, dayTimes: state.dayTimes, days: state.settings.days, ab: state.settings.ab, at: Date.now() };
   const c = (x) => JSON.parse(JSON.stringify(x));
   state.timetable = c(snap.timetable); state.periods = c(snap.periods); state.dayTimes = c(snap.dayTimes || {});
@@ -5217,6 +5228,7 @@ function restoreOwnPlan() {
 }
 function shareClassPlan() {
   const k = state.klasse;
+  if (!k || !k.cls) { toast('Tritt zuerst einer Klasse bei oder gründe eine'); showView('klasse'); return; }
   if (!hasOwnPlan()) { toast('Trag zuerst deinen Stundenplan unter „Plan“ ein'); return; }
   if (k.cls.timetable && k.cls.timetable.by !== k.username && !confirm(`Es gibt schon einen Klassen-Stundenplan von ${k.cls.timetable.by}. Durch deinen ersetzen?`)) return;
   ClassStore.sharePlan().then(() => { confetti(30); toast('Stundenplan mit der Klasse geteilt ✓'); })
@@ -5296,7 +5308,7 @@ function classPlanBody() {
         el('b', {}, adopted ? '✓ Du nutzt den Klassen-Stundenplan' : 'Klassen-Stundenplan verfügbar'),
         el('div', { class: 'muted small' }, `Geteilt von ${mine ? 'dir' : snap.by} · ${timeAgo(snap.at)}`,
           adopted ? '. Vertretungen der Klasse erscheinen auch in deinem Plan und bei Heute.' : '. Übernimm ihn mit einem Tipp in deinen Plan.')),
-      !adopted && el('button', { class: 'btn primary', onclick: adoptClassPlan }, '📥 Übernehmen')),
+      !adopted && el('button', { class: 'btn primary', onclick: () => adoptClassPlan() }, '📥 Übernehmen')),
     el('div', { class: 'segmented cp-week' }, [['0', 'Diese Woche'], ['1', 'Nächste Woche']].map(([v, n]) =>
       el('button', { class: String(classPlanWeek) === v ? 'active' : '', onclick: () => { classPlanWeek = +v; renderKlasse(); } }, n))),
     classPlanGrid(snap, monday),
@@ -5721,3 +5733,6 @@ maybeTutorial();
 // Jede Minute aktualisieren (z. B. "Jetzt"-Markierung)
 setInterval(() => { if (currentView === 'today' && !document.querySelector('dialog[open]')) renderToday(); }, 60000);
 document.addEventListener('visibilitychange', () => { if (!document.hidden && !document.querySelector('dialog[open]')) render(); });
+
+// Plan-Tab: Stundenplan mit einem Tipp für die ganze Klasse hochladen
+$('#tt-share-class').addEventListener('click', () => shareClassPlan());
