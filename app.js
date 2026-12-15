@@ -5468,39 +5468,50 @@ function gradeColumns(avgs, scale) {
   });
   return svg + '</svg>';
 }
+// Ringe: ein Mini-Ring pro Fach (alle Fächer), bestes Fach zuerst
 function gradeRings(avgs, scale) {
-  const rows = avgs.filter((a) => a.avg != null).sort((a, b) => goodness(b.avg, scale) - goodness(a.avg, scale)).slice(0, 6);
+  const rows = avgs.filter((a) => a.avg != null).sort((a, b) => goodness(b.avg, scale) - goodness(a.avg, scale));
   if (!rows.length) return noData();
-  const S = 260, c = S / 2, sw = 13, gapR = 4;
-  let svg = `<div class="rings-wrap"><svg viewBox="0 0 ${S} ${S}" class="rings" role="img" aria-label="Ringe">`;
-  rows.forEach((a, i) => {
-    const r = c - sw / 2 - 4 - i * (sw + gapR);
-    const C = 2 * Math.PI * r, g = Math.max(0.03, goodness(a.avg, scale));
-    svg += `<circle cx="${c}" cy="${c}" r="${r}" fill="none" stroke="${subjectColor(a.name)}" stroke-opacity=".16" stroke-width="${sw}"/>`;
-    svg += `<circle class="ring-arc" cx="${c}" cy="${c}" r="${r}" fill="none" stroke="${subjectColor(a.name)}" stroke-width="${sw}" stroke-linecap="round" stroke-dasharray="${(C * g).toFixed(1)} ${C.toFixed(1)}" transform="rotate(-90 ${c} ${c})" style="--len:${(C * g).toFixed(1)};animation-delay:${i * 80}ms"><title>${escapeHtml(a.name)}: ${fmtAvg(a.avg, scale)}</title></circle>`;
-  });
-  svg += '</svg><ul class="rings-legend">';
-  rows.forEach((a) => { svg += `<li><i style="background:${subjectColor(a.name)}"></i>${escapeHtml(a.name)}<b>${fmtAvg(a.avg, scale)}</b></li>`; });
-  return svg + '</ul></div>';
+  const r = 30, sw = 8, S = 2 * (r + sw), C = 2 * Math.PI * r;
+  return '<div class="mini-rings">' + rows.map((a, i) => {
+    const g = Math.max(0.03, goodness(a.avg, scale)), col = subjectColor(a.name);
+    return `<div class="mini-ring" title="${escapeHtml(a.name)}: ${fmtAvg(a.avg, scale)}"><svg viewBox="0 0 ${S} ${S}" aria-hidden="true">`
+      + `<circle cx="${S / 2}" cy="${S / 2}" r="${r}" fill="none" stroke="${col}" stroke-opacity=".16" stroke-width="${sw}"/>`
+      + `<circle class="ring-arc" cx="${S / 2}" cy="${S / 2}" r="${r}" fill="none" stroke="${col}" stroke-width="${sw}" stroke-linecap="round" stroke-dasharray="${(C * g).toFixed(1)} ${C.toFixed(1)}" transform="rotate(-90 ${S / 2} ${S / 2})" style="--len:${(C * g).toFixed(1)};animation-delay:${i * 60}ms"/>`
+      + `<text x="${S / 2}" y="${S / 2 + 6}" text-anchor="middle" class="mr-val">${fmtAvg(a.avg, scale)}</text></svg>`
+      + `<span class="mr-name">${i === 0 && rows.length > 1 ? '🏆 ' : ''}${escapeHtml(a.name)}</span></div>`;
+  }).join('') + '</div>';
 }
+// Blasen: je besser die Note, desto größer die Blase. Die Blasen werden eng um die größte gepackt.
 function gradeBubbles(avgs, scale) {
-  const rows = avgs.filter((a) => a.avg != null);
+  const rows = avgs.filter((a) => a.avg != null).map((a) => ({ a, g: goodness(a.avg, scale) })).sort((p, q) => q.g - p.g);
   if (!rows.length) return noData();
-  const W = 520, H = 260;
-  // einfache Anordnung: Blasen nebeneinander, Größe nach Note, leicht versetzt
-  const rs = rows.map((a) => 26 + goodness(a.avg, scale) * 38);
-  const total = rs.reduce((s, r) => s + r * 2, 0) + (rows.length - 1) * 8;
-  const scaleF = Math.min(1, (W - 20) / total);
-  let x = (W - total * scaleF) / 2;
-  let svg = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Blasen">`;
-  rows.forEach((a, i) => {
-    const r = rs[i] * scaleF, cx = x + r, cy = H / 2 + (i % 2 ? 26 : -26) * scaleF;
-    x += r * 2 + 8 * scaleF;
+  rows.forEach((o) => { o.r = 16 + Math.pow(Math.max(0, o.g), 1.6) * 58; });
+  const placed = [];
+  for (const o of rows) {
+    if (!placed.length) { o.x = 0; o.y = 0; placed.push(o); continue; }
+    let best = null;
+    for (const p of placed) for (let k = 0; k < 36; k++) {
+      const ang = (k / 36) * Math.PI * 2, d = p.r + o.r + 4;
+      const x = p.x + Math.cos(ang) * d * 1.25, y = p.y + Math.sin(ang) * d * 0.8; // etwas breiter als hoch
+      if (placed.some((q) => Math.hypot(q.x - x, q.y - y) < q.r + o.r + 3)) continue;
+      const score = Math.hypot(x / 1.6, y);
+      if (!best || score < best.score) best = { x, y, score };
+    }
+    o.x = best ? best.x : 0; o.y = best ? best.y : 0; placed.push(o);
+  }
+  const minX = Math.min(...rows.map((o) => o.x - o.r)), maxX = Math.max(...rows.map((o) => o.x + o.r));
+  const minY = Math.min(...rows.map((o) => o.y - o.r)), maxY = Math.max(...rows.map((o) => o.y + o.r));
+  const pad = 6, W = maxX - minX + pad * 2, H = maxY - minY + pad * 2;
+  let svg = `<svg viewBox="${(minX - pad).toFixed(1)} ${(minY - pad).toFixed(1)} ${W.toFixed(1)} ${H.toFixed(1)}" class="bubbles" role="img" aria-label="Blasen: je größer, desto besser" style="max-height:300px">`;
+  rows.forEach((o, i) => {
+    const { a, r, x: cx, y: cy } = o;
     svg += `<g class="bubble" style="animation-delay:${i * 70}ms;transform-origin:${cx}px ${cy}px"><title>${escapeHtml(a.name)}: ${fmtAvg(a.avg, scale)}</title>`;
-    svg += `<circle cx="${cx}" cy="${cy}" r="${r}" fill="${subjectColor(a.name)}" fill-opacity=".88"/>`;
+    svg += `<circle cx="${cx}" cy="${cy}" r="${r}" fill="${subjectColor(a.name)}" fill-opacity=".9"/>`;
     svg += `<circle cx="${cx - r * 0.35}" cy="${cy - r * 0.4}" r="${r * 0.22}" fill="#fff" fill-opacity=".25"/>`;
-    svg += `<text x="${cx}" y="${cy + 2}" text-anchor="middle" class="b-val" style="font-size:${Math.max(12, r * 0.42)}px">${fmtAvg(a.avg, scale)}</text>`;
-    svg += `<text x="${cx}" y="${cy + Math.max(14, r * 0.42)}" text-anchor="middle" class="b-name" style="font-size:${Math.max(9, r * 0.24)}px">${escapeHtml(a.name.length > 9 ? a.name.slice(0, 8) + '…' : a.name)}</text></g>`;
+    const fs = Math.max(10, r * 0.42), nm = r < 26 ? (a.name.length > 5 ? a.name.slice(0, 4) + '…' : a.name) : (a.name.length > 9 ? a.name.slice(0, 8) + '…' : a.name);
+    svg += `<text x="${cx}" y="${cy + 2}" text-anchor="middle" class="b-val" style="font-size:${fs}px">${fmtAvg(a.avg, scale)}</text>`;
+    svg += `<text x="${cx}" y="${cy + Math.max(12, r * 0.42)}" text-anchor="middle" class="b-name" style="font-size:${Math.max(8, r * 0.24)}px">${escapeHtml(nm)}</text></g>`;
   });
   return svg + '</svg>';
 }
