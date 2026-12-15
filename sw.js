@@ -1,23 +1,24 @@
 // Service Worker: Offline-Nutzung und Benachrichtigungen
 // Bei jeder neuen Version die Nummer erhöhen, dann wird der alte Speicher gelöscht.
-const VERSION = 'v2.50';
+const VERSION = 'v2.51';
 const CACHE = `schulplaner-${VERSION}`;
 const SHELL = [
   './',
   './index.html',
-  './styles.css?v=2.50',
-  './config.js?v=2.50',
-  './app.js?v=2.50',
-  './calc.js?v=2.50',
-  './calc2.js?v=2.50',
-  './music.js?v=2.50',
-  './mathsprint.js?v=2.50',
-  './geo-data.js?v=2.50',
-  './faecher.js?v=2.50',
-  './lernspiele.js?v=2.50',
-  './geo-world.js?v=2.50',
-  './geo.js?v=2.50',
-  './mascot.js?v=2.50',
+  './styles.css?v=2.51',
+  './config.js?v=2.51',
+  './app.js?v=2.51',
+  './calc.js?v=2.51',
+  './calc2.js?v=2.51',
+  './music.js?v=2.51',
+  './mathsprint.js?v=2.51',
+  './geo-data.js?v=2.51',
+  './faecher.js?v=2.51',
+  './lernspiele.js?v=2.51',
+  './faecher2.js?v=2.51',
+  './geo-world.js?v=2.51',
+  './geo.js?v=2.51',
+  './mascot.js?v=2.51',
   './vendor/mathjs/math.min.js?v=15.3.0',
   './rechtliches.html',
   './manifest.webmanifest',

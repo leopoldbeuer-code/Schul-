@@ -151,7 +151,7 @@ function renderFach(subj) {
   if (!modeId) {
     box.replaceChildren(
       el('div', { class: 'card geo-intro', style: `--c:${S.color}` }, el('div', { class: 'geo-globe' }, S.icon), el('div', {}, el('h2', {}, S.title), el('p', { class: 'muted small' }, S.intro))),
-      S.extra ? S.extra() : null,
+      ...(S.extra ? [S.extra()] : []),
       ...fqModeList(subj, S));
     return;
   }
@@ -240,5 +240,5 @@ function fqResult(subj, m) {
 (() => {
   if (typeof render !== 'function') return;
   const orig = render;
-  render = function (...a) { const res = orig.apply(this, a); if ((currentView === 'deutsch' || currentView === 'englisch' || currentView === 'mathe') && !fqs.run?.locked) renderFach(currentView); return res; };
+  render = function (...a) { const res = orig.apply(this, a); if ((typeof FQ_SUBJECTS !== 'undefined' && FQ_SUBJECTS[currentView]) && !fqs.run?.locked) renderFach(currentView); return res; };
 })();

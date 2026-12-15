@@ -621,7 +621,7 @@ function render() {
   if (currentView === 'klasse') renderKlasse();
   if (currentView === 'calc' && typeof renderCalc === 'function') renderCalc();
   if (currentView === 'music' && typeof renderMusic === 'function') renderMusic();
-  if ((currentView === 'deutsch' || currentView === 'englisch' || currentView === 'mathe') && typeof renderFach === 'function') renderFach(currentView);
+  if ((typeof FQ_SUBJECTS !== 'undefined' && FQ_SUBJECTS[currentView]) && typeof renderFach === 'function') renderFach(currentView);
   renderCoins();
 }
 
