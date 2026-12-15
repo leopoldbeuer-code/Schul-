@@ -443,6 +443,9 @@ function metronomeCard() {
   renderMusic = function () {
     orig();
     const box = $('#music-main'); if (!box) return;
+    // gespielte Noten oben, Klavier direkt darunter: so sieht man beim Spielen die Noten
+    const played = $('#music-staff')?.closest('.card'), piano = box.querySelector('.music-card');
+    if (played && piano) { box.insertBefore(played, piano); played.classList.add('music-played'); piano.classList.add('music-under'); }
     const writer = [...box.children].find((c) => c.querySelector && c.querySelector('.nw-input'));
     const cards = [noteQuizCard(), metronomeCard()];
     if (writer) writer.after(...cards); else box.append(...cards);

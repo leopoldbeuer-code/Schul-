@@ -1,0 +1,254 @@
+/* NextClassmate – Geografie: Länder und Hauptstädte Europas, Flüsse in Deutschland, Wissensquiz */
+'use strict';
+
+const GEO_RIVERS = [
+  ['Welcher Fluss fließt durch Köln?', 'Rhein', ['Elbe', 'Main', 'Weser']],
+  ['Welcher Fluss fließt durch Düsseldorf?', 'Rhein', ['Ruhr', 'Main', 'Ems']],
+  ['Welcher Fluss fließt durch Dresden?', 'Elbe', ['Oder', 'Saale', 'Spree']],
+  ['Welcher Fluss fließt durch Hamburg?', 'Elbe', ['Weser', 'Ems', 'Havel']],
+  ['Welcher Fluss fließt durch Magdeburg?', 'Elbe', ['Saale', 'Weser', 'Oder']],
+  ['Welcher Fluss fließt durch München?', 'Isar', ['Lech', 'Inn', 'Main']],
+  ['Welcher Fluss fließt durch Frankfurt am Main?', 'Main', ['Rhein', 'Neckar', 'Mosel']],
+  ['Welcher Fluss fließt durch Berlin?', 'Spree', ['Elbe', 'Oder', 'Saale']],
+  ['Welcher Fluss fließt durch Bremen?', 'Weser', ['Elbe', 'Ems', 'Aller']],
+  ['Welcher Fluss fließt durch Stuttgart?', 'Neckar', ['Donau', 'Main', 'Rhein']],
+  ['Welcher Fluss fließt durch Heidelberg?', 'Neckar', ['Main', 'Rhein', 'Mosel']],
+  ['Welcher Fluss fließt durch Trier?', 'Mosel', ['Saar', 'Rhein', 'Main']],
+  ['Welcher Fluss fließt durch Regensburg?', 'Donau', ['Isar', 'Main', 'Inn']],
+  ['Welcher Fluss fließt durch Ulm?', 'Donau', ['Neckar', 'Iller', 'Lech']],
+  ['Welcher Fluss fließt durch Hannover?', 'Leine', ['Weser', 'Aller', 'Elbe']],
+  ['Welcher Fluss fließt durch Halle?', 'Saale', ['Elbe', 'Spree', 'Mulde']],
+  ['Welcher Fluss fließt durch Nürnberg?', 'Pegnitz', ['Main', 'Donau', 'Isar']],
+  ['Welcher Fluss fließt durch Augsburg?', 'Lech', ['Isar', 'Donau', 'Inn']],
+  ['Welcher Fluss bildet einen großen Teil der Grenze zu Polen?', 'Oder', ['Elbe', 'Weichsel', 'Spree']],
+  ['In welches Meer mündet der Rhein?', 'Nordsee', ['Ostsee', 'Schwarzes Meer', 'Mittelmeer']],
+  ['In welches Meer mündet die Elbe?', 'Nordsee', ['Ostsee', 'Schwarzes Meer', 'Mittelmeer']],
+  ['In welches Meer mündet die Oder?', 'Ostsee', ['Nordsee', 'Schwarzes Meer', 'Mittelmeer']],
+  ['In welches Meer mündet die Donau?', 'Schwarzes Meer', ['Nordsee', 'Ostsee', 'Mittelmeer']],
+  ['In welchen Fluss mündet die Mosel?', 'Rhein', ['Main', 'Donau', 'Saar']],
+  ['In welcher Stadt mündet die Mosel in den Rhein (Deutsches Eck)?', 'Koblenz', ['Mainz', 'Bonn', 'Trier']],
+  ['In welcher Stadt mündet der Neckar in den Rhein?', 'Mannheim', ['Heidelberg', 'Mainz', 'Karlsruhe']],
+  ['In welchen Fluss mündet die Isar?', 'Donau', ['Inn', 'Main', 'Rhein']],
+  ['In welchen Fluss mündet die Saale?', 'Elbe', ['Weser', 'Havel', 'Oder']],
+  ['Aus welchen zwei Flüssen entsteht die Weser?', 'Werra und Fulda', ['Aller und Leine', 'Main und Tauber', 'Saale und Unstrut']],
+  ['Welcher Fluss entspringt im Schwarzwald und fließt bis ins Schwarze Meer?', 'Donau', ['Rhein', 'Neckar', 'Main']],
+  ['Welcher Fluss mündet in Passau aus den Alpen in die Donau?', 'Inn', ['Isar', 'Lech', 'Salzach']],
+  ['Welcher ist der längste Fluss, der durch Deutschland fließt (ganze Länge)?', 'Donau', ['Rhein', 'Elbe', 'Main']],
+  ['Welcher Fluss hat die längste Strecke innerhalb Deutschlands?', 'Rhein', ['Donau', 'Elbe', 'Weser']],
+  ['Welcher Fluss mündet bei Duisburg in den Rhein?', 'Ruhr', ['Lippe', 'Mosel', 'Sieg']],
+];
+const GEO_FACTS = [
+  ['Welcher ist der längste Fluss Europas?', 'Wolga', ['Donau', 'Rhein', 'Dnipro']],
+  ['Welcher ist der zweitlängste Fluss Europas?', 'Donau', ['Rhein', 'Elbe', 'Loire']],
+  ['Wie heißt der höchste Berg der Alpen?', 'Mont Blanc', ['Matterhorn', 'Zugspitze', 'Großglockner']],
+  ['Wie heißt der höchste Berg Deutschlands?', 'Zugspitze', ['Watzmann', 'Brocken', 'Feldberg']],
+  ['Wie heißt die größte Insel Europas?', 'Großbritannien', ['Island', 'Sizilien', 'Irland']],
+  ['Wie heißt die größte Insel im Mittelmeer?', 'Sizilien', ['Sardinien', 'Zypern', 'Korsika']],
+  ['Welches ist das kleinste Land der Welt?', 'Vatikanstadt', ['Monaco', 'San Marino', 'Liechtenstein']],
+  ['Wie viele Nachbarländer hat Deutschland?', '9', ['7', '8', '10']],
+  ['Wie viele Bundesländer hat Deutschland?', '16', ['12', '15', '18']],
+  ['Welches ist das flächenmäßig größte Land Europas?', 'Russland', ['Ukraine', 'Frankreich', 'Spanien']],
+  ['Welches Land hat die Form eines Stiefels?', 'Italien', ['Griechenland', 'Portugal', 'Kroatien']],
+  ['Welches Gebirge liegt zwischen Spanien und Frankreich?', 'Pyrenäen', ['Alpen', 'Apenninen', 'Karpaten']],
+  ['Welches Gebirge gilt als Grenze zwischen Europa und Asien?', 'Ural', ['Kaukasus', 'Karpaten', 'Alpen']],
+  ['Wie heißt die Meerenge zwischen Spanien und Afrika?', 'Straße von Gibraltar', ['Bosporus', 'Ärmelkanal', 'Straße von Messina']],
+  ['Welcher Fluss fließt durch Paris?', 'Seine', ['Loire', 'Rhône', 'Themse']],
+  ['Welcher Fluss fließt durch London?', 'Themse', ['Seine', 'Severn', 'Shannon']],
+  ['Welcher Fluss fließt durch Wien?', 'Donau', ['Inn', 'Moldau', 'Rhein']],
+  ['Welcher Fluss fließt durch Budapest?', 'Donau', ['Theiß', 'Moldau', 'Weichsel']],
+  ['Welcher Fluss fließt durch Prag?', 'Moldau', ['Elbe', 'Donau', 'Oder']],
+  ['Welcher Fluss fließt durch Rom?', 'Tiber', ['Po', 'Arno', 'Etsch']],
+  ['Welcher Fluss fließt durch Warschau?', 'Weichsel', ['Oder', 'Memel', 'Bug']],
+  ['Welcher Fluss fließt durch Lissabon?', 'Tejo', ['Douro', 'Ebro', 'Guadalquivir']],
+  ['An welche zwei Meere grenzt Deutschland?', 'Nordsee und Ostsee', ['Nordsee und Mittelmeer', 'Ostsee und Schwarzes Meer', 'Nordsee und Atlantik']],
+  ['Welche drei Länder grenzen an den Bodensee?', 'Deutschland, Österreich, Schweiz', ['Deutschland, Frankreich, Schweiz', 'Österreich, Schweiz, Italien', 'Deutschland, Österreich, Tschechien']],
+  ['Wie heißt das Meer zwischen Italien und Kroatien?', 'Adria', ['Ägäis', 'Ostsee', 'Tyrrhenisches Meer']],
+  ['Zu welchem Land gehören die Kanarischen Inseln?', 'Spanien', ['Portugal', 'Italien', 'Griechenland']],
+  ['Wie heißt der bekannte Vulkan auf Sizilien?', 'Ätna', ['Vesuv', 'Stromboli', 'Hekla']],
+  ['Welches Land hat die meisten Einwohner in der EU?', 'Deutschland', ['Frankreich', 'Italien', 'Spanien']],
+  ['Welches Land ist eine Insel im Nordatlantik mit vielen Vulkanen?', 'Island', ['Irland', 'Norwegen', 'Malta']],
+  ['Welche Stadt ist die Hauptstadt der Schweiz (Bundesstadt)?', 'Bern', ['Zürich', 'Genf', 'Basel']],
+];
+const GEO_LAENDER = [
+  ['Baden-Württemberg', 'Stuttgart'], ['Bayern', 'München'], ['Berlin', 'Berlin'], ['Brandenburg', 'Potsdam'], ['Bremen', 'Bremen'], ['Hamburg', 'Hamburg'],
+  ['Hessen', 'Wiesbaden'], ['Mecklenburg-Vorpommern', 'Schwerin'], ['Niedersachsen', 'Hannover'], ['Nordrhein-Westfalen', 'Düsseldorf'], ['Rheinland-Pfalz', 'Mainz'],
+  ['Saarland', 'Saarbrücken'], ['Sachsen', 'Dresden'], ['Sachsen-Anhalt', 'Magdeburg'], ['Schleswig-Holstein', 'Kiel'], ['Thüringen', 'Erfurt'],
+];
+const GEO_MODES = [
+  { id: 'find', icon: '👆', name: 'Länder finden', sub: 'Tippe das Land auf der Karte an' },
+  { id: 'cap', icon: '🏛', name: 'Hauptstädte Europas', sub: 'Welche Hauptstadt gehört dazu?' },
+  { id: 'say', icon: '🗣', name: 'Aufsagen', sub: 'Land sehen, Hauptstadt sagen, selbst prüfen' },
+  { id: 'rivers', icon: '🌊', name: 'Flüsse in Deutschland', sub: 'Städte, Mündungen, Quellen' },
+  { id: 'bl', icon: '🇩🇪', name: 'Bundesländer', sub: 'Und ihre Hauptstädte' },
+  { id: 'facts', icon: '🧠', name: 'Europa-Wissen', sub: 'Berge, Inseln, Meere, Flüsse' },
+];
+const geo = (() => { let s = {}; try { s = JSON.parse(localStorage.getItem('schulplaner.geo')) || {}; } catch (e) { s = {}; } return { mode: s.mode || null, best: s.best || {}, q: null, streak: 0, right: 0, total: 0, locked: false, zoom: 1, cx: null, cy: null, say: null }; })();
+function geoSave() { localStorage.setItem('schulplaner.geo', JSON.stringify({ mode: geo.mode, best: geo.best })); }
+const geoPick = (a) => a[Math.floor(Math.random() * a.length)];
+const geoShuffle = (a) => { const b = [...a]; for (let i = b.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [b[i], b[j]] = [b[j], b[i]]; } return b; };
+const geoBig = () => GEO_EU.countries.filter((c) => c.area >= 30);
+
+function geoNewQuestion() {
+  const last = geo.q;
+  const m = geo.mode;
+  let q;
+  do {
+    if (m === 'find') { const c = geoPick(geoBig()); q = { kind: 'map', key: c.id, text: `Wo liegt ${c.de}?`, country: c.id }; }
+    else if (m === 'cap') {
+      const c = geoPick(GEO_EU.countries);
+      if (Math.random() < 0.7) {
+        const wrong = geoShuffle(GEO_EU.countries.filter((x) => x.cap !== c.cap)).slice(0, 3).map((x) => x.cap);
+        q = { kind: 'mc', key: c.id, text: `Was ist die Hauptstadt von ${c.de}?`, ans: c.cap, opts: geoShuffle([c.cap, ...wrong]), country: c.id, info: `${c.cap} ist die Hauptstadt von ${c.de}.` };
+      } else {
+        const wrong = geoShuffle(GEO_EU.countries.filter((x) => x.id !== c.id && x.cap !== c.cap)).slice(0, 3).map((x) => x.de);
+        q = { kind: 'mc', key: c.id + 'r', text: `${c.cap} ist die Hauptstadt von …?`, ans: c.de, opts: geoShuffle([c.de, ...wrong]), country: c.id, hideMap: true, info: `${c.cap} ist die Hauptstadt von ${c.de}.` };
+      }
+    } else if (m === 'bl') {
+      const [l, c] = geoPick(GEO_LAENDER);
+      const wrong = geoShuffle(GEO_LAENDER.filter((x) => x[1] !== c)).slice(0, 3).map((x) => x[1]);
+      q = { kind: 'mc', key: l, text: `Was ist die Hauptstadt von ${l}?`, ans: c, opts: geoShuffle([c, ...wrong]), info: `${c} ist die Hauptstadt von ${l}.` };
+    } else {
+      const [t, a, w] = geoPick(m === 'rivers' ? GEO_RIVERS : GEO_FACTS);
+      q = { kind: 'mc', key: t, text: t, ans: a, opts: geoShuffle([a, ...w]), info: `Richtig ist: ${a}.` };
+    }
+  } while (last && q.key === last.key);
+  geo.q = q; geo.locked = false;
+}
+function geoMapSvg(opts = {}) {
+  const { W, H, bg, countries } = GEO_EU;
+  const z = geo.zoom, cx = geo.cx ?? W / 2, cy = geo.cy ?? H / 2;
+  const vw = W / z, vh = H / z, vx = Math.max(0, Math.min(W - vw, cx - vw / 2)), vy = Math.max(0, Math.min(H - vh, cy - vh / 2));
+  let s = `<svg viewBox="${vx} ${vy} ${vw} ${vh}" class="geo-map" role="img" aria-label="Karte von Europa"><rect x="0" y="0" width="${W}" height="${H}" class="geo-sea"/><path d="${bg}" class="geo-bg"/>`;
+  for (const c of countries) {
+    const cls = ['geo-c', opts.hi === c.id && 'hi', opts.ok === c.id && 'ok', opts.bad === c.id && 'bad'].filter(Boolean).join(' ');
+    s += `<path d="${c.d}" class="${cls}" data-id="${c.id}"><title>${opts.names ? c.de : ''}</title></path>`;
+  }
+  // Mini-Länder als Punkt, damit man sie sieht (und antippen kann)
+  for (const c of countries) if (c.area < 30) {
+    const cls = ['geo-dot', opts.hi === c.id && 'hi', opts.ok === c.id && 'ok', opts.bad === c.id && 'bad'].filter(Boolean).join(' ');
+    s += `<circle cx="${c.cx}" cy="${c.cy}" r="${5 / Math.sqrt(z)}" class="${cls}" data-id="${c.id}"/>`;
+  }
+  if (opts.label) { const c = countries.find((x) => x.id === opts.label); if (c) s += `<text x="${c.cx}" y="${c.cy}" class="geo-label" style="font-size:${16 / Math.sqrt(z)}px">${c.de}</text>`; }
+  return s + '</svg>';
+}
+function geoFocus(id) {
+  const c = GEO_EU.countries.find((x) => x.id === id);
+  if (!c) return;
+  if (c.area < 600) { geo.zoom = 3; geo.cx = c.cx; geo.cy = c.cy; } else if (c.area < 4000) { geo.zoom = 1.8; geo.cx = c.cx; geo.cy = c.cy; } else { geo.zoom = 1; geo.cx = null; geo.cy = null; }
+  if (id === 'Russia') { geo.zoom = 1; geo.cx = null; geo.cy = null; }
+}
+function geoScore(ok) {
+  geo.total++;
+  if (ok) {
+    geo.right++; geo.streak++;
+    if (geo.streak > (geo.best[geo.mode] || 0)) { geo.best[geo.mode] = geo.streak; geoSave(); }
+    if (geo.streak % 5 === 0 && typeof earn === 'function') earn(2, `Geografie: ${geo.streak} richtig in Folge`, null);
+    buzz?.(8);
+  } else { geo.streak = 0; buzz?.([20, 40, 20]); }
+}
+function renderGeo() {
+  const box = $('#geo-main');
+  if (!box) return;
+  if (typeof GEO_EU === 'undefined') { box.replaceChildren(el('p', { class: 'muted' }, 'Die Karte wird geladen …')); return; }
+  if (!geo.mode) {
+    box.replaceChildren(
+      el('div', { class: 'card geo-intro' }, el('div', { class: 'geo-globe' }, '🌍'), el('div', {}, el('h2', {}, 'Geografie'), el('p', { class: 'muted small' }, 'Lerne Länder, Hauptstädte und Flüsse mit kleinen Spielen. Alle 5 richtigen in Folge gibt es Münzen.'))),
+      el('div', { class: 'geo-modes' }, GEO_MODES.map((m) => el('button', { class: 'card geo-mode', onclick: () => { geo.mode = m.id; geo.streak = 0; geo.right = 0; geo.total = 0; geo.q = null; geo.say = null; geo.zoom = 1; geo.cx = geo.cy = null; geoSave(); renderGeo(); } },
+        el('span', { class: 'geo-mi' }, m.icon), el('b', {}, m.name), el('span', { class: 'muted small' }, m.sub), geo.best[m.id] ? el('span', { class: 'geo-best' }, `🏆 ${geo.best[m.id]}`) : null))));
+    return;
+  }
+  const mode = GEO_MODES.find((m) => m.id === geo.mode);
+  const head = el('div', { class: 'geo-head' }, el('button', { class: 'btn small-btn', onclick: () => { geo.mode = null; geoSave(); renderGeo(); } }, '‹ Alle Spiele'),
+    el('b', { class: 'grow' }, `${mode.icon} ${mode.name}`),
+    el('span', { class: 'geo-stats' }, `🔥 ${geo.streak}`, el('span', { class: 'muted' }, ` · 🏆 ${geo.best[geo.mode] || 0} · ${geo.right}/${geo.total}`)));
+  if (geo.mode === 'say') { box.replaceChildren(head, geoSayCard()); return; }
+  if (!geo.q) { geoNewQuestion(); if (geo.q.country && geo.q.kind !== 'map') geoFocus(geo.q.country); else { geo.zoom = 1; geo.cx = geo.cy = null; } }
+  const q = geo.q;
+  const fb = el('div', { class: 'geo-fb' });
+  const showMap = q.kind === 'map' || (q.country && !q.hideMap);
+  const mapBox = showMap ? el('div', { class: 'geo-map-wrap' }) : null;
+  const next = (ms) => setTimeout(() => { geo.q = null; renderGeo(); }, ms);
+  const drawMap = (o = {}) => { if (mapBox) mapBox.innerHTML = geoMapSvg({ hi: q.kind === 'map' ? null : q.country, ...o }); };
+  if (mapBox) {
+    drawMap();
+    if (q.kind === 'map') {
+      mapBox.addEventListener('click', (e) => {
+        const id = e.target?.dataset?.id;
+        if (!id || geo.locked) return;
+        geo.locked = true;
+        const ok = id === q.country, c = GEO_EU.countries.find((x) => x.id === q.country), t = GEO_EU.countries.find((x) => x.id === id);
+        geoScore(ok);
+        drawMap(ok ? { ok: id, label: id } : { bad: id, ok: q.country, label: q.country });
+        fb.textContent = ok ? `Richtig! Das ist ${c.de} 🎉` : `Das war ${t.de}. ${c.de} ist grün markiert.`;
+        fb.className = `geo-fb ${ok ? 'ok' : 'bad'}`;
+        next(ok ? 1100 : 2400);
+      });
+      // Zoomen, damit kleine Länder gut zu treffen sind
+      mapBox.append(el('div', { class: 'geo-zoom' },
+        el('button', { class: 'icon-btn', 'aria-label': 'Vergrößern', onclick: (e) => { e.stopPropagation(); geo.zoom = Math.min(4, geo.zoom * 1.5); drawMapKeep(); } }, '＋'),
+        el('button', { class: 'icon-btn', 'aria-label': 'Verkleinern', onclick: (e) => { e.stopPropagation(); geo.zoom = Math.max(1, geo.zoom / 1.5); if (geo.zoom === 1) geo.cx = geo.cy = null; drawMapKeep(); } }, '－')));
+      const drawMapKeep = () => { const z = mapBox.querySelector('.geo-zoom'); drawMap(); mapBox.append(z); };
+      geoPan(mapBox, drawMapKeep);
+    }
+  }
+  const opts = q.kind === 'mc' ? el('div', { class: 'geo-opts' }, q.opts.map((o) => el('button', { class: 'geo-opt', onclick: (e) => {
+    if (geo.locked) return; geo.locked = true;
+    const ok = o === q.ans; geoScore(ok);
+    e.currentTarget.classList.add(ok ? 'ok' : 'bad');
+    if (!ok) $$('.geo-opt', opts).find((b) => b.textContent === q.ans)?.classList.add('ok');
+    fb.textContent = ok ? `Richtig! ${q.info}` : `Leider nicht. ${q.info}`;
+    fb.className = `geo-fb ${ok ? 'ok' : 'bad'}`;
+    if (q.country && mapBox) drawMap({ ok: q.country, label: q.country });
+    next(ok ? 1200 : 2600);
+  } }, o))) : null;
+  box.replaceChildren(head, el('div', { class: `geo-play ${mapBox ? 'with-map' : ''}` },
+    mapBox, el('div', { class: 'card geo-q' }, el('p', { class: 'geo-qt' }, q.text), opts, fb)));
+}
+// Karte mit dem Finger verschieben (wenn vergrößert)
+function geoPan(box, redraw) {
+  let start = null, moved = false;
+  box.addEventListener('pointerdown', (e) => { if (geo.zoom <= 1 || e.target.closest('.geo-zoom')) return; start = { x: e.clientX, y: e.clientY, cx: geo.cx ?? GEO_EU.W / 2, cy: geo.cy ?? GEO_EU.H / 2 }; moved = false; });
+  box.addEventListener('pointermove', (e) => {
+    if (!start) return;
+    const r = box.getBoundingClientRect(), k = GEO_EU.W / geo.zoom / r.width;
+    const dx = (e.clientX - start.x) * k, dy = (e.clientY - start.y) * k;
+    if (Math.abs(dx) + Math.abs(dy) > 6) moved = true;
+    if (moved) { geo.cx = start.cx - dx; geo.cy = start.cy - dy; redraw(); }
+  });
+  const end = () => { start = null; };
+  box.addEventListener('pointerup', end); box.addEventListener('pointercancel', end);
+  box.addEventListener('click', (e) => { if (moved) { e.stopImmediatePropagation(); moved = false; } }, true);
+}
+// Aufsagen: Land zeigen, Hauptstadt im Kopf sagen, aufdecken, selbst bewerten
+function geoSayCard() {
+  if (!geo.say || !geo.say.list.length) geo.say = { list: geoShuffle(GEO_EU.countries.map((c) => c.id)), shown: false, known: 0, again: 0 };
+  const s = geo.say, c = GEO_EU.countries.find((x) => x.id === s.list[0]);
+  geoFocus(c.id);
+  const left = s.list.length;
+  return el('div', { class: `geo-play with-map` },
+    el('div', { class: 'geo-map-wrap' }),
+    el('div', { class: 'card geo-q geo-say' },
+      el('p', { class: 'muted small' }, `Noch ${left} von ${GEO_EU.countries.length} Ländern · ✓ ${s.known} · ↻ ${s.again}`),
+      el('p', { class: 'geo-qt' }, c.de),
+      s.shown ? el('p', { class: 'geo-cap' }, '🏛 ', c.cap) : el('p', { class: 'muted' }, 'Sag die Hauptstadt laut, dann deck sie auf.'),
+      s.shown
+        ? el('div', { class: 'row gap' },
+          el('button', { class: 'btn grow', onclick: () => { s.list.push(s.list.shift()); s.again++; s.shown = false; geo.streak = 0; renderGeo(); } }, '↻ Nochmal üben'),
+          el('button', { class: 'btn primary grow', onclick: () => { s.list.shift(); s.known++; s.shown = false; geoScore(true); if (!s.list.length) { confetti?.(60); toast('Alle Länder geschafft! 🎉'); } renderGeo(); } }, '✓ Wusste ich'))
+        : el('button', { class: 'btn primary', onclick: () => { s.shown = true; renderGeo(); } }, 'Aufdecken'),
+    ));
+}
+// Karte nach dem Aufbau füllen (für Aufsagen)
+(() => {
+  const orig = renderGeo;
+  renderGeo = function () {
+    orig();
+    if (geo.mode === 'say') { const w = $('#geo-main .geo-map-wrap'); const c = geo.say && geo.say.list[0]; if (w && c) w.innerHTML = geoMapSvg({ hi: c, label: geo.say.shown ? c : null }); }
+  };
+})();
+// in die App einhängen: render() ruft renderGeo, wenn Geografie offen ist
+(() => {
+  if (typeof render !== 'function') return;
+  const orig = render;
+  render = function (...a) { const r = orig.apply(this, a); if (currentView === 'geo' && !geo.locked) renderGeo(); return r; };
+})();

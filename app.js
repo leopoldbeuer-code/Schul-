@@ -464,6 +464,9 @@ function showView(name) {
   currentView = name;
   $$('.view').forEach((v) => (v.hidden = v.id !== `view-${name}`));
   $$('.tabbar button').forEach((b) => b.classList.toggle('active', b.dataset.view === name));
+  $$('.side-menu button[data-view]').forEach((b) => b.classList.toggle('active', b.dataset.view === name && !b.dataset.sub));
+  $('#tab-menu')?.classList.toggle('active', !['today', 'timetable', 'homework', 'klasse'].includes(name));
+  closeMenu();
   requestAnimationFrame(moveTabIndicator);
   $('#view-title').textContent = $(`#view-${name}`).dataset.title;
   $('#add-btn').hidden = !(name === 'homework' || name === 'events' || name === 'today' || name === 'cards');
@@ -474,7 +477,32 @@ function showView(name) {
   window.scrollTo(0, 0);
 }
 
-$$('.tabbar button').forEach((b) => b.addEventListener('click', () => {
+/* Seitenmenü (☰): auf dem Handy zum Ausklappen, auf iPad/Mac dauerhaft links */
+function openMenu() { $('#side-menu').classList.add('open'); $('#side-scrim').hidden = false; $('#tab-menu')?.setAttribute('aria-expanded', 'true'); buzz(5); }
+function closeMenu() { const m = $('#side-menu'); if (!m) return; m.classList.remove('open'); $('#side-scrim').hidden = true; $('#tab-menu')?.setAttribute('aria-expanded', 'false'); }
+$('#tab-menu').addEventListener('click', (e) => { e.stopPropagation(); $('#side-menu').classList.contains('open') ? closeMenu() : openMenu(); });
+$('#top-menu').addEventListener('click', openMenu);
+$('#sm-close').addEventListener('click', closeMenu);
+$('#side-scrim').addEventListener('click', closeMenu);
+$$('.side-menu button[data-view]').forEach((b) => b.addEventListener('click', () => { if (b.dataset.view === 'cards') openDeckId = null; showView(b.dataset.view); }));
+$('.side-menu [data-go="english"]').addEventListener('click', () => openEnglishTrainer());
+// Wischen nach links schließt das Menü
+(() => { let x0 = null; const m = $('#side-menu');
+  m.addEventListener('touchstart', (e) => { x0 = e.touches[0].clientX; }, { passive: true });
+  m.addEventListener('touchend', (e) => { if (x0 != null && e.changedTouches[0].clientX - x0 < -60) closeMenu(); x0 = null; }, { passive: true }); })();
+// Englisch: vorhandenen Englisch-Stapel öffnen oder einen neuen anlegen
+function openEnglishTrainer() {
+  let d = state.decks.find((x) => /engl/i.test(`${x.subject} ${x.front} ${x.name}`));
+  if (!d) {
+    ensureSubject('Englisch');
+    d = { id: uid(), name: 'Englisch Vokabeln', subject: 'Englisch', front: 'Englisch', back: 'Deutsch', dir: 'ab', created: todayIso(), cards: [] };
+    state.decks.push(d); save();
+    toast('Ich hab dir einen Englisch-Stapel angelegt 🇬🇧');
+  }
+  openDeckId = d.id; showView('cards');
+  if (!d.cards.length) setTimeout(() => openImport(d), 250);
+}
+$$('.tabbar button[data-view]').forEach((b) => b.addEventListener('click', () => {
   if (b.dataset.view === 'cards' && currentView === 'cards') openDeckId = null;
   showView(b.dataset.view);
 }));
@@ -843,7 +871,7 @@ function renderTimetable() {
           if (l && l.span === 2 && l.start === i) return null; // Block läuft durch
           const g = gapAfter(d, i);
           const diff = g !== gap;
-          return el('td', { class: `pause-cell ${diff ? 'diff' : ''} ${g >= 10 ? 'long' : ''}`, role: 'button', onclick: () => openPause(i, String(d)),
+          return el('td', { class: `pause-cell ${diff ? 'diff' : ''} ${g >= 10 ? 'long' : ''}`, role: 'button', onclick: () => openPause(i, Object.keys(state.dayTimes).some((k) => k.startsWith(`${d}-`)) ? String(d) : 'all'),
             'aria-label': `Pause am ${DAY_NAMES[d]} nach der ${i + 1}. Stunde: ${g} Minuten` },
             el('span', {}, g > 0 ? `${g} Min.` : '–'));
         })));
@@ -1119,9 +1147,13 @@ function renderDayTimesNote() {
   const byDay = {};
   own.forEach((k) => { const [d, i] = k.split('-').map(Number); (byDay[d] = byDay[d] || []).push(i); });
   box.replaceChildren(el('div', { class: 'card daytimes-note' },
-    el('b', {}, '⏰ Einige Tage haben eigene Uhrzeiten'),
+    el('b', {}, '⚠️ Achtung: Einige Tage haben andere Uhrzeiten'),
     el('p', { class: 'muted small' }, Object.entries(byDay).map(([d, is]) => `${DAY_NAMES[d]}: ${is.sort((a, b) => a - b).map((i) => `${i + 1}. Std. ${state.dayTimes[`${d}-${i}`].start}–${state.dayTimes[`${d}-${i}`].end}`).join(', ')}`).join(' · ')),
-    el('p', { class: 'muted small' }, 'Diese Zeiten gelten statt der normalen Zeiten links. Wenn das nicht stimmt, setz sie zurück.'),
+    el('p', { class: 'muted small' }, 'Diese Zeiten gelten an diesen Tagen statt der normalen Zeiten links. Das passiert, wenn man eine Pause nur für einen Tag ändert. Stimmt das nicht? Dann tipp auf den Tag:'),
+    el('div', { class: 'row gap wrap' }, Object.keys(byDay).map((d) => el('button', { class: 'btn primary small-btn', onclick: () => {
+      for (const k of Object.keys(state.dayTimes)) if (k.startsWith(`${d}-`)) delete state.dayTimes[k];
+      save(); render(); toast(`${DAY_NAMES[d]} hat wieder die normalen Zeiten ✓`);
+    } }, `${DAY_NAMES[d]} wie die anderen Tage`))),
     el('button', { class: 'btn small-btn', onclick: () => {
       if (!confirm('Alle Tage auf die normalen Uhrzeiten (links) zurücksetzen?')) return;
       state.dayTimes = {}; save(); render(); toast('Alle Tage haben wieder die normalen Zeiten');
@@ -2914,9 +2946,21 @@ setupDialog(dlgPause, (action, f) => {
     save(); render(); toast(`${DAY_NAMES[Number(sc)]} hat wieder die normalen Zeiten`);
     return;
   }
-  if (action !== 'save' && action !== 'remove') return;
-  const want = action === 'remove' ? 0 : Math.max(0, Math.round(Number(f.minutes.value) || 0));
-  if (action === 'remove') setTimeout(() => toast('Pause entfernt, die Stunden danach sind nach vorne gerückt'), 50);
+  if (action === 'remove') {
+    // Pause gibt es nicht: die Stunde davor geht bis zum Beginn der nächsten. Die Zeiten danach bleiben, wie du sie eingestellt hast.
+    if (sc === 'all') {
+      state.periods[i] = { ...state.periods[i], end: state.periods[i + 1].start };
+      for (let d = 0; d < 7; d++) { const k = `${d}-${i}`; if (state.dayTimes[k]) state.dayTimes[k] = { ...state.dayTimes[k], end: periodTime(d, i + 1).start }; }
+    } else {
+      const d = Number(sc), t = { ...periodTime(d, i), end: periodTime(d, i + 1).start }, def = state.periods[i];
+      if (t.start === def.start && t.end === def.end) delete state.dayTimes[`${d}-${i}`]; else state.dayTimes[`${d}-${i}`] = t;
+    }
+    save(); render();
+    setTimeout(() => toast(`Pause entfernt. Die ${i + 1}. Stunde geht jetzt direkt bis ${(sc === 'all' ? state.periods[i] : periodTime(Number(sc), i)).end}, die Zeiten danach bleiben gleich.`), 50);
+    return;
+  }
+  if (action !== 'save') return;
+  const want = Math.max(0, Math.round(Number(f.minutes.value) || 0));
   if (sc === 'all') {
     const delta = want - gapAfter(null, i);
     if (!delta) return;
@@ -4775,7 +4819,7 @@ function tutFlix(s) {
   $('#tutorial').classList.toggle('with-flix', hasFox);
   if (!hasFox) return;
   if (!fx.firstChild) { const b = el('div', { class: 'flix-fox' }); b.innerHTML = FLIX_SVG; fx.append(b); }
-  const target = s.target ? $(s.target) : s.view ? $(`.tabbar button[data-view="${s.view}"]`) : null;
+  const target = s.target ? $(s.target) : s.view ? ($(`.tabbar button[data-view="${s.view}"]`) || (getComputedStyle($('.tabbar')).display === 'none' ? $(`.side-menu button[data-view="${s.view}"]`) : $('#tab-menu'))) : null;
   if (target && target.closest('.tabbar')) target.scrollIntoView({ block: 'nearest', inline: 'center' });
   const last = tutStep === TUT_STEPS.length - 1;
   fx.dataset.mood = tutStep === 0 ? 'wave' : last ? 'jump' : target ? 'tip' : 'happy';

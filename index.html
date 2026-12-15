@@ -27,7 +27,7 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icons/icon-192.png" type="image/png">
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-  <link rel="stylesheet" href="styles.css?v=2.44">
+  <link rel="stylesheet" href="styles.css?v=2.45">
 </head>
 <body>
   <!-- Altersabfrage beim ersten Öffnen -->
@@ -150,6 +150,7 @@
   <div class="bg-mesh" aria-hidden="true"><i></i><i></i><i></i></div>
 
   <header class="topbar">
+    <button id="top-menu" class="icon-btn top-menu" aria-label="Menü öffnen">☰</button>
     <h1 id="view-title">Heute</h1>
     <div class="row gap">
       <button id="coin-btn" class="coin-btn" aria-label="Belohnungen"><span class="coin">🪙</span><b id="coin-count">0</b><span id="streak-mini" class="streak-mini"></span></button>
@@ -399,6 +400,9 @@
     </section>
 
     <!-- Einstellungen -->
+    <section id="view-geo" class="view" data-title="Geografie" hidden>
+      <div id="geo-main"></div>
+    </section>
     <section id="view-music" class="view" data-title="Musik" hidden>
       <div id="music-main"></div>
     </section>
@@ -534,7 +538,7 @@
         </div>
       </div>
       <p class="center"><button class="btn" id="feedback-btn" type="button">💬 Fehler melden oder Idee schicken</button></p>
-      <p class="muted small center">NextClassmate · Version 2.44 <span class="beta-badge">Beta</span></p>
+      <p class="muted small center">NextClassmate · Version 2.45 <span class="beta-badge">Beta</span></p>
     </section>
   </main>
 
@@ -543,13 +547,35 @@
     <button data-view="today" class="active"><span class="ti">☀︎</span><span>Heute</span></button>
     <button data-view="timetable" title="Stundenplan"><span class="ti">▦</span><span>Plan</span></button>
     <button data-view="homework" title="Hausaufgaben"><span class="ti">✎</span><span>Aufgaben</span></button>
-    <button data-view="cards"><span class="ti">❏</span><span>Lernen</span></button>
     <button data-view="klasse"><span class="ti">☺︎</span><span>Klasse</span></button>
-    <button data-view="grades"><span class="ti">★</span><span>Noten</span></button>
-    <button data-view="font" title="Meine Schrift"><span class="ti">✍︎</span><span>Schrift</span></button>
-    <button data-view="calc" title="Taschenrechner"><span class="ti">∑</span><span>Rechner</span></button>
-    <button data-view="music" title="Musik"><span class="ti">♪</span><span>Musik</span></button>
+    <button id="tab-menu" class="tab-menu" aria-label="Menü öffnen" aria-expanded="false"><span class="ti">☰</span><span>Menü</span></button>
   </nav>
+
+  <div class="side-scrim" id="side-scrim" hidden></div>
+  <aside class="side-menu" id="side-menu" aria-label="Menü">
+    <div class="sm-head"><img src="icons/icon-192.png" alt="" width="40" height="40"><div><b>NextClassmate</b><span>Your smartest classmate.</span></div>
+      <button class="icon-btn sm-close" id="sm-close" aria-label="Menü schließen">✕</button></div>
+    <div class="sm-scroll">
+      <p class="sm-sec">Planung</p>
+      <button data-view="today"><span class="sm-ic">☀︎</span>Heute</button>
+      <button data-view="timetable"><span class="sm-ic">▦</span>Plan</button>
+      <button data-view="homework"><span class="sm-ic">✎</span>Aufgaben</button>
+      <button data-view="cards"><span class="sm-ic">❏</span>Lernen</button>
+      <p class="sm-sec">Klasse</p>
+      <button data-view="klasse" class="sm-klasse"><span class="sm-ic">💬</span>Klasse &amp; Chat</button>
+      <button data-view="grades"><span class="sm-ic">★</span>Noten</button>
+      <button data-view="font"><span class="sm-ic">✍︎</span>Meine Schrift</button>
+      <p class="sm-sec">Fächer</p>
+      <button data-view="calc"><span class="sm-ic sm-sub" style="--c:#3b82f6">∑</span><span class="sm-t">Mathe<small>Rechner &amp; Graphen</small></span></button>
+      <button data-view="font" data-sub="deutsch"><span class="sm-ic sm-sub" style="--c:#ef4444">D</span><span class="sm-t">Deutsch<small>Schrift &amp; Schönschrift</small></span></button>
+      <button data-go="english"><span class="sm-ic sm-sub" style="--c:#10b981">E</span><span class="sm-t">Englisch<small>Vokabeltrainer</small></span></button>
+      <button data-view="geo"><span class="sm-ic sm-sub" style="--c:#0ea5e9">🌍</span><span class="sm-t">Geografie<small>Länder, Hauptstädte, Flüsse</small></span><i class="sm-new">neu</i></button>
+      <button data-view="music"><span class="sm-ic sm-sub" style="--c:#a855f7">♪</span><span class="sm-t">Musik<small>Klavier, Noten, Metronom</small></span></button>
+      <p class="sm-sec">Mehr</p>
+      <button data-view="rewards"><span class="sm-ic">🪙</span>Belohnungen</button>
+      <button data-view="settings"><span class="sm-ic">⚙︎</span>Einstellungen</button>
+    </div>
+  </aside>
 
   <!-- Dialog: Stundenplan-Feld -->
   <dialog id="dlg-lesson">
@@ -959,11 +985,13 @@
   <datalist id="subject-options"></datalist>
   <div id="toast" role="status" aria-live="polite"></div>
 
-  <script src="config.js?v=2.44"></script>
-  <script src="app.js?v=2.44"></script>
-  <script src="calc.js?v=2.44"></script>
-  <script src="calc2.js?v=2.44"></script>
-  <script src="music.js?v=2.44"></script>
-  <script src="mascot.js?v=2.44"></script>
+  <script src="config.js?v=2.45"></script>
+  <script src="app.js?v=2.45"></script>
+  <script src="calc.js?v=2.45"></script>
+  <script src="calc2.js?v=2.45"></script>
+  <script src="music.js?v=2.45"></script>
+  <script src="geo-data.js?v=2.45"></script>
+  <script src="geo.js?v=2.45"></script>
+  <script src="mascot.js?v=2.45"></script>
 </body>
 </html>
