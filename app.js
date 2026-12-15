@@ -322,6 +322,7 @@ function showView(name) {
   $('#view-title').textContent = $(`#view-${name}`).dataset.title;
   $('#add-btn').hidden = !(name === 'homework' || name === 'events' || name === 'today' || name === 'cards');
   $('#settings-btn').classList.toggle('active', name === 'settings');
+  $('#calc-btn')?.classList.toggle('active', name === 'calc');
   try { history.replaceState(null, '', `#${name}`); } catch (e) { /* egal */ }
   render();
   window.scrollTo(0, 0);
@@ -366,6 +367,7 @@ function render() {
   if (currentView === 'font') renderFont();
   if (currentView === 'cards') renderCards();
   if (currentView === 'klasse') renderKlasse();
+  if (currentView === 'calc' && typeof renderCalc === 'function') renderCalc();
   renderCoins();
 }
 
