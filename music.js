@@ -125,7 +125,7 @@ function renderMusic() {
     updateMusicInfo();
   };
   whites.forEach((m, i) => {
-    const b = el('button', { class: `pk white ${m % 12 === 0 ? 'c' : ''}`, 'aria-label': `${octaveName(m)}` }, el('span', { class: 'pk-lab' }, label(m)));
+    const b = el('button', { class: `pk white ${m % 12 === 0 ? 'c' : ''}`, 'data-m': m, 'aria-label': `${octaveName(m)}` }, el('span', { class: 'pk-lab' }, label(m)));
     b.addEventListener('pointerdown', (e) => { e.preventDefault(); press(m, b); });
     keys.push(b);
   });
@@ -133,7 +133,7 @@ function renderMusic() {
   whites.forEach((m, i) => {
     if (i < whites.length - 1 && IS_BLACK[(m + 1) % 12]) {
       const bm = m + 1;
-      const b = el('button', { class: 'pk black', style: `left:calc(${((i + 1) / whites.length) * 100}% - var(--bw) / 2)`, 'aria-label': `${octaveName(bm)}` }, el('span', { class: 'pk-lab' }, mus.labels === 'none' ? '' : mus.labels === 'solf' ? '' : noteName(bm)));
+      const b = el('button', { class: 'pk black', 'data-m': bm, style: `left:calc(${((i + 1) / whites.length) * 100}% - var(--bw) / 2)`, 'aria-label': `${octaveName(bm)}` }, el('span', { class: 'pk-lab' }, mus.labels === 'none' ? '' : mus.labels === 'solf' ? '' : noteName(bm)));
       b.addEventListener('pointerdown', (e) => { e.preventDefault(); press(bm, b); });
       blackLayer.append(b);
     }
