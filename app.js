@@ -582,8 +582,19 @@ function qhPick(id, gen, keyOf, seen) {
   return { q, key };
 }
 const VOUCHERS = { 'LEOPOLD': 200, 'DANKEWQ5TS': 200 };
+const ADMIN_TROPHY_CODES = ['ADMIN-CB16BF'];
 $('#redeem-btn').addEventListener('click', () => {
   const code = $('#redeem-code').value.trim().toUpperCase();
+  // Admin-Code für Trophäen: beliebig oft einlösbar, jedes Mal +50 🏆
+  if (ADMIN_TROPHY_CODES.includes(code)) {
+    const n = 50;
+    state.rewards.trophies = (Number(state.rewards.trophies) || 0) + n;
+    state.rewards.trophiesTotal = (Number(state.rewards.trophiesTotal) || 0) + n;
+    save(); if (typeof spBadge === 'function') spBadge(); confetti(60);
+    toast(`🏆 +${n} Trophäen gutgeschrieben!`);
+    $('#redeem-code').value = '';
+    return;
+  }
   const coins = VOUCHERS[code];
   if (!coins) { toast('Dieser Code ist ungültig'); buzz([30, 40, 30]); return; }
   state.rewards.redeemed = Array.isArray(state.rewards.redeemed) ? state.rewards.redeemed : [];
