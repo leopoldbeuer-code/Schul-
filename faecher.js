@@ -201,7 +201,7 @@ function fqModeList(subj, S) {
   if (cur !== 'alle' && !grades.some((g) => String(g) === String(cur))) cur = 'alle';
   const card = (m) => {
     const best = (fqs.scores[`${subj}-${m.id}`] || [])[0];
-    return el('button', { class: 'card geo-mode', onclick: () => { fqs.mode[subj] = m.id; fqs.run = { subj, mode: m.id, n: 0, score: 0, right: 0, streak: 0, q: null, locked: false, result: null }; fqSave(); renderFach(subj); } },
+    return el('button', { class: 'card geo-mode', onclick: () => { fqs.mode[subj] = m.id; fqs.run = null; fqSave(); renderFach(subj); } },
       el('span', { class: 'geo-mi' }, m.icon), el('b', {}, m.name), el('span', { class: 'muted small' }, m.sub), best ? el('span', { class: 'geo-best' }, `🏆 ${best.score}`) : null);
   };
   if (!grades.length) return [el('div', { class: 'geo-modes' }, S.modes.map(card))];

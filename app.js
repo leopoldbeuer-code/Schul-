@@ -567,6 +567,7 @@ $$('.extra-btn').forEach((b) => b.addEventListener('click', () => showView(b.dat
 const QH_KEY = 'schulplaner.qhist';
 function qhHash(s) { let h = 5381; for (let i = 0; i < s.length; i++) h = ((h * 33) ^ s.charCodeAt(i)) >>> 0; return h.toString(36); }
 function qhPick(id, gen, keyOf, seen) {
+  seen = seen || [];
   let all = {}; try { all = JSON.parse(localStorage.getItem(QH_KEY)) || {}; } catch (e) { all = {}; }
   let hist = all[id] || [], q, key, k = 0;
   const used = (x) => seen.includes(x) || hist.includes(qhHash(x));
