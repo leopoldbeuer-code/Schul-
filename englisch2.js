@@ -66,18 +66,41 @@ function enSay(text, { rate = 0.9, onend } = {}) {
 const EN_SR = window.SpeechRecognition || window.webkitSpeechRecognition;
 const enCanListen = () => !!EN_SR;
 // Hört einmal zu und gibt den erkannten Text zurück (oder null)
-function enListen(onResult, onState) {
-  if (!EN_SR) { onResult(null); return null; }
+// Hört zu und gibt die erkannten Texte zurück (oder null + Fehlercode).
+// Zwischenergebnisse werden mitgenommen: Safari liefert oft kein „fertiges“ Ergebnis, bevor man stoppt.
+function enListen(onResult, onState, onLive) {
+  if (!EN_SR) { onResult(null, 'unsupported'); return null; }
+  let r;
   try {
-    speechSynthesis?.cancel?.();
-    const r = new EN_SR(); r.lang = 'en-GB'; r.interimResults = false; r.maxAlternatives = 3;
-    let done = false;
-    r.onresult = (e) => { done = true; const alts = [...e.results[0]].map((a) => a.transcript); onResult(alts); };
-    r.onerror = () => { if (!done) { done = true; onResult(null); } };
-    r.onend = () => { onState?.(false); if (!done) { done = true; onResult(null); } };
+    try { speechSynthesis?.cancel?.(); } catch (e) { /* egal */ }
+    r = new EN_SR(); r.lang = 'en-GB'; r.interimResults = true; r.continuous = false; r.maxAlternatives = 3;
+    let done = false, best = [], err = null, quiet = null;
+    const finish = () => { if (done) return; done = true; clearTimeout(quiet); clearTimeout(maxT); onState?.(false); onResult(best.length ? best : null, best.length ? null : (err || 'no-speech')); };
+    const maxT = setTimeout(() => { try { r.stop(); } catch (e) { /* egal */ } setTimeout(finish, 600); }, 8000);
+    r.onresult = (e) => {
+      const res = e.results[e.results.length - 1];
+      best = [...res].map((a) => a.transcript).filter(Boolean);
+      // alle Teile zusammensetzen (bei Sätzen kommen mehrere Stücke)
+      const full = [...e.results].map((x) => x[0].transcript).join(' ').trim();
+      if (full && !best.includes(full)) best.unshift(full);
+      onLive?.(full);
+      clearTimeout(quiet);
+      if (res.isFinal) { try { r.stop(); } catch (er) { /* egal */ } finish(); }
+      else quiet = setTimeout(() => { try { r.stop(); } catch (er) { /* egal */ } setTimeout(finish, 500); }, 1400);
+    };
+    r.onerror = (e) => { err = e.error || 'error'; if (err !== 'no-speech' || !best.length) setTimeout(finish, 50); };
+    r.onend = () => setTimeout(finish, 50);
     r.start(); onState?.(true);
     return r;
-  } catch (e) { onResult(null); return null; }
+  } catch (e) { onResult(null, 'start'); return null; }
+}
+function enErrText(code) {
+  if (code === 'not-allowed') return 'Das Mikrofon ist gesperrt. Erlaube es oben in der Adressleiste (Schloss-Symbol) und lade die Seite neu.';
+  if (code === 'service-not-allowed') return 'Die Spracherkennung ist ausgeschaltet. Am Mac: Systemeinstellungen → Tastatur → Diktat einschalten. Oder nimm Chrome.';
+  if (code === 'network') return 'Die Spracherkennung braucht Internet. Prüfe deine Verbindung.';
+  if (code === 'audio-capture') return 'Kein Mikrofon gefunden.';
+  if (code === 'unsupported' || code === 'start') return 'Dein Browser kann leider nicht zuhören. Nimm Chrome oder Safari, oder bewerte dich unten selbst.';
+  return 'Ich habe nichts gehört. Sprich direkt nach dem Tippen, laut und deutlich, oder bewerte dich unten selbst.';
 }
 const enNorm = (s) => String(s).toLowerCase().replace(/['’]/g, '').replace(/[^a-z0-9 ]+/g, ' ').replace(/\s+/g, ' ').trim();
 function enLev(a, b) {
@@ -144,25 +167,27 @@ function enSpeakCard() {
     };
     const mic = el('button', { class: 'btn primary en-mic', onclick: () => {
       if (ens.listening) return;
-      enListen((alts) => {
+      enListen((alts, code) => {
         ens.listening = false;
         if (!card.isConnected) return;
-        if (!alts) { fb.textContent = 'Ich konnte nichts hören. Erlaube das Mikrofon oder versuch es nochmal.'; fb.className = 'nq-fb bad'; mic.classList.remove('rec'); return; }
+        if (!alts) { fb.textContent = enErrText(code); fb.className = 'nq-fb bad'; mic.classList.remove('rec'); selfBtns.hidden = false; return; }
         const s = enScore(q.en, alts), st = enStars(s);
         fb.replaceChildren(el('b', {}, st ? '⭐'.repeat(st) + ' ' : '🙈 '), `Ich habe verstanden: „${alts[0]}“. `, st >= 2 ? 'Super ausgesprochen!' : st === 1 ? 'Fast! Hör es dir nochmal an.' : 'Hör genau hin und versuch es nochmal.');
         fb.className = `nq-fb ${st >= 2 ? 'ok' : 'bad'}`;
         if (st >= 2) { buzz?.(8); next(true); } else { buzz?.([20, 40, 20]); tries++; if (tries >= 3) next(false); }
-      }, (on) => { ens.listening = on; mic.classList.toggle('rec', on); mic.textContent = on ? '🔴 Ich höre zu …' : '🎤 Jetzt sprechen'; });
+      }, (on) => { ens.listening = on; mic.classList.toggle('rec', on); mic.textContent = on ? '🔴 Ich höre zu …' : '🎤 Jetzt sprechen'; if (on) { fb.textContent = 'Sprich jetzt …'; fb.className = 'nq-fb'; } },
+      (live) => { fb.textContent = `🎙️ „${live}“`; fb.className = 'nq-fb'; });
     } }, '🎤 Jetzt sprechen');
     let tries = 0;
     const selfBtns = el('div', { class: 'row gap wrap en-self' },
       el('button', { class: 'btn', onclick: () => { fb.textContent = 'Super! 👍'; fb.className = 'nq-fb ok'; next(true); } }, '✓ Hab’s gut gesagt'),
       el('button', { class: 'btn', onclick: () => { fb.textContent = 'Kein Problem, weiter geht’s.'; fb.className = 'nq-fb'; next(false); } }, '↷ Weiter'));
+    if (enCanListen()) selfBtns.hidden = true;
     enPut(card, head,
       el('p', { class: 'muted small' }, enCanListen() ? 'Hör dir das Wort an, dann tippe auf das Mikrofon und sprich nach. Ab 2 Sternen geht es weiter. Die Aufnahme wertet dein Browser aus.' : 'Hör dir das Wort an und sprich laut nach. Dein Browser kann leider nicht zuhören, darum bewertest du dich selbst.'),
       el('div', { class: 'en-word' }, el('div', { class: 'en-big' }, q.en), el('div', { class: 'muted' }, q.tip ? `💡 ${q.de}` : q.de)),
       el('div', { class: 'row gap wrap en-ctrl' }, el('button', { class: 'btn', onclick: () => enSay(q.en) }, '🔊 Anhören'), el('button', { class: 'btn', onclick: () => enSay(q.en, { rate: 0.6 }) }, '🐢 Langsam'), enCanListen() ? mic : null),
-      enCanListen() ? null : selfBtns,
+      selfBtns,
       fb, el('div', { class: 'nq-stats' }, el('span', {}, `Wort ${Math.min(ens.n + 1, 10)}/10`), el('span', {}, `✓ ${ens.right}`), el('span', {}, `🏆 Rekord ${enBest('speak')}/10`)));
     setTimeout(() => { if (card.isConnected && !ens.done) enSay(q.en); }, 250);
   };
@@ -264,13 +289,13 @@ function enDialogCard() {
       // Ich bin dran
       if (enCanListen()) {
         const go = el('button', { class: 'btn primary en-mic', onclick: () => {
-          enListen((alts) => {
+          enListen((alts, code) => {
             if (!card.isConnected || !end.on) return;
-            if (!alts) { fb.textContent = 'Nichts gehört. Tippe nochmal auf das Mikrofon oder auf „Weiter“.'; fb.className = 'nq-fb bad'; go.classList.remove('rec'); go.textContent = '🎤 Sprechen'; return; }
+            if (!alts) { fb.textContent = enErrText(code) + ' Du kannst auch auf „Weiter“ tippen.'; fb.className = 'nq-fb bad'; go.classList.remove('rec'); go.textContent = '🎤 Sprechen'; return; }
             const st = enStars(enScore(en, alts));
             end.stars[end.pos] = Math.max(end.stars[end.pos] || 0, st);
             if (st >= 1) { buzz?.(8); setTimeout(step, 600); } else { fb.textContent = `Ich habe „${alts[0]}“ verstanden. Versuch es nochmal.`; fb.className = 'nq-fb bad'; go.classList.remove('rec'); go.textContent = '🎤 Sprechen'; }
-          }, (on) => { go.classList.toggle('rec', on); go.textContent = on ? '🔴 Ich höre zu …' : '🎤 Sprechen'; });
+          }, (on) => { go.classList.toggle('rec', on); go.textContent = on ? '🔴 Ich höre zu …' : '🎤 Sprechen'; }, (live) => { fb.textContent = `🎙️ „${live}“`; fb.className = 'nq-fb'; });
         } }, '🎤 Sprechen');
         ctrl.replaceChildren(go, el('button', { class: 'btn', onclick: () => step() }, 'Weiter ›'), el('button', { class: 'btn', onclick: () => { stop(); draw(); } }, '■ Stopp'));
       } else ctrl.replaceChildren(el('button', { class: 'btn primary', onclick: () => step() }, 'Gesagt ✓ Weiter ›'), el('button', { class: 'btn', onclick: () => { stop(); draw(); } }, '■ Stopp'));
