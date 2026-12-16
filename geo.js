@@ -116,7 +116,7 @@ function geoFlagFont() {
     for (let i = 0; i < d.length; i += 4) if (d[i + 3] && (Math.abs(d[i] - d[i + 1]) > 30 || Math.abs(d[i + 1] - d[i + 2]) > 30)) { col = true; break; }
     if (col) return;
     const st = document.createElement('style');
-    st.textContent = "@font-face{font-family:'FlagEmoji';src:url('https://cdn.jsdelivr.net/npm/country-flag-emoji-polyfill@0.1/dist/TwemojiCountryFlags.woff2') format('woff2');unicode-range:U+1F1E6-1F1FF;font-display:swap}.geo-flag,.geo-opts.flags .geo-opt{font-family:'FlagEmoji',system-ui,sans-serif}";
+    st.textContent = "@font-face{font-family:'FlagEmoji';src:url('vendor/flags/TwemojiCountryFlags.woff2') format('woff2');unicode-range:U+1F1E6-1F1FF;font-display:swap}.geo-flag,.geo-opts.flags .geo-opt{font-family:'FlagEmoji',system-ui,sans-serif}";
     document.head.append(st);
   } catch (e) { /* egal */ }
 }

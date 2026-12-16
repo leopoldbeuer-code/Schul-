@@ -49,10 +49,14 @@
     <p>Telefon: 0176 54870027<br>E-Mail: <a href="mailto:leopold.beuer@icloud.com">leopold.beuer@icloud.com</a></p>
     <h3>Verantwortlich für den Inhalt nach § 18 Abs. 2 MStV</h3>
     <p>Leopold Beuer, Anschrift wie oben</p>
+    <h3>Kontaktstelle nach dem Digital Services Act</h3>
+    <p>Zentrale Kontaktstelle für Behörden sowie für Nutzerinnen und Nutzer (Art. 11 und 12 der Verordnung (EU) 2022/2065): <a href="mailto:leopold.beuer@icloud.com">leopold.beuer@icloud.com</a>. Du kannst uns auf Deutsch oder Englisch schreiben.</p>
     <h3>Über NextClassmate</h3>
     <p>NextClassmate ist ein privates, nicht-kommerzielles Projekt und befindet sich in der Beta-Phase. Die App ist kostenlos und enthält keine Werbung.</p>
     <h3>Haftung für Inhalte</h3>
     <p>Die Inhalte dieser App wurden mit Sorgfalt erstellt. Für die Richtigkeit, Vollständigkeit und Aktualität (zum Beispiel von Ferienterminen oder berechneten Notendurchschnitten) kann jedoch keine Gewähr übernommen werden. Für Inhalte, die Nutzerinnen und Nutzer selbst eintragen, sind diese selbst verantwortlich.</p>
+    <h3>Verwendete Schriften und Grafiken</h3>
+    <p class="muted">Länderflaggen: <a href="https://github.com/twitter/twemoji" rel="noopener">Twemoji</a> von Twitter, Inc. und weiteren, Lizenz <a href="https://creativecommons.org/licenses/by/4.0/deed.de" rel="noopener">CC BY 4.0</a>, als Schrift aufbereitet von TalkJS (country-flag-emoji-polyfill, MIT-Lizenz). Alle Schriften und Bibliotheken liegen direkt auf unserem Server; beim Laden werden keine Daten an fremde Anbieter geschickt.</p>
     <h3>Haftung für Links</h3>
     <p>Für Inhalte externer Webseiten, auf die verlinkt wird, sind ausschließlich deren Betreiber verantwortlich. Bei Bekanntwerden von Rechtsverletzungen werden solche Links umgehend entfernt.</p>
   </section>
@@ -70,6 +74,7 @@
       <li>Ohne Konto bleiben alle deine Daten nur auf deinem Gerät.</li>
       <li>Mit Konto werden deine Daten verschlüsselt übertragen und auf einem Server in der EU gespeichert, damit sie auf all deinen Geräten gleich sind.</li>
       <li>Du kannst dein Konto mit allen Daten jederzeit selbst löschen.</li>
+      <li>Das Mikrofon wird nur benutzt, wenn du bei Englisch die Aussprache üben willst und vorher zustimmst. Dabei schickt dein Browser die Aufnahme an seinen Hersteller (siehe Punkt 7a).</li>
     </ul>
 
     <h3>3. Bereitstellung der App (Hosting)</h3>
@@ -94,14 +99,25 @@
     <p>Damit NextClassmate die Schulferien anzeigen kann, ruft die App die Ferientermine für dein Bundesland bei ferien-api.de ab. Dabei werden nur das Bundesland und, technisch bedingt, deine IP-Adresse übertragen. Rechtsgrundlage ist Art. 6 Abs. 1 lit. f DSGVO.</p>
 
     <h3>6a. Wetter</h3>
-    <p>Für die Wetteranzeige auf „Heute“ ruft die App das Wetter bei Open-Meteo ab (open-meteo.com, Schweiz). Dabei werden nur die ungefähren Koordinaten der Hauptstadt deines Bundeslandes oder des Orts übertragen, den du in den Einstellungen einträgst, und technisch bedingt deine IP-Adresse. Deinen Standort per GPS fragen wir nicht ab. Rechtsgrundlage ist Art. 6 Abs. 1 lit. f DSGVO.</p>
+    <p>Für die Wetteranzeige auf „Heute“ ruft die App das Wetter bei Open-Meteo ab (open-meteo.com, Schweiz). Dabei werden nur die ungefähren Koordinaten der Hauptstadt deines Bundeslandes oder des Orts übertragen, den du in den Einstellungen einträgst, und technisch bedingt deine IP-Adresse. Wenn du in den Einstellungen einen Ort suchst, wird der eingegebene Ortsname an den Ortssuche-Dienst von Open-Meteo geschickt, um die Koordinaten zu finden. Deinen Standort per GPS fragen wir nicht ab. Rechtsgrundlage ist Art. 6 Abs. 1 lit. f DSGVO.</p>
 
     <h3>7. Fotos für Karteikarten</h3>
     <p>Wenn du ein Foto von einer Vokabelliste machst, wird es direkt auf deinem Gerät ausgewertet. Das Foto wird nicht hochgeladen und nicht gespeichert.</p>
 
+    <h3>7a. Mikrofon und Spracherkennung (Englisch: Aussprache und Dialoge)</h3>
+    <p>Beim Aussprache-Üben kannst du ein Wort oder einen Satz ins Mikrofon sprechen. Für die Erkennung nutzt NextClassmate die eingebaute Spracherkennung deines Browsers (Web Speech API). Dein Browser schickt die Aufnahme dazu meistens an die Server seines Herstellers und bekommt nur den erkannten Text zurück:</p>
+    <ul>
+      <li>Safari (iPhone, iPad, Mac): Apple Distribution International Ltd., Hollyhill Industrial Estate, Cork, Irland, bzw. Apple Inc., USA,</li>
+      <li>Chrome: Google Ireland Limited, Gordon House, Barrow Street, Dublin 4, Irland, bzw. Google LLC, USA,</li>
+      <li>Edge: Microsoft Ireland Operations Limited, One Microsoft Place, Leopardstown, Dublin 18, Irland, bzw. Microsoft Corporation, USA.</li>
+    </ul>
+    <p>Manche Geräte erkennen die Sprache auch direkt auf dem Gerät. Was der Hersteller mit der Aufnahme macht, regelt seine eigene Datenschutzerklärung (<a href="https://www.apple.com/de/legal/privacy/" rel="noopener">Apple</a>, <a href="https://policies.google.com/privacy?hl=de" rel="noopener">Google</a>, <a href="https://privacy.microsoft.com/de-de/privacystatement" rel="noopener">Microsoft</a>). Apple, Google und Microsoft sind unter dem EU-US Data Privacy Framework zertifiziert. NextClassmate selbst bekommt keine Aufnahme, speichert keine Aufnahme und schickt den erkannten Text nirgendwohin; er wird nur auf deinem Gerät mit dem Wort verglichen.</p>
+    <p>Das Mikrofon wird erst benutzt, nachdem du in der App ausdrücklich zugestimmt hast und dein Browser dich nach der Mikrofon-Erlaubnis gefragt hat. Wer jünger als 16 ist, muss zusätzlich bestätigen, dass die Eltern einverstanden sind. Rechtsgrundlage ist deine Einwilligung (Art. 6 Abs. 1 lit. a DSGVO, § 25 Abs. 1 TDDDG, bei unter 16-Jährigen Art. 8 DSGVO). Du kannst sie jederzeit unter Englisch → „Sprechen“ mit „Mikrofon-Einwilligung zurücknehmen“ widerrufen. Ohne Einwilligung funktioniert alles weiter, du bewertest deine Aussprache dann selbst.</p>
+    <p><b>Vorlesen:</b> Wörter und Sätze werden mit der Vorlese-Stimme deines Geräts ausgesprochen. Bei manchen Online-Stimmen (zum Beispiel den „Google“-Stimmen in Chrome) schickt der Browser den vorzulesenden englischen Text an den Hersteller. Persönliche Daten sind darin nicht enthalten.</p>
+
     <h3>8. Klasse</h3>
-    <p>Die Klassen-Funktion gibt es nur mit Konto (ab 16). Wenn du eine Klasse gründest oder einer beitrittst, speichern wir auf dem Server (Supabase, siehe oben): den Namen und die Beschreibung der Klasse, den Einladungscode, wer Mitglied ist (dein Benutzername), deine Punkte in der Rangliste, deine Beiträge (Art, Fach, Datum, Text) einschließlich der Nachrichten aus dem Schnell-Chat (fest vorgegebene Sätze, kein freier Text), „Hilfreich“-Markierungen, einen geteilten Stundenplan sowie gemeldete Ausfälle und Vertretungen. Das sehen nur die Mitglieder derselben Klasse. Ausfälle und Vertretungen werden nach 14 Tagen nicht mehr angezeigt.</p>
-    <p>Wenn du einen Beitrag meldest, speichern wir die Meldung (Grund, optionale Notiz, deinen Benutzernamen, den gemeldeten Beitrag), damit wir sie prüfen können. Nach drei Meldungen wird ein Beitrag automatisch ausgeblendet. Der Gründer einer Klasse kann Mitglieder entfernen. Rechtsgrundlage ist die Erfüllung des Nutzungsvertrags (Art. 6 Abs. 1 lit. b DSGVO) und unser berechtigtes Interesse an einer sicheren Klasse (lit. f). Wenn du die Klasse verlässt oder dein Konto löschst, wird deine Mitgliedschaft gelöscht; mit dem Konto werden auch deine Beiträge gelöscht.</p>
+    <p>Die Klassen-Funktion gibt es nur mit Konto (ab 16). Wenn du eine Klasse gründest oder einer beitrittst, speichern wir auf dem Server (Supabase, siehe oben): den Namen und die Beschreibung der Klasse, den Einladungscode, wer Mitglied ist (dein Benutzername), deine Punkte in der Rangliste, deine Beiträge (Art, Fach, Datum, Text) einschließlich der Nachrichten aus dem Schnell-Chat (fest vorgegebene Sätze, kein freier Text), „Hilfreich“-Markierungen, einen geteilten Stundenplan sowie gemeldete Ausfälle und Vertretungen. Das sehen nur die Mitglieder derselben Klasse. Ausfälle und Vertretungen werden nach 14 Tagen nicht mehr angezeigt und nach 30 Tagen automatisch gelöscht.</p>
+    <p>Wenn du einen Beitrag meldest, speichern wir die Meldung (Grund, optionale Notiz, deinen Benutzernamen, den gemeldeten Beitrag), damit wir sie prüfen können. Damit eine Meldung schnell bearbeitet wird, bekommt der Betreiber eine Benachrichtigung per E-Mail mit denselben Angaben. Diese E-Mail wird über den Versanddienst Resend verschickt (Resend, Inc., San Francisco, USA); mit Resend besteht ein Vertrag zur Auftragsverarbeitung mit EU-Standardvertragsklauseln (Art. 28 und 46 DSGVO). Meldungen werden nach 90 Tagen automatisch gelöscht, die Benachrichtigungs-E-Mails, sobald die Meldung erledigt ist. Nach drei Meldungen wird ein Beitrag automatisch ausgeblendet. Der Gründer einer Klasse kann Mitglieder entfernen. Rechtsgrundlage ist die Erfüllung des Nutzungsvertrags (Art. 6 Abs. 1 lit. b DSGVO) und unser berechtigtes Interesse an einer sicheren Klasse (lit. f). Wenn du die Klasse verlässt oder dein Konto löschst, wird deine Mitgliedschaft gelöscht; mit dem Konto werden auch deine Beiträge gelöscht.</p>
     <h3>8a. Weiterempfehlen</h3>
     <p>Wenn du die App mit deinem persönlichen Link teilst, enthält er deinen Benutzernamen. Erstellt jemand über diesen Link ein Konto, speichern wir, wer wen eingeladen hat, damit ihr beide die Münzen-Belohnung nur einmal bekommt. Münzen haben keinen Geldwert.</p>
 
@@ -119,10 +135,22 @@
     <p>Taschenrechner, Graphen, das Musik-Tool (Klavier, Noten schreiben, Abspielen), der Fokus-Timer, Flix und die Schrift-Funktion laufen komplett auf deinem Gerät. Dafür werden keine Daten an einen Server geschickt.</p>
 
     <h3>10. Kinder und Jugendliche</h3>
-    <p>NextClassmate richtet sich an Schülerinnen und Schüler. Beim ersten Öffnen fragen wir, ob du mindestens 16 Jahre alt bist (vgl. Art. 8 DSGVO). Die Antwort wird nur auf deinem Gerät gespeichert. Wer jünger als 16 ist, nutzt NextClassmate ohne Konto und ohne Klassen-Funktion. Dann bleiben alle Daten nur auf dem eigenen Gerät und werden nicht an uns übertragen.</p>
+    <p>NextClassmate richtet sich an Schülerinnen und Schüler. Beim ersten Öffnen fragen wir, ob du mindestens 16 Jahre alt bist (vgl. Art. 8 DSGVO, in Deutschland liegt die Grenze bei 16 Jahren). Die Antwort wird nur auf deinem Gerät gespeichert. Wer jünger als 16 ist, nutzt NextClassmate ohne Konto und ohne Klassen-Funktion. Dann bleiben alle Daten nur auf dem eigenen Gerät und werden nicht an uns übertragen. Die Spracherkennung (Punkt 7a) können unter 16-Jährige nur nutzen, wenn ihre Eltern einverstanden sind.</p>
+    <p><b>Für Eltern:</b> Wenn Sie feststellen, dass Ihr Kind unter 16 ein Konto erstellt hat, schreiben Sie uns bitte an <a href="mailto:leopold.beuer@icloud.com">leopold.beuer@icloud.com</a>. Wir löschen das Konto dann mit allen Daten. Ihr Kind kann das Konto auch selbst in den Einstellungen löschen.</p>
+
+    <h3>10a. Wie lange wir Daten speichern</h3>
+    <ul>
+      <li>Daten nur auf deinem Gerät: bis du sie in der App löschst oder die Website-Daten im Browser entfernst.</li>
+      <li>Konto, App-Daten und Beiträge in der Klasse: bis du dein Konto löschst (oder einen Beitrag selbst löschst).</li>
+      <li>Ausfälle und Vertretungen: 30 Tage. Meldungen: 90 Tage.</li>
+      <li>Schutz vor zu vielen Anmeldeversuchen: Zähler werden nach einem Tag gelöscht. Server-Protokolle von Supabase und GitHub werden von diesen Diensten nach kurzer Zeit automatisch gelöscht.</li>
+      <li>Verschlüsselte Sicherungskopien der Datenbank (für den Notfall, gespeichert bei GitHub): 30 Tage. Daten, die du löschst, verschwinden deshalb spätestens nach 30 Tagen auch aus den Sicherungskopien.</li>
+      <li>E-Mails an uns (Feedback, Anfragen): bis dein Anliegen erledigt ist, außer wir müssen sie aus gesetzlichen Gründen länger aufbewahren.</li>
+    </ul>
+    <p>Wir treffen keine automatisierten Entscheidungen im Sinne von Art. 22 DSGVO und erstellen keine Profile. Wir verkaufen keine Daten und geben sie nur an die hier genannten Dienste weiter.</p>
 
     <h3>11. Deine Rechte</h3>
-    <p>Du hast das Recht auf Auskunft (Art. 15), Berichtigung (Art. 16), Löschung (Art. 17), Einschränkung der Verarbeitung (Art. 18), Datenübertragbarkeit (Art. 20, zum Beispiel über „Sicherung speichern“ in den Einstellungen) und Widerspruch (Art. 21 DSGVO). Schreib dafür einfach an <a href="mailto:leopold.beuer@icloud.com">leopold.beuer@icloud.com</a>. Außerdem kannst du dich bei einer Datenschutz-Aufsichtsbehörde beschweren, zum Beispiel bei der Behörde deines Bundeslandes.</p>
+    <p>Du hast das Recht auf Auskunft (Art. 15), Berichtigung (Art. 16), Löschung (Art. 17), Einschränkung der Verarbeitung (Art. 18), Datenübertragbarkeit (Art. 20, zum Beispiel über „Sicherung speichern“ in den Einstellungen) und Widerspruch (Art. 21 DSGVO). Eine Einwilligung kannst du jederzeit mit Wirkung für die Zukunft widerrufen (Art. 7 Abs. 3 DSGVO). Schreib dafür einfach an <a href="mailto:leopold.beuer@icloud.com">leopold.beuer@icloud.com</a>. Außerdem kannst du dich bei einer Datenschutz-Aufsichtsbehörde beschweren, zum Beispiel bei der Behörde deines Bundeslandes. Für uns zuständig ist die Landesbeauftragte für den Datenschutz und für das Recht auf Akteneinsicht Brandenburg, Stahnsdorfer Damm 77, 14532 Kleinmachnow, <a href="https://www.lda.brandenburg.de" rel="noopener">www.lda.brandenburg.de</a>.</p>
 
     <h3>12. Sicherheit</h3>
     <p>Alle Verbindungen sind per HTTPS verschlüsselt. Passwörter und Notfall-Codes werden nie im Klartext gespeichert.</p>
@@ -158,7 +186,7 @@
     <p>Du bist für deine Beiträge selbst verantwortlich. Mit dem Teilen erlaubst du, dass deine Mitglieder in der Klasse sie sehen können.</p>
 
     <h3>5. Melden und Sperren</h3>
-    <p>Jeder kann Beiträge melden, die gegen diese Regeln verstoßen. Gemeldete Beiträge werden geprüft. Bei Verstößen können Beiträge gelöscht und Konten vorübergehend oder dauerhaft gesperrt werden. Bei schweren Verstößen kann der Anbieter auch ohne Vorwarnung sperren.</p>
+    <p>Jeder kann Beiträge melden, die gegen diese Regeln verstoßen. Gemeldete Beiträge werden geprüft. Bei Verstößen können Beiträge gelöscht und Konten vorübergehend oder dauerhaft gesperrt werden. Bei schweren Verstößen kann der Anbieter auch ohne Vorwarnung sperren. Wenn wir einen deiner Beiträge entfernen oder dein Konto sperren, sagen wir dir, warum. Wenn du das für falsch hältst, kannst du innerhalb von sechs Monaten per E-Mail an die Adresse im Impressum widersprechen; wir prüfen die Entscheidung dann noch einmal. Wer einen Beitrag meldet, erfährt auf Nachfrage, was daraus geworden ist. Hinweise auf strafbare Inhalte, bei denen Leib oder Leben in Gefahr sind, geben wir an die Polizei weiter.</p>
 
     <h3>6. Münzen und Belohnungen</h3>
     <p>Münzen, Level und freigeschaltete Designs sind nur Spielspaß in der App. Sie haben keinen Geldwert, können nicht mit echtem Geld gekauft, verkauft oder ausgezahlt werden. Gutschein-Codes und die Belohnung fürs Weiterempfehlen gibt es nur einmal pro Person. Codes und Belohnungen können jederzeit geändert oder beendet werden. Wer mit Tricks unberechtigt Münzen sammelt, dem können sie wieder abgezogen werden.</p>
