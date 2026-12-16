@@ -1,25 +1,25 @@
 // Service Worker: Offline-Nutzung und Benachrichtigungen
 // Bei jeder neuen Version die Nummer erhöhen, dann wird der alte Speicher gelöscht.
-const VERSION = 'v2.67';
+const VERSION = 'v2.68';
 const CACHE = `schulplaner-${VERSION}`;
 const SHELL = [
   './',
   './index.html',
-  './styles.css?v=2.67',
-  './config.js?v=2.67',
-  './app.js?v=2.67',
-  './calc.js?v=2.67',
-  './calc2.js?v=2.67',
-  './music.js?v=2.67',
-  './mathsprint.js?v=2.67',
-  './geo-data.js?v=2.67',
-  './faecher.js?v=2.67',
-  './lernspiele.js?v=2.67',
-  './faecher2.js?v=2.67',
-  './spiele.js?v=2.67',
-  './geo-world.js?v=2.67',
-  './geo.js?v=2.67',
-  './mascot.js?v=2.67',
+  './styles.css?v=2.68',
+  './config.js?v=2.68',
+  './app.js?v=2.68',
+  './calc.js?v=2.68',
+  './calc2.js?v=2.68',
+  './music.js?v=2.68',
+  './mathsprint.js?v=2.68',
+  './geo-data.js?v=2.68',
+  './faecher.js?v=2.68',
+  './lernspiele.js?v=2.68',
+  './faecher2.js?v=2.68',
+  './spiele.js?v=2.68',
+  './geo-world.js?v=2.68',
+  './geo.js?v=2.68',
+  './mascot.js?v=2.68',
   './vendor/mathjs/math.min.js?v=15.3.0',
   './rechtliches.html',
   './manifest.webmanifest',
@@ -44,7 +44,8 @@ self.addEventListener('fetch', (e) => {
   if (url.origin !== location.origin) return; // fremde Dienste (z. B. Ferien) nicht anfassen
   // Seite selbst: erst Netz (damit neue Versionen sofort kommen), sonst gespeicherte Version
   if (req.mode === 'navigate') {
-    e.respondWith(fetch(req).then((res) => {
+    // no-cache: Browser fragt immer beim Server nach, ob es eine neue Version gibt
+    e.respondWith(fetch(req.url, { cache: 'no-cache', credentials: 'same-origin' }).then((res) => {
       const copy = res.clone();
       caches.open(CACHE).then((c) => c.put('./index.html', copy));
       return res;

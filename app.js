@@ -569,7 +569,8 @@ function qhHash(s) { let h = 5381; for (let i = 0; i < s.length; i++) h = ((h * 
 function qhPick(id, gen, keyOf, seen) {
   seen = seen || [];
   let all = {}; try { all = JSON.parse(localStorage.getItem(QH_KEY)) || {}; } catch (e) { all = {}; }
-  let hist = all[id] || [], q, key, k = 0;
+  if (!all || typeof all !== "object" || Array.isArray(all)) all = {};
+  let hist = Array.isArray(all[id]) ? all[id] : [], q, key, k = 0;
   const used = (x) => seen.includes(x) || hist.includes(qhHash(x));
   do { q = gen(); key = keyOf(q); k++; } while (k < 200 && used(key));
   if (used(key)) {

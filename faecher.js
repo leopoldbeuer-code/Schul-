@@ -164,6 +164,7 @@ function renderFach(subj) {
     return;
   }
   const m = S.modes.find((x) => x.id === modeId);
+  if (!m) { fqs.mode[subj] = null; fqs.run = null; fqSave(); renderFach(subj); return; } // altes, nicht mehr vorhandenes Spiel
   if (!fqs.run || fqs.run.subj !== subj || fqs.run.mode !== modeId) fqs.run = { subj, mode: modeId, n: 0, score: 0, right: 0, streak: 0, q: null, locked: false, result: null, seen: [], total: Math.min(FQ_ROUND, m.make.pool || FQ_ROUND) };
   const r = fqs.run;
   const back = () => { fqs.mode[subj] = null; fqs.run = null; fqSave(); renderFach(subj); };
@@ -172,7 +173,7 @@ function renderFach(subj) {
   if (r.result) { box.replaceChildren(head, fqResult(subj, m)); return; }
   if (!r.q) {
     // Jede Frage nur einmal pro Runde
-    const got = qhPick(`fq:${subj}:${modeId}`, m.make, (x) => `${x.text}|${x.ans}`, r.seen);
+    let got; try { got = qhPick(`fq:${subj}:${modeId}`, m.make, (x) => `${x.text}|${x.ans}`, r.seen); } catch (e) { const q = m.make(); got = { q, key: `${q.text}|${q.ans}` }; } // nie am Gedächtnis scheitern
     if (!got) { r.total = r.n; fqFinish(subj, m); renderFach(subj); return; } // keine neuen Fragen mehr
     r.seen.push(got.key); r.q = got.q; r.t0 = Date.now();
   }
@@ -186,7 +187,7 @@ function renderFach(subj) {
     if (!ok) $$('.geo-opt', opts).find((b) => b.textContent === q.ans)?.classList.add('ok');
     fb.textContent = ok ? `Richtig! +${pts} ⭐ ${q.info}` : `Leider nicht. ${q.info}`;
     fb.className = `geo-fb ${ok ? 'ok' : 'bad'}`;
-    setTimeout(() => { r.q = null; r.locked = false; if (r.n >= r.total) fqFinish(subj, m); if (currentView === subj) renderFach(subj); }, ok ? 1100 : 2600);
+    setTimeout(() => { if (fqs.run !== r) return; r.q = null; r.locked = false; if (r.n >= r.total) fqFinish(subj, m); if (currentView === subj) renderFach(subj); }, ok ? 1100 : 2600);
   } }, o)));
   const banner = el('div', { class: 'geo-banner fq-banner', style: `--c:${S.color}` }, el('span', { class: 'geo-bn' }, String(Math.min(r.n + 1, r.total))),
     el('div', {}, q.pre && el('p', { class: 'fq-pre' }, q.pre), el('p', { class: `geo-qt ${q.en ? 'fq-en' : ''}` }, ...(q.mark ? fqMark(q.text) : [q.text]))));

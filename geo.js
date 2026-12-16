@@ -130,7 +130,8 @@ const geoBig = () => GEO_EU.countries.filter((c) => c.area >= 30);
 function geoNewQuestion() {
   const m = geo.mode, seen = geo.round ? (geo.round.seen = geo.round.seen || []) : [];
   if (geo.q && !seen.includes(geo.q.key)) seen.push(geo.q.key);
-  const got = qhPick(`geo:${m}`, geoMakeQuestion, (x) => x.key, seen) || { q: geoMakeQuestion() };
+  let got; try { got = qhPick(`geo:${m}`, geoMakeQuestion, (x) => x.key, seen); } catch (e) { got = null; }
+  got = got || { q: geoMakeQuestion() };
   if (geo.round) seen.push(got.q.key);
   geo.q = got.q; geo.locked = false;
 }
