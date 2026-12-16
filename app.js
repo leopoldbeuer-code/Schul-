@@ -2684,6 +2684,8 @@ function normalizeRewards(r = {}, settings = {}) {
     flixWear: r.flixWear && typeof r.flixWear === 'object' ? r.flixWear : {},
     trophies: Math.max(0, Number(r.trophies) || 0),      // 🏆 aus Lernspielen, für die Spiele-Ecke
     trophiesTotal: Math.max(0, Number(r.trophiesTotal) || 0),
+    trophyStart: r.trophyStart || '',                     // Startbonus schon bekommen?
+    redeemed: Array.isArray(r.redeemed) ? r.redeemed : [], // eingelöste Gutschein-Codes
   };
 }
 

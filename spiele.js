@@ -487,3 +487,17 @@ function wbBackfill() {
   })();
 }
 setTimeout(wbBackfill, 6000);
+
+/* ---------- Startbonus: Trophäen für Runden, die vor der Spiele-Ecke gespielt wurden ---------- */
+// Einmal pro Konto/Gerät-Stand: 5 🏆 Willkommen + 1 🏆 je gespeicherter guter Runde (ab 5 richtig), höchstens 30.
+function trophyStartBonus() {
+  const r = typeof state !== 'undefined' && state.rewards;
+  if (!r || r.trophyStart) return;
+  let n = 0;
+  const count = (obj) => { for (const list of Object.values(obj || {})) n += (list || []).filter((x) => (Number(x.right) || 0) >= 5).length; };
+  try { count(fqs.scores); } catch (e) { /* egal */ }
+  try { count(geo.scores); } catch (e) { /* egal */ }
+  r.trophyStart = todayIso();
+  earnTrophy(5 + Math.min(30, n), 'Startbonus');
+}
+setTimeout(trophyStartBonus, 2500);
