@@ -3431,54 +3431,92 @@ const capEnd = () => { if (capDrawing) { capDrawing = false; storeCapture(); } }
 capCanvas.addEventListener('pointerup', capEnd);
 capCanvas.addEventListener('pointercancel', capEnd);
 
-// Jedes Zeichen wird zweimal geschrieben: "strokes" (1. Mal) und "alt" (2. Mal)
+// Jedes Zeichen kann mehrmals geschrieben werden: "strokes" (1.), "alt" (2.) und "more" (3. bis 5.).
+// 2 Versionen sind empfohlen, je mehr, desto echter wirkt die Schrift.
+const GLYPH_MAX_VARIANTS = 5, GLYPH_RECOMMENDED = 2;
 let capVariant = 0;
 function variantsOf(g) {
   if (!g) return [];
-  return [g.strokes, g.alt].filter((v) => v && v.length);
+  return [g.strokes, g.alt, ...(Array.isArray(g.more) ? g.more : [])].filter((v) => Array.isArray(v) && v.length);
 }
 function capProgressText() {
-  const total = GLYPH_CHARS.length * 2;
-  const done = GLYPH_CHARS.reduce((n, c) => n + variantsOf(glyphs()[c]).length, 0);
-  return `${done} von ${total} Feldern geschrieben`;
+  const ready = GLYPH_CHARS.filter((c) => variantsOf(glyphs()[c]).length >= GLYPH_RECOMMENDED).length;
+  const extra = GLYPH_CHARS.filter((c) => variantsOf(glyphs()[c]).length > GLYPH_RECOMMENDED).length;
+  return `${ready} von ${GLYPH_CHARS.length} Zeichen mindestens ${GLYPH_RECOMMENDED}× geschrieben${extra ? ` · ${extra} mit Extra-Versionen` : ''}`;
+}
+function setVariants(ch, vs) {
+  vs = vs.filter((v) => Array.isArray(v) && v.length).slice(0, GLYPH_MAX_VARIANTS);
+  if (!vs.length) { delete state.font.glyphs[ch]; return; }
+  const g = { strokes: vs[0] };
+  if (vs[1]) g.alt = vs[1];
+  if (vs.length > 2) g.more = vs.slice(2);
+  state.font.glyphs[ch] = g;
 }
 function storeCapture() {
   const ch = GLYPH_CHARS[capIndex];
-  const g = { ...(glyphs()[ch] || {}) };
-  const key = capVariant === 0 ? 'strokes' : 'alt';
-  if (capStrokes.length) g[key] = capStrokes; else delete g[key];
-  // war nur die 2. Version da, rückt sie nach vorn
-  if (!g.strokes && g.alt) { g.strokes = g.alt; delete g.alt; if (capVariant === 1) capVariant = 0; }
-  if (g.strokes) state.font.glyphs[ch] = g; else delete state.font.glyphs[ch];
+  const vs = variantsOf(glyphs()[ch]);
+  if (capStrokes.length) vs[capVariant] = capStrokes; else vs.splice(capVariant, 1);
+  // Lücken schließen (leere Versionen rücken nach)
+  const clean = vs.filter((v) => Array.isArray(v) && v.length);
+  if (capVariant > clean.length) capVariant = clean.length;
+  setVariants(ch, clean);
   save();
   renderGlyphGrid();
+  renderCapVariants();
   $('#cap-progress').textContent = capProgressText();
+}
+function capVariantText(v, n) {
+  if (v === 0) return '1. Mal';
+  if (v === 1) return '2. Mal – schreib es ruhig etwas anders';
+  return `${v + 1}. Mal – Extra-Version, macht die Schrift noch echter`;
+}
+// Knöpfe 1, 2, 3 … und „+“ für eine weitere Version
+function renderCapVariants() {
+  const box = $('#cap-variants'); if (!box) return;
+  const n = variantsOf(glyphs()[GLYPH_CHARS[capIndex]]).length;
+  const slots = Math.max(GLYPH_RECOMMENDED, Math.min(GLYPH_MAX_VARIANTS, Math.max(n, capVariant + 1)));
+  const btns = [];
+  for (let i = 0; i < slots; i++) {
+    btns.push(el('button', { class: `cap-v ${i === capVariant ? 'active' : ''} ${i < n ? 'done' : ''} ${i >= GLYPH_RECOMMENDED ? 'extra' : ''}`, 'aria-label': `${i + 1}. Version`, onclick: () => selectGlyph(capIndex, i) }, i < n ? `${i + 1} ✓` : String(i + 1)));
+  }
+  if (slots < GLYPH_MAX_VARIANTS && n >= slots) btns.push(el('button', { class: 'cap-v add', 'aria-label': 'Weitere Version schreiben', onclick: () => selectGlyph(capIndex, n) }, '+ noch eine'));
+  box.replaceChildren(...btns);
 }
 function selectGlyph(i, v = 0) {
   capIndex = (i + GLYPH_CHARS.length) % GLYPH_CHARS.length;
-  capVariant = v;
-  const g = glyphs()[GLYPH_CHARS[capIndex]];
-  const src = g && (v === 0 ? g.strokes : g.alt);
+  const vs = variantsOf(glyphs()[GLYPH_CHARS[capIndex]]);
+  capVariant = Math.max(0, Math.min(v, vs.length, GLYPH_MAX_VARIANTS - 1));
+  const src = vs[capVariant];
   capStrokes = src ? src.map((s) => s.slice()) : [];
   $('#cap-char').textContent = GLYPH_CHARS[capIndex];
-  $('#cap-variant').textContent = v === 0 ? '1. Mal' : '2. Mal – schreib es ruhig etwas anders';
+  $('#cap-variant').textContent = capVariantText(capVariant, vs.length);
   $('#cap-progress').textContent = capProgressText();
   redrawCapture();
   renderGlyphGrid();
+  renderCapVariants();
 }
-$('#cap-next').addEventListener('click', () => (capVariant === 0 ? selectGlyph(capIndex, 1) : selectGlyph(capIndex + 1, 0)));
-$('#cap-prev').addEventListener('click', () => (capVariant === 1 ? selectGlyph(capIndex, 0) : selectGlyph(capIndex - 1, 1)));
+// Weiter: erst bis zur 2. Version (bzw. zur nächsten schon geschriebenen), dann nächstes Zeichen
+$('#cap-next').addEventListener('click', () => {
+  const n = variantsOf(glyphs()[GLYPH_CHARS[capIndex]]).length;
+  const last = Math.max(GLYPH_RECOMMENDED, n) - 1;
+  if (capVariant < last) selectGlyph(capIndex, capVariant + 1); else selectGlyph(capIndex + 1, 0);
+});
+$('#cap-prev').addEventListener('click', () => {
+  if (capVariant > 0) { selectGlyph(capIndex, capVariant - 1); return; }
+  const pi = (capIndex - 1 + GLYPH_CHARS.length) % GLYPH_CHARS.length;
+  selectGlyph(pi, Math.max(GLYPH_RECOMMENDED, variantsOf(glyphs()[GLYPH_CHARS[pi]]).length) - 1);
+});
 $('#cap-clear').addEventListener('click', () => { capStrokes = []; storeCapture(); redrawCapture(); });
 
 function renderGlyphGrid() {
   $('#glyph-grid').replaceChildren(...GLYPH_CHARS.map((ch, i) => {
     const vs = variantsOf(glyphs()[ch]);
-    const b = el('button', { class: `glyph-cell ${vs.length ? 'has' : ''} ${vs.length === 2 ? 'both' : ''} ${i === capIndex ? 'active' : ''}`, onclick: () => selectGlyph(i, vs.length === 1 ? 1 : 0), 'aria-label': `Zeichen ${ch}` });
+    const b = el('button', { class: `glyph-cell ${vs.length ? 'has' : ''} ${vs.length >= GLYPH_RECOMMENDED ? 'both' : ''} ${vs.length > GLYPH_RECOMMENDED ? 'extra' : ''} ${i === capIndex ? 'active' : ''}`, onclick: () => selectGlyph(i, vs.length === 1 ? 1 : 0), 'aria-label': `Zeichen ${ch}` });
     if (vs.length) {
       const c = document.createElement('canvas');
       c.width = 80; c.height = 80;
       drawStrokes(c.getContext('2d'), vs[0], ([x, y]) => [x * 80, y * 80], 2.4, '#111');
-      b.append(c, el('span', { class: 'v-count' }, `${vs.length}/2`));
+      b.append(c, el('span', { class: 'v-count' }, vs.length > GLYPH_RECOMMENDED ? `${vs.length}★` : `${vs.length}/${GLYPH_RECOMMENDED}`));
     } else b.append(el('span', {}, ch));
     return b;
   }));
@@ -3497,12 +3535,17 @@ function seeded(n) {
   let x = Math.sin(n * 9301 + 49297) * 233280;
   return x - Math.floor(x);
 }
+// Satzzeichen stehen enger am Buchstaben davor, so wie man es von Hand schreibt
+const TIGHT_BEFORE = new Set([...'.,;:!?)%"\'']);
+const TIGHT_AFTER = new Set([...'("\'']);
 function layoutText(text, size, maxWidth, ctxFallback) {
   // size = Höhe eines Feldes in Pixeln
-  const spacing = Number($('#font-gap')?.value ?? 6) / 100;
-  const gap = size * spacing, space = size * (0.26 + spacing);
+  const o = typeof fontOpts === 'function' ? fontOpts() : FONT_DEFAULTS;
+  const spacing = (o.gap ?? 6) / 100;
+  const gap = size * spacing, space = size * (0.22 + spacing * 0.6) * (o.word ?? 1);
+  const v = o.vary ?? 1;
   const lines = [];
-  const lastVariant = {};
+  const lastVariant = {}, useCount = {};
   let k = 0; // Zähler für die Auswahl der Variante
   for (const para of text.split('\n')) {
     let line = [], lineW = 0;
@@ -3512,21 +3555,35 @@ function layoutText(text, size, maxWidth, ctxFallback) {
         const vs = variantsOf(glyphs()[ch] || glyphs()[ch.toLowerCase()]);
         k++;
         if (vs.length) {
-          // 1. oder 2. Version: selten zweimal hintereinander dieselbe, damit es nicht kopiert aussieht
-          const prev = lastVariant[ch];
-          let vi = Math.floor(seeded(k * 3 + 1) * vs.length) % vs.length;
-          if (vs.length > 1 && prev === vi && seeded(k * 5 + 2) < 0.75) vi = (vi + 1) % vs.length;
-          lastVariant[ch] = vi;
+          // Version wählen: nie zweimal hintereinander dieselbe, und alle Versionen kommen etwa gleich oft dran
+          const prev = lastVariant[ch], cnt = (useCount[ch] = useCount[ch] || vs.map(() => 0));
+          let vi = 0;
+          if (vs.length > 1) {
+            const cand = vs.map((_, i) => i).filter((i) => i !== prev);
+            const minC = Math.min(...cand.map((i) => cnt[i]));
+            const pool = cand.filter((i) => cnt[i] <= minC + 1);
+            vi = pool[Math.floor(seeded(k * 3 + 1) * pool.length) % pool.length];
+          }
+          lastVariant[ch] = vi; cnt[vi] = (cnt[vi] || 0) + 1;
           const strokes = vs[vi];
           const b = glyphBox(strokes);
-          return { ch, g: { strokes }, b, w: b.w * size + gap };
+          // jedes Mal minimal andere Breite und Abstand
+          const ws = 1 + (seeded(k * 7 + 5) - 0.5) * 0.08 * v;
+          return { ch, g: { strokes }, b, ws, w: b.w * size * ws + gap * (1 + (seeded(k * 11 + 3) - 0.5) * 0.5 * v) };
         }
         ctxFallback.font = `${size * 0.5}px "Segoe Print", "Bradley Hand", "Noteworthy", cursive`;
         return { ch, w: ctxFallback.measureText(ch).width + gap };
       });
+      // Satzzeichen enger setzen
+      for (let i = 0; i < chars.length; i++) {
+        if (i + 1 < chars.length && TIGHT_BEFORE.has(chars[i + 1].ch)) chars[i].w -= gap * 0.6;
+        if (TIGHT_AFTER.has(chars[i].ch)) chars[i].w -= gap * 0.5;
+        chars[i].w = Math.max(chars[i].w, size * 0.04);
+      }
       const wordW = chars.reduce((a, c) => a + c.w, 0);
-      if (line.length && lineW + space + wordW > maxWidth) { lines.push(line); line = []; lineW = 0; }
-      if (line.length) lineW += space;
+      const sp = space * (1 + (seeded(k * 13 + 7) - 0.5) * 0.3 * v); // Wortabstand schwankt leicht
+      if (line.length && lineW + sp + wordW > maxWidth) { lines.push(line); line = []; lineW = 0; }
+      if (line.length) lineW += sp;
       line.push({ chars, x: lineW });
       lineW += wordW;
     }
@@ -3542,7 +3599,7 @@ const PEN_COLORS = [
   ['#2747c9', 'Königsblau'], ['#1b1b1f', 'Schwarz'], ['#5d6169', 'Bleistift'], ['#0f7b86', 'Türkis'],
   ['#1e7a4e', 'Grün'], ['#6b3fc9', 'Lila'], ['#c2185b', 'Pink'], ['#c62828', 'Rot'],
 ];
-const FONT_DEFAULTS = { paper: 'lined', color: '#2747c9', size: 9, slant: 0, gap: 6, weight: 1, vary: 1 };
+const FONT_DEFAULTS = { paper: 'lined', color: '#2747c9', size: 9, slant: 0, gap: 6, weight: 1, vary: 1, scale: 1, word: 1 };
 function fontOpts() {
   state.settings.font = { ...FONT_DEFAULTS, ...(state.settings.font || {}) };
   return state.settings.font;
@@ -3554,7 +3611,7 @@ function pageGeom(paper) {
   const sz = paper === 'card' ? PAPER_SIZES.card : PAPER_SIZES.a4;
   const lineH = fontOpts().size * MM;
   return {
-    w: sz.w * MM, h: sz.h * MM, pt: sz.pt, lineH, size: lineH / 0.75,
+    w: sz.w * MM, h: sz.h * MM, pt: sz.pt, lineH, size: (lineH / 0.75) * (fontOpts().scale || 1),
     left: (paper === 'lined' ? 22 : paper === 'card' ? 10 : 15) * MM,
     right: (paper === 'card' ? 10 : 15) * MM,
     top: (paper === 'card' ? 16 : 15) * MM,
@@ -3619,14 +3676,17 @@ function paintFontPage(canvas, g, lines, o, k, pageNo) {
         const rot = (seeded(n + 7) - 0.5) * 0.06 * v;
         const sc = 1 + (seeded(n + 11) - 0.5) * 0.08 * v; // mal etwas größer, mal kleiner
         const ph = seeded(n + 17) * 6.28, amp = size * 0.006 * v;
+        // sanfte Verformung: jeder Buchstabe ist minimal anders, auch wenn es nur 2 Versionen gibt
+        const ph2 = seeded(n + 29) * 6.28, ph3 = seeded(n + 31) * 6.28, amp2 = size * 0.012 * v;
+        const shear = (seeded(n + 37) - 0.5) * 0.06 * v, ws = c.ws || 1;
         const baseY = boxTop + BASE * size;
         if (c.g) {
-          const ox = x - c.b.min * size + jx;
-          const cx = x + (c.b.w * size) / 2;
+          const ox = x - c.b.min * size * ws + jx;
+          const cx = x + (c.b.w * size * ws) / 2;
           drawStrokes(ctx, c.g.strokes, ([px, py]) => {
-            // leichtes Zittern wie mit echter Hand
-            const wx = Math.sin(py * 9 + ph) * amp, wy = Math.cos(px * 7 + ph) * amp;
-            const X = ox + px * size + (BASE - py) * size * slant + wx, Y = boxTop + py * size + wy;
+            // leichtes Zittern wie mit echter Hand + langsame Verformung über den ganzen Buchstaben
+            const wx = Math.sin(py * 9 + ph) * amp + Math.sin(py * 3.1 + ph2) * amp2, wy = Math.cos(px * 7 + ph) * amp + Math.sin(px * 2.7 + ph3) * amp2 * 0.7;
+            const X = ox + px * size * ws + (BASE - py) * size * (slant + shear) + wx, Y = boxTop + py * size + wy;
             const dx = (X - cx) * sc, dy = (Y - baseY) * sc;
             return [cx + dx * Math.cos(rot) - dy * Math.sin(rot), baseY + jy + dx * Math.sin(rot) + dy * Math.cos(rot)];
           }, width * (1 + (seeded(n + 23) - 0.5) * 0.15 * v), o.color);
@@ -3662,13 +3722,16 @@ function renderHandwriting() {
   // Werte neben den Reglern
   $('#font-size-out').textContent = `${String(o.size).replace('.', ',')} mm${o.size >= 8 && o.size <= 10 ? ' · wie im Schulheft' : ''}`;
   $('#font-slant-out').textContent = o.slant === 0 ? 'gerade' : `${o.slant > 0 ? 'nach rechts' : 'nach links'} ${Math.abs(o.slant)}°`;
-  $('#font-gap-out').textContent = o.gap <= 3 ? 'eng' : o.gap <= 9 ? 'normal' : 'weit';
+  $('#font-gap-out').textContent = `${o.gap <= 3 ? 'eng' : o.gap <= 9 ? 'normal' : 'weit'} · ${o.gap}`;
+  if ($('#font-scale-out')) $('#font-scale-out').textContent = `${Math.round(o.scale * 100)} %${o.scale === 1 ? ' · passt in die Zeile' : o.scale < 1 ? ' · kleiner' : ' · größer'}`;
+  if ($('#font-word-out')) $('#font-word-out').textContent = `${Math.round(o.word * 100)} %${o.word < 0.8 ? ' · eng' : o.word > 1.3 ? ' · weit' : ' · normal'}`;
   $('#font-vary-out').textContent = o.vary < 0.3 ? 'wie gedruckt' : o.vary <= 1.2 ? 'natürlich' : 'locker';
   $('#font-weight-out').textContent = o.weight < 0.8 ? 'fein' : o.weight <= 1.2 ? 'normal' : o.weight <= 1.6 ? 'kräftig' : 'Filzstift';
 }
 function syncFontControls() {
   const o = fontOpts();
   $('#font-size').value = o.size; $('#font-slant').value = o.slant; $('#font-gap').value = o.gap; $('#font-weight').value = o.weight; $('#font-vary').value = o.vary;
+  if ($('#font-scale')) $('#font-scale').value = o.scale; if ($('#font-word')) $('#font-word').value = o.word;
   $$('#font-paper button').forEach((x) => x.classList.toggle('active', x.dataset.paper === o.paper));
   const box = $('#font-colors');
   box.replaceChildren(...PEN_COLORS.map(([c, name]) => el('button', {
@@ -3692,7 +3755,7 @@ function renderFont() {
 }
 $$('#font-mode button').forEach((b) => b.addEventListener('click', () => { fontMode = b.dataset.mode; renderFont(); }));
 $$('#font-paper button').forEach((b) => b.addEventListener('click', () => { setFontOpt('paper', b.dataset.paper); syncFontControls(); renderHandwriting(); }));
-[['#font-size', 'size'], ['#font-slant', 'slant'], ['#font-gap', 'gap'], ['#font-weight', 'weight'], ['#font-vary', 'vary']].forEach(([id, key]) => {
+[['#font-size', 'size'], ['#font-slant', 'slant'], ['#font-gap', 'gap'], ['#font-weight', 'weight'], ['#font-vary', 'vary'], ['#font-scale', 'scale'], ['#font-word', 'word']].forEach(([id, key]) => {
   $(id).addEventListener('input', (e) => { fontOpts()[key] = Number(e.target.value); renderHandwriting(); });
   $(id).addEventListener('change', () => save());
 });
@@ -5027,7 +5090,7 @@ const TUT_STEPS = [
   { art: '❏', view: 'cards', title: 'Karteikarten', text: 'Fotografier deine Vokabelliste, die App macht Karten daraus. Was du schon kannst, kommt seltener dran.' },
   { art: '☺︎', view: 'klasse', title: 'Klasse', text: 'Teilt Hausaufgaben, Tests und euren Stundenplan mit der Klasse. Einer stellt den Plan ein, alle anderen übernehmen ihn mit einem Tipp, und Ausfälle sehen alle sofort. Dafür brauchst du ein Konto (ab 16).' },
   { art: '★', view: 'grades', title: 'Noten', text: 'Trag Noten ein und sieh deinen Schnitt mit Diagramm für jedes Fach. Der Notenrechner sagt dir, welche Note du für dein Ziel brauchst.' },
-  { art: '✍︎', view: 'font', title: 'Deine Schrift', text: 'Schreib jeden Buchstaben zweimal, dann setzt die App Texte in deiner Handschrift. Größe, Neigung und Farbe stellst du ein und speicherst alles als PDF.' },
+  { art: '✍︎', view: 'font', title: 'Deine Schrift', text: 'Schreib jeden Buchstaben mindestens zweimal (je öfter, desto echter), dann setzt die App Texte in deiner Handschrift. Größe, Neigung und Farbe stellst du ein und speicherst alles als PDF.' },
   { art: '∑', view: 'calc', title: 'Mathe-Rechner', text: 'Ein Rechner für alles bis zum Abitur: Gleichungen mit Rechenweg, Graphen, Ableitungen und Integrale, Vektoren, Matrizen und Stochastik. Die letzten 10 Rechnungen merkt er sich.' },
   { art: '♪', view: 'music', title: 'Musik', text: 'Ein Mini-Klavier mit Noten darüber. Ich erkenne Intervalle und Akkorde, transponiere für dich, und unter „Noten schreiben“ tippst du Notennamen ein, ich zeichne sie im Violin-, Bass- oder Altschlüssel.' },
   { art: '🪙', target: '#coin-btn', title: 'Münzen und Serien', text: 'Für Hausaufgaben, gepackten Ranzen, Fokus und Lernen gibt es Münzen. Damit schaltest du Farben und Diagramme frei. Warst du mal einen Tag nicht da, rettest du deine Serie mit Münzen. Und für jeden Freund, den du einlädst, gibt es 100 Münzen.' },

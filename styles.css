@@ -2682,3 +2682,12 @@ button:disabled, .btn:disabled { cursor: not-allowed; opacity: .55; }
 .ear-play { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; justify-content: center; padding: 14px; }
 .ear-res { text-align: center; padding: 10px 0; }
 .mq-q { font-size: 1.1rem; font-weight: 700; margin: 10px 0; }
+
+/* Meine Schrift: mehrere Versionen pro Zeichen */
+.cap-variants { display: flex; gap: 6px; flex-wrap: wrap; margin: 6px 0 8px; }
+.cap-v { border: 1px solid var(--line); background: var(--card); color: var(--text); border-radius: 999px; padding: 5px 12px; font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; }
+.cap-v.done { border-color: var(--ok); color: var(--ok); }
+.cap-v.extra.done { border-color: #e0a800; color: #b58300; }
+.cap-v.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+.cap-v.add { border-style: dashed; color: var(--accent); }
+.glyph-cell.extra .v-count { color: #d49b00; }
