@@ -22,7 +22,7 @@ const SP_GAMES = [
   { id: 'fly', icon: '🦊', name: 'Flix fliegt', sub: 'Tippen zum Fliegen, zwischen den Stiften durch', c1: '#38bdf8', c2: '#6366f1', isNew: true },
   { id: 'tower', icon: '📚', name: 'Bücherturm', sub: 'Stapel die Bücher so hoch du kannst', c1: '#fb923c', c2: '#e11d48', isNew: true },
   { id: 'snake', icon: '🐍', name: 'Schlange', sub: 'Sammle Äpfel, stoß nirgends an', c1: '#4ade80', c2: '#059669' },
-  { id: 'four', icon: '🔴', name: 'Vier in einer Reihe', sub: 'Steine einwerfen gegen Flix', c1: '#60a5fa', c2: '#1d4ed8' },
+  { id: 'four', icon: '🔴', name: 'Vier in einer Reihe', sub: 'Gegen Flix oder zu zweit, Steine einwerfen', c1: '#60a5fa', c2: '#1d4ed8' },
   { id: 'ttt', icon: '⭕', name: 'Drei gewinnt', sub: 'Gegen Flix oder zu zweit, drei in einer Reihe', c1: '#c084fc', c2: '#7c3aed' },
   { id: 'memo', icon: '🃏', name: 'Memory', sub: 'Finde alle Paare', c1: '#f472b6', c2: '#db2777' },
 ];
@@ -75,13 +75,13 @@ function renderSpiele() {
   const head = el('div', { class: 'card geo-intro sp-intro', style: '--c:#f59e0b' }, el('div', { class: 'geo-globe' }, '🕹️'),
     el('div', { class: 'grow' }, el('h2', {}, 'Spiele-Ecke'), el('p', { class: 'muted small' }, 'Zum Runterkommen! Jede Runde kostet 1 🏆. Trophäen gibt es in den Lernspielen ab 5 richtigen Antworten.')),
     el('div', { class: 'sp-bal' }, el('b', {}, String(spTrophies())), el('span', {}, '🏆')));
-  if (!g && (sp.setup === 'memo' || sp.setup === 'ttt')) {
+  if (!g && (sp.setup === 'memo' || sp.setup === 'ttt' || sp.setup === 'four')) {
     const info = SP_GAMES.find((x) => x.id === sp.setup);
-    box.replaceChildren(el('div', { class: 'geo-head' }, el('button', { class: 'btn small-btn', onclick: () => { sp.setup = null; renderSpiele(); } }, '‹ Alle Spiele'), el('b', { class: 'grow' }, `${info.icon} ${info.name}`), el('span', { class: 'geo-stats' }, `${spTrophies()} 🏆`)), sp.setup === 'memo' ? memoSetupView() : tttSetupView());
+    box.replaceChildren(el('div', { class: 'geo-head' }, el('button', { class: 'btn small-btn', onclick: () => { sp.setup = null; renderSpiele(); } }, '‹ Alle Spiele'), el('b', { class: 'grow' }, `${info.icon} ${info.name}`), el('span', { class: 'geo-stats' }, `${spTrophies()} 🏆`)), sp.setup === 'memo' ? memoSetupView() : vsSetupView(sp.setup));
     return;
   }
   if (!g) {
-    const cards = SP_GAMES.map((x) => el('button', { class: 'gc-card', style: `--c1:${x.c1};--c2:${x.c2}`, onclick: () => { if (x.id === 'memo' || x.id === 'ttt') { sp.setup = x.id; renderSpiele(); } else spStart(x.id); } },
+    const cards = SP_GAMES.map((x) => el('button', { class: 'gc-card', style: `--c1:${x.c1};--c2:${x.c2}`, onclick: () => { if (['memo', 'ttt', 'four'].includes(x.id)) { sp.setup = x.id; renderSpiele(); } else spStart(x.id); } },
       x.isNew ? el('i', { class: 'sp-new' }, 'neu') : null,
       el('span', { class: 'sp-ico' }, x.icon), el('b', {}, x.name), el('span', { class: 'sp-sub' }, x.sub),
       el('span', { class: 'sp-cost' }, `${SP_COST} 🏆`, sp.wins[x.id] ? ` · ${sp.wins[x.id]}× gewonnen` : (x.id === 'memo' ? sp.best.memo2 : sp.best[x.id]) ? ` · Rekord ${x.id === 'memo' ? sp.best.memo2 : sp.best[x.id]}` : '')));
@@ -114,12 +114,16 @@ function tttNew() {
 }
 // Auswahl vor dem Spiel: leichter Bot, schwerer Bot oder zu zweit auf einem Gerät
 sp.tttMode = (() => { const v = localStorage.getItem('schulplaner.ttt'); return ['easy', 'hard', 'duo'].includes(v) ? v : 'easy'; })();
-function tttSetupView() {
-  const opt = (id, icon, name, sub) => el('button', { class: `memo-opt ${sp.tttMode === id ? 'on' : ''}`, onclick: () => { sp.tttMode = id; localStorage.setItem('schulplaner.ttt', id); renderSpiele(); } }, el('b', {}, `${icon} ${name}`), el('span', {}, sub));
+function tttSetupView() { return vsSetupView('ttt'); }
+// Auswahl für Drei gewinnt und Vier in einer Reihe: leichter Bot, guter Bot oder zu zweit
+function vsSetupView(game) {
+  const key = game === 'ttt' ? 'tttMode' : 'fourMode';
+  const opt = (id, icon, name, sub) => el('button', { class: `memo-opt ${sp[key] === id ? 'on' : ''}`, onclick: () => { sp[key] = id; localStorage.setItem(`schulplaner.${game}`, id); renderSpiele(); } }, el('b', {}, `${icon} ${name}`), el('span', {}, sub));
   return el('div', { class: 'card memo-setup' }, el('h3', {}, 'Gegen wen spielst du?'),
-    el('div', { class: 'memo-opts' }, opt('easy', '🙂', 'Flix leicht', 'Flix macht auch mal Fehler'), opt('hard', '😈', 'Flix schwer', 'Flix spielt perfekt'), opt('duo', '👥', 'Zu zweit', 'Gegen einen Mitschüler, auf diesem Gerät')),
-    el('button', { class: 'btn primary memo-go', disabled: spTrophies() < SP_COST, onclick: () => { sp.setup = null; spStart('ttt'); } }, spTrophies() < SP_COST ? 'Dir fehlt 1 🏆' : `Los geht's (${SP_COST} 🏆)`));
+    el('div', { class: 'memo-opts' }, opt('easy', '🙂', 'Flix leicht', 'Flix macht auch mal Fehler'), opt('hard', '😈', game === 'ttt' ? 'Flix schwer' : 'Flix gut', game === 'ttt' ? 'Flix spielt perfekt' : 'Flix denkt mit und stellt Fallen'), opt('duo', '👥', 'Zu zweit', 'Gegen einen Mitschüler, auf diesem Gerät')),
+    el('button', { class: 'btn primary memo-go', disabled: spTrophies() < SP_COST, onclick: () => { sp.setup = null; spStart(game); } }, spTrophies() < SP_COST ? 'Dir fehlt 1 🏆' : `Los geht's (${SP_COST} 🏆)`));
 }
+sp.fourMode = (() => { const v = localStorage.getItem('schulplaner.four'); return ['easy', 'hard', 'duo'].includes(v) ? v : 'easy'; })();
 function tttBest(b, me) {
   const w = tttWin(b); if (w) return { s: w === 'O' ? 10 : w === 'X' ? -10 : 0 };
   let best = { s: me === 'O' ? -99 : 99, i: -1 };
@@ -269,7 +273,7 @@ function memoView() {
 
 /* ---------- Vier in einer Reihe ---------- */
 const F_W = 7, F_H = 6;
-function fourNew() { sp.game.b = Array.from({ length: F_H }, () => Array(F_W).fill(0)); sp.game.turn = 1; sp.game.last = null; }
+function fourNew() { const g = sp.game; g.b = Array.from({ length: F_H }, () => Array(F_W).fill(0)); g.turn = 1; g.last = null; g.mode = sp.fourMode; g.duo = g.mode === 'duo'; }
 const fourDrop = (b, c, p) => { for (let r = F_H - 1; r >= 0; r--) if (!b[r][c]) { b[r][c] = p; return r; } return -1; };
 function fourWin(b, p) {
   for (let r = 0; r < F_H; r++) for (let c = 0; c < F_W; c++) {
@@ -297,7 +301,8 @@ function fourAi() {
   let col = cols.find((c) => fourWin(tryMove(c, 2), 2));                       // selbst gewinnen
   if (col === undefined) col = cols.find((c) => fourWin(tryMove(c, 1), 1));    // dich blocken
   if (col === undefined) {
-    if (sp.level === 'leicht' && Math.random() < 0.5) col = cols[Math.floor(Math.random() * cols.length)];
+    if ((g.mode ? g.mode === 'easy' : sp.level === 'leicht') && Math.random() < 0.5) col = cols[Math.floor(Math.random() * cols.length)];
+    else if (g.mode === 'hard') col = fourSearch(g.b);
     else {
       let best = -1e9;
       for (const c of fq.mix(cols)) {
@@ -313,6 +318,37 @@ function fourAi() {
   const r = fourDrop(g.b, col, 2); g.last = [r, col]; g.turn = 1; sfx('pop');
   if (Math.random() < 0.3) spSay('move');
 }
+// Guter Flix: denkt 5 Züge voraus (Minimax mit Alpha-Beta), Mitte zuerst
+function fourSearch(board) {
+  const order = [3, 2, 4, 1, 5, 0, 6].filter((c) => c < F_W);
+  const nega = (b, depth, alpha, beta, p) => {
+    const o = p === 2 ? 1 : 2;
+    if (fourWin(b, o)) return -1000 - depth;
+    const moves = order.filter((c) => !b[0][c]);
+    if (!moves.length) return 0;
+    if (depth === 0) return (p === 2 ? 1 : -1) * fourScore(b);
+    let best = -1e9;
+    for (const c of moves) {
+      const r = fourDrop(b, c, p);
+      const v = -nega(b, depth - 1, -beta, -alpha, o);
+      b[r][c] = 0;
+      if (v > best) best = v;
+      if (v > alpha) alpha = v;
+      if (alpha >= beta) break;
+    }
+    return best;
+  };
+  const b = board.map((x) => [...x]);
+  let best = -1e9, col = order.find((c) => !b[0][c]);
+  for (const c of order) {
+    if (b[0][c]) continue;
+    const r = fourDrop(b, c, 2);
+    const v = -nega(b, 4, -1e9, 1e9, 1) + (Math.random() - 0.5);
+    b[r][c] = 0;
+    if (v > best) { best = v; col = c; }
+  }
+  return col;
+}
 function fourCells(b, p) {
   for (let r = 0; r < F_H; r++) for (let c = 0; c < F_W; c++) {
     if (b[r][c] !== p) continue;
@@ -325,6 +361,11 @@ function fourCells(b, p) {
 }
 function fourCheck() {
   const b = sp.game.b;
+  if (sp.game.duo) {
+    for (const p of [1, 2]) if (fourWin(b, p)) { sp.game.wins4 = fourCells(b, p); confetti?.(60); spEnd(p === 1 ? '🎉 🔴 Spieler 1 hat gewonnen!' : '🎉 🟡 Spieler 2 hat gewonnen!', false); return true; }
+    if (b[0].every(Boolean)) { spEnd('🤝 Unentschieden, das Feld ist voll.', false); return true; }
+    return false;
+  }
   if (fourWin(b, 1)) { sp.game.wins4 = fourCells(b, 1); spSay('win'); spEnd('🎉 Vier in einer Reihe! Du hast gewonnen!', true); return true; }
   if (fourWin(b, 2)) { sp.game.wins4 = fourCells(b, 2); spSay('lose'); spEnd('🦊 Flix hat vier in einer Reihe.', false); return true; }
   if (b[0].every(Boolean)) { spEnd('🤝 Unentschieden, das Feld ist voll.', false); return true; }
@@ -333,12 +374,16 @@ function fourCheck() {
 function fourView() {
   const g = sp.game;
   const play = (c) => {
-    if (g.over || g.turn !== 1 || g.b[0][c]) return;
+    if (g.over || g.b[0][c]) return;
+    if (g.duo) { const r = fourDrop(g.b, c, g.turn); g.last = [r, c]; buzz?.(6); sfx('tap'); if (!fourCheck()) { g.turn = g.turn === 1 ? 2 : 1; renderSpiele(); } return; }
+    if (g.turn !== 1) return;
     const r = fourDrop(g.b, c, 1); g.last = [r, c]; buzz?.(6); sfx('tap');
     if (!fourCheck()) { g.turn = 2; renderSpiele(); setTimeout(() => { if (sp.game !== g) return; fourAi(); if (!fourCheck()) renderSpiele(); }, 450); }
   };
-  return el('div', { class: 'card sp-play' }, el('p', { class: 'muted small sp-hint' }, g.over ? '' : g.turn === 1 ? 'Du bist 🔴. Tipp auf eine Spalte.' : 'Flix überlegt …'),
-    el('div', { class: 'four', style: `--w:${F_W}` }, [...Array(F_W).keys()].map((c) => el('button', { class: 'four-col', 'aria-label': `Spalte ${c + 1}`, disabled: g.over || g.turn !== 1 || !!g.b[0][c], onclick: () => play(c) },
+  const hint = g.duo ? el('div', { class: 'memo-score' }, el('span', { class: `memo-pl ${!g.over && g.turn === 1 ? 'on' : ''}` }, '🔴 Spieler 1'), el('span', { class: 'muted small' }, g.over ? '' : 'ist dran'), el('span', { class: `memo-pl ${!g.over && g.turn === 2 ? 'on' : ''}` }, '🟡 Spieler 2'))
+    : el('p', { class: 'muted small sp-hint' }, g.over ? '' : g.turn === 1 ? `Du bist 🔴, Flix ist 🟡 (${g.mode === 'hard' ? 'gut' : 'leicht'}). Tipp auf eine Spalte.` : 'Flix überlegt …');
+  return el('div', { class: 'card sp-play' }, hint,
+    el('div', { class: 'four', style: `--w:${F_W}` }, [...Array(F_W).keys()].map((c) => el('button', { class: 'four-col', 'aria-label': `Spalte ${c + 1}`, disabled: g.over || (!g.duo && g.turn !== 1) || !!g.b[0][c], onclick: () => play(c) },
       g.b.map((row, r) => el('span', { class: `four-c ${row[c] === 1 ? 'p1' : row[c] === 2 ? 'p2' : ''} ${g.last && g.last[0] === r && g.last[1] === c ? 'last drop' : ''} ${(g.wins4 || []).some(([y, x]) => y === r && x === c) ? 'win' : ''}`, style: `--r:${r + 1}` }))))));
 }
 
@@ -426,11 +471,19 @@ function spKeys(fn) {
 function flyFlap() {
   const g = sp.game; if (!g || g.over) return;
   g.vy = -6.4; sfx('flap');
-  if (!g.started || g.paused) { g.started = true; g.paused = false; document.getElementById('fly-hint')?.remove(); flyLoop(); }
+  if (!g.started || g.paused) { g.started = true; g.paused = false; g.lastTs = null; document.getElementById('fly-hint')?.remove(); flyLoop(); }
 }
-function flyLoop() {
-  const g = sp.game; if (!g || g.id !== 'fly' || g.over) return;
-  if (currentView !== 'spiele') { g.paused = true; return; }
+// Feste Spielschritte (60 pro Sekunde), damit das Spiel auf jedem Bildschirm gleich schnell läuft (60 Hz, 120 Hz …)
+const SP_STEP = 1000 / 60;
+function spAdvance(g, ts, tick) {
+  const now = ts ?? performance.now();
+  if (g.lastTs == null) { g.lastTs = now; g.acc = SP_STEP; }
+  g.acc += Math.min(now - g.lastTs, 100); g.lastTs = now;
+  while (g.acc >= SP_STEP) { g.acc -= SP_STEP; if (tick()) return true; }
+  return false;
+}
+function flyTick() {
+  const g = sp.game;
   g.t++; g.vy = Math.min(g.vy + 0.34, 9); g.y += g.vy;
   if (g.t % Math.round(95 / (g.speed / 2.1)) === 1) { const top = 60 + Math.random() * (FLY_H - 120 - g.gap - 40); g.pipes.push({ x: FLY_W + 30, top, passed: false, c: (g.pipeN = (g.pipeN || 0) + 1) }); }
   for (const p of g.pipes) p.x -= g.speed;
@@ -442,6 +495,12 @@ function flyLoop() {
     if (fx + r > p.x && fx - r < p.x + 52 && (g.y - r < p.top || g.y + r > p.top + g.gap)) hit = true;
     if (!p.passed && p.x + 52 < fx - r) { p.passed = true; g.score++; sfx('point'); if (g.score % 10 === 0) g.speed += 0.2; }
   }
+  return hit;
+}
+function flyLoop(ts) {
+  const g = sp.game; if (!g || g.id !== 'fly' || g.over) return;
+  if (currentView !== 'spiele') { g.paused = true; g.lastTs = null; return; }
+  const hit = spAdvance(g, ts, flyTick);
   flyDraw();
   if (hit) {
     const rec = g.score > (sp.best.fly || 0); if (rec) { sp.best.fly = g.score; spSave(); }
@@ -450,7 +509,7 @@ function flyLoop() {
   g.raf = requestAnimationFrame(flyLoop);
 }
 function flyDraw() {
-  const g = sp.game, cv = document.getElementById('fly-cv'); if (!cv) return;
+  const g = sp.game, cv = document.getElementById('fly-cv'); if (!cv || !g || g.id !== 'fly') return;
   const ctx = cv.getContext('2d');
   const sky = ctx.createLinearGradient(0, 0, 0, FLY_H); sky.addColorStop(0, '#7dd3fc'); sky.addColorStop(1, '#e0f2fe');
   ctx.fillStyle = sky; ctx.fillRect(0, 0, FLY_W, FLY_H);
@@ -506,8 +565,8 @@ function towerNext() {
 }
 function towerDrop() {
   const g = sp.game; if (!g || g.over || !g.cur) return;
-  if (!g.started) { g.started = true; document.getElementById('tower-hint')?.remove(); towerLoop(); return; }
-  if (g.paused) { g.paused = false; towerLoop(); return; }
+  if (!g.started) { g.started = true; g.lastTs = null; document.getElementById('tower-hint')?.remove(); towerLoop(); return; }
+  if (g.paused) { g.paused = false; g.lastTs = null; towerLoop(); return; }
   const top = g.stack[g.stack.length - 1], c = g.cur;
   let left = Math.max(c.x, top.x), right = Math.min(c.x + c.w, top.x + top.w);
   if (right - left <= 0) { g.falling.push({ ...c, y: g.stack.length, vy: 0 }); g.cur = null; towerFinish(); return; }
@@ -527,18 +586,23 @@ function towerFinish() {
   const rec = g.score > (sp.best.tower || 0); if (rec) { sp.best.tower = g.score; spSave(); }
   setTimeout(() => { if (sp.game === g) spEnd(rec && g.score ? `🎉 Neuer Rekord: ${g.score} ${g.score === 1 ? 'Buch' : 'Bücher'}!` : `📚 ${g.score} ${g.score === 1 ? 'Buch' : 'Bücher'} gestapelt`, rec && g.score > 0); }, 700);
 }
-function towerLoop() {
-  const g = sp.game; if (!g || g.id !== 'tower' || g.over && !g.falling.length) return;
-  if (currentView !== 'spiele') { g.paused = true; return; }
+function towerTick() {
+  const g = sp.game;
   if (g.cur) { g.cur.x += g.dir * g.speed; if (g.cur.x > TW_W - g.cur.w * 0.15) g.dir = -1; if (g.cur.x < -g.cur.w * 0.85) g.dir = 1; }
   for (const f of g.falling) { f.vy += 0.05; f.y -= f.vy; }
   g.falling = g.falling.filter((f) => f.y > -20);
   const want = Math.max(0, g.stack.length - 12); g.cam += (want - g.cam) * 0.1;
+  return false;
+}
+function towerLoop(ts) {
+  const g = sp.game; if (!g || g.id !== 'tower' || g.over && !g.falling.length) return;
+  if (currentView !== 'spiele') { g.paused = true; g.lastTs = null; return; }
+  spAdvance(g, ts, towerTick);
   towerDraw();
   if (!g.over) g.raf = requestAnimationFrame(towerLoop);
 }
 function towerDraw() {
-  const g = sp.game, cv = document.getElementById('tower-cv'); if (!cv) return;
+  const g = sp.game, cv = document.getElementById('tower-cv'); if (!cv || !g || g.id !== 'tower') return;
   const ctx = cv.getContext('2d');
   const bg = ctx.createLinearGradient(0, 0, 0, TW_H); bg.addColorStop(0, '#312e81'); bg.addColorStop(1, '#a78bfa');
   ctx.fillStyle = bg; ctx.fillRect(0, 0, TW_W, TW_H);
