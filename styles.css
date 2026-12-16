@@ -2655,3 +2655,4 @@ button:disabled, .btn:disabled { cursor: not-allowed; opacity: .55; }
 @keyframes memo-shake { 20%, 60% { transform: rotateY(180deg) translateX(-5px); } 40%, 80% { transform: rotateY(180deg) translateX(5px); } }
 .memo-c.done.by-flix .memo-front { background: color-mix(in srgb, #f97316 16%, var(--card)); border-color: #f97316; }
 .memo-c:not(.open):hover .memo-in { transform: translateY(-2px); }
+.ia-btns { flex-wrap: wrap; } .ia-btns .ia-never { min-width: 0; margin-right: auto; }

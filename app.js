@@ -6564,8 +6564,12 @@ const IA_KEY = 'schulplaner.installAsk';
 function iaState() { try { return JSON.parse(localStorage.getItem(IA_KEY)) || {}; } catch (e) { return {}; } }
 function iaSet(p) { localStorage.setItem(IA_KEY, JSON.stringify({ ...iaState(), ...p })); }
 function installAsk(force = false) {
-  const s = iaState();
-  if (!force && (s.never || s.done || (s.n || 0) >= 3 || (s.at && Date.now() - s.at < 3 * 864e5))) return;
+  const s = iaState(), ios = igIsIos();
+  // iPhone/iPad: einmal am Tag fragen, bis die App auf dem Home-Bildschirm ist (nur „Nicht mehr fragen“ stoppt das).
+  // Android: höchstens 3-mal, alle 3 Tage.
+  const blocked = ios ? (s.neverIos || s.done || (s.at && Date.now() - s.at < 864e5))
+    : (s.never || s.done || (s.n || 0) >= 3 || (s.at && Date.now() - s.at < 3 * 864e5));
+  if (!force && blocked) return;
   if (document.getElementById('ia-sheet')) return;
   iaSet({ n: (s.n || 0) + 1, at: Date.now() });
   const close = () => { sheet.classList.remove('in'); setTimeout(() => sheet.remove(), 250); };
@@ -6575,7 +6579,8 @@ function installAsk(force = false) {
     el('div', { class: 'ia-txt' }, el('b', {}, 'NextClassmate auf deinen Home-Bildschirm?'),
       el('p', { class: 'muted small' }, 'Dann hast du ein eigenes App-Symbol, alles startet schneller und klappt auch ohne Internet.')),
     el('div', { class: 'ia-btns' },
-      el('button', { class: 'btn', onclick: () => { iaSet({ never: (iaState().n || 0) >= 2 }); close(); } }, 'Später'),
+      ios && (s.n || 0) >= 3 ? el('button', { class: 'btn ghost small-btn ia-never', onclick: () => { iaSet({ neverIos: true }); close(); toast('Alles klar. Die Anleitung findest du in den Einstellungen.'); } }, 'Nicht mehr fragen') : null,
+      el('button', { class: 'btn', onclick: () => { if (!ios) iaSet({ never: (iaState().n || 0) >= 2 }); close(); } }, 'Später'),
       el('button', { class: 'btn primary', onclick: async () => {
         close();
         if (igDeferred) {
@@ -6589,6 +6594,8 @@ function installAsk(force = false) {
   requestAnimationFrame(() => sheet.classList.add('in'));
 }
 window.addEventListener('appinstalled', () => { iaSet({ done: true }); document.getElementById('ia-sheet')?.remove(); });
+// Wird die App vom Home-Bildschirm geöffnet, ist sie installiert: dann nie mehr fragen
+if (isStandalone()) iaSet({ done: true });
 function igPlanCount() { return Object.values(state.timetable || {}).filter((c) => c && c.subject).length; }
 // beim Start (z. B. am nächsten Tag) und beim Wechsel weg vom Stundenplan prüfen
 setTimeout(maybeInstallGuide, 20000);
