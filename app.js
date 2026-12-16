@@ -562,7 +562,7 @@ $$('.tabbar button[data-view]').forEach((b) => b.addEventListener('click', () =>
 $('#settings-btn').addEventListener('click', () => showView('settings'));
 $$('.extra-btn').forEach((b) => b.addEventListener('click', () => showView(b.dataset.go)));
 // Gutschein-Codes (Beta: zum Testen; vor dem Start entfernen)
-const VOUCHERS = { 'LEOPOLD': 200 };
+const VOUCHERS = { 'LEOPOLD': 200, 'DANKEWQ5TS': 200 };
 $('#redeem-btn').addEventListener('click', () => {
   const code = $('#redeem-code').value.trim().toUpperCase();
   const coins = VOUCHERS[code];
