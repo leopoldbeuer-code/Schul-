@@ -2262,6 +2262,7 @@ function refreshAccountCard() {
           : `Deine Daten sind auf all deinen Geräten gleich. Zuletzt synchronisiert: ${when}`);
     box.replaceChildren(
       btn('Jetzt synchronisieren', () => syncNow({ quiet: false }), 'btn primary'),
+      btn('✏️ Benutzernamen ändern', () => openRename()),
       btn('🔒 Passwort ändern', () => { const f = $('form', $('#dlg-password')); f.reset(); $('#pw-msg').textContent = ''; $('#dlg-password').showModal(); }),
       btn('🔑 Neuen Notfall-Code erstellen', async () => { if (confirm('Neuen Notfall-Code erstellen? Der alte Code gilt danach nicht mehr.')) await showRecovery(); }),
       btn('Abmelden', async () => {
@@ -2285,6 +2286,40 @@ function refreshAccountCard() {
   }
 }
 $('#dlg-sync').addEventListener('cancel', (e) => e.preventDefault());
+// Benutzernamen ändern (Server-Funktion change_username, siehe supabase/benutzername.sql)
+function openRename() {
+  const box = $('#account-rename'), a = getAuth();
+  const input = el('input', { value: a?.username || '', maxlength: 20, autocapitalize: 'off', autocorrect: 'off', spellcheck: 'false', 'aria-label': 'Neuer Benutzername' });
+  const msg = el('p', { class: 'small acc-rename-msg' }, '3 bis 20 Zeichen: Buchstaben, Zahlen, _ . -  Danach meldest du dich mit dem neuen Namen an. Höchstens 3-mal im Monat.');
+  const ok = el('button', { class: 'btn primary', type: 'submit' }, 'Speichern');
+  const form = el('form', { class: 'acc-rename', onsubmit: (e) => { e.preventDefault(); withBusy(ok, () => changeUsername(input.value, msg)); } },
+    el('label', { class: 'small' }, 'Neuer Benutzername', input), msg,
+    el('div', { class: 'row gap' }, el('button', { class: 'btn', type: 'button', onclick: () => { box.hidden = true; box.replaceChildren(); } }, 'Abbrechen'), ok));
+  box.replaceChildren(form); box.hidden = false; input.focus(); input.select();
+}
+async function changeUsername(raw, msg) {
+  const nm = String(raw || '').trim().toLowerCase(), a = getAuth();
+  const fail = (t) => { msg.textContent = t; msg.classList.add('err'); };
+  if (!USERNAME_RE.test(nm)) return fail('Der Name braucht 3 bis 20 Zeichen: Buchstaben, Zahlen, _ . -');
+  if (nm === a.username) return fail('Das ist schon dein Benutzername.');
+  try {
+    const res = await sb('/rest/v1/rpc/change_username', { method: 'POST', token: await accessToken(), body: { new_name: nm } });
+    if (res === 'taken') return fail('Dieser Name ist leider schon vergeben.');
+    if (res === 'too_many') return fail('Du hast deinen Namen diesen Monat schon 3-mal geändert. Versuch es später nochmal.');
+    if (res === 'invalid') return fail('Der Name braucht 3 bis 20 Zeichen: Buchstaben, Zahlen, _ . -');
+    if (res !== 'ok') return fail('Das hat nicht geklappt. Versuch es später nochmal.');
+    setAuth({ ...getAuth(), username: nm, expires: 0 }); // neue Sitzung holen, damit überall der neue Name gilt
+    try { await accessToken(); } catch (e) { /* klappt beim nächsten Mal */ }
+    if (state.klasse) state.klasse.username = nm;
+    save();
+    $('#account-rename').hidden = true; $('#account-rename').replaceChildren();
+    refreshAccountCard();
+    toast(`Du heißt jetzt @${nm} 🎉`); confetti?.(40);
+  } catch (e) {
+    if (e.status === 404 || e.code === 'PGRST202') return fail('Das Umbenennen wird gerade noch eingerichtet. Bitte versuch es später nochmal.');
+    fail(e.code === 'offline' ? 'Keine Internetverbindung.' : 'Das hat nicht geklappt. Versuch es später nochmal.');
+  }
+}
 async function deleteAccount() {
   if (!confirm('Konto wirklich löschen? Deine Daten im Konto werden gelöscht. Auf diesem Gerät bleiben sie erhalten.')) return;
   try {
@@ -6456,16 +6491,48 @@ $('#dlg-install').addEventListener('close', () => localStorage.setItem(IG_KEY, '
 $('#install-guide-btn').addEventListener('click', () => showInstallGuide(0));
 // Einmal automatisch zeigen: nur im Browser auf Handy/Tablet, nach Einführung und Beta-Hinweis
 function maybeInstallGuide() {
-  if (localStorage.getItem(IG_KEY) || isStandalone() || document.body.classList.contains('logged-out')) return;
+  if (isStandalone() || document.body.classList.contains('logged-out')) return;
   if (!$('#tutorial').hidden || document.querySelector('dialog[open]') || !localStorage.getItem(BETA_KEY)) return;
-  if (!(igIsIos() || /Android/i.test(navigator.userAgent))) return;
+  if (!(igIsIos() || /Android/i.test(navigator.userAgent) || igDeferred)) return;
   // Erst ankommen lassen: erst wenn der Stundenplan eingetragen ist und man ihn wieder verlassen hat
-  if (igPlanCount() < 5 || currentView === 'timetable' || document.querySelector('dialog[open]')) return;
-  showInstallGuide(0);
+  if (currentView === 'timetable' || document.querySelector('dialog[open]')) return;
+  installAsk();
 }
+/* Kurze Nachfrage: „Willst du NextClassmate auf dem Home-Bildschirm?“
+   Android/Chrome: Ja öffnet direkt den echten Installieren-Dialog.
+   iPhone/iPad: Apple erlaubt das nicht per Code, dort führt Ja durch die Anleitung. */
+const IA_KEY = 'schulplaner.installAsk';
+function iaState() { try { return JSON.parse(localStorage.getItem(IA_KEY)) || {}; } catch (e) { return {}; } }
+function iaSet(p) { localStorage.setItem(IA_KEY, JSON.stringify({ ...iaState(), ...p })); }
+function installAsk(force = false) {
+  const s = iaState();
+  if (!force && (s.never || s.done || (s.n || 0) >= 3 || (s.at && Date.now() - s.at < 3 * 864e5))) return;
+  if (document.getElementById('ia-sheet')) return;
+  iaSet({ n: (s.n || 0) + 1, at: Date.now() });
+  const close = () => { sheet.classList.remove('in'); setTimeout(() => sheet.remove(), 250); };
+  const fox = el('div', { class: 'ia-fox' }); if (typeof FLIX_SVG === 'string') { const f = el('div', { class: 'flix-fox' }); f.innerHTML = FLIX_SVG; fox.append(f); } else fox.textContent = '🦊';
+  const sheet = el('div', { class: 'ia-sheet', id: 'ia-sheet', role: 'dialog', 'aria-label': 'Zum Home-Bildschirm hinzufügen' },
+    fox,
+    el('div', { class: 'ia-txt' }, el('b', {}, 'NextClassmate auf deinen Home-Bildschirm?'),
+      el('p', { class: 'muted small' }, 'Dann hast du ein eigenes App-Symbol, alles startet schneller und klappt auch ohne Internet.')),
+    el('div', { class: 'ia-btns' },
+      el('button', { class: 'btn', onclick: () => { iaSet({ never: (iaState().n || 0) >= 2 }); close(); } }, 'Später'),
+      el('button', { class: 'btn primary', onclick: async () => {
+        close();
+        if (igDeferred) {
+          igDeferred.prompt();
+          const r = await igDeferred.userChoice.catch(() => null);
+          igDeferred = null;
+          if (r && r.outcome === 'accepted') { iaSet({ done: true }); toast('🎉 NextClassmate ist jetzt auf deinem Home-Bildschirm!'); confetti?.(60); }
+        } else showInstallGuide(0);
+      } }, 'Ja, gerne')));
+  document.body.append(sheet);
+  requestAnimationFrame(() => sheet.classList.add('in'));
+}
+window.addEventListener('appinstalled', () => { iaSet({ done: true }); document.getElementById('ia-sheet')?.remove(); });
 function igPlanCount() { return Object.values(state.timetable || {}).filter((c) => c && c.subject).length; }
 // beim Start (z. B. am nächsten Tag) und beim Wechsel weg vom Stundenplan prüfen
-setTimeout(maybeInstallGuide, 4000);
+setTimeout(maybeInstallGuide, 20000);
 { const sv = showView; showView = function (name) { const from = currentView; sv(name); if (from === 'timetable' && name !== 'timetable') setTimeout(maybeInstallGuide, 1500); }; }
 
 /* ---------- In der Home-App ab und zu fragen, ob Erinnerungen an sollen ---------- */

@@ -27,7 +27,7 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icons/icon-192.png" type="image/png">
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-  <link rel="stylesheet" href="styles.css?v=2.54">
+  <link rel="stylesheet" href="styles.css?v=2.55">
   <script>
     /* Farbe sofort setzen, damit beim Laden nichts hell aufblitzt */
     try { var s = (JSON.parse(localStorage.getItem('schulplaner.v1')) || {}).settings || {}, t = s.theme || 'auto';
@@ -451,30 +451,12 @@
 
     <section id="view-settings" class="view" data-title="Einstellungen" hidden>
       <div class="card" id="account-card">
-        <h2>Konto</h2>
+        <h2>Konto &amp; Profil</h2>
         <p class="small" id="account-info"></p>
+        <div id="account-rename" hidden></div>
         <p class="muted small" id="account-sync"></p>
         <div class="row gap wrap" id="account-actions"></div>
-      </div>
-
-      <div class="card share-card">
-        <div class="share-art">📣</div>
-        <div class="grow">
-          <h2>NextClassmate weiterempfehlen</h2>
-          <p class="muted small">Schick NextClassmate deinen Freunden, zum Beispiel per WhatsApp. Der Text ist schon fertig, mit dem Code <b>LEOPOLD</b> für 200 Münzen 🎁</p>
-          <p class="share-reward small" id="share-reward" hidden></p>
-        </div>
-        <button class="btn primary" id="share-app">Teilen</button>
-      </div>
-
-      <div class="card install-card" id="install-card" hidden>
-        <h2>📲 Als App aufs Handy</h2>
-        <p class="muted small">Dann hast du ein eigenes Symbol, die App startet ohne Browser-Leiste und funktioniert auch ohne Internet.</p>
-        <ol id="install-steps"></ol>
-        <button type="button" class="btn primary" id="install-guide-btn">🦊 Zeig’s mir Schritt für Schritt</button>
-      </div>
-      <div class="card">
-        <h2>Profil</h2>
+        <h3 class="mini acc-sub">Über dich</h3>
         <div class="profile-grid">
           <label>Vorname<input id="p-name" autocomplete="given-name"></label>
           <label>Schulart<select id="p-school"><option value="">–</option><option>Grundschule</option><option>Hauptschule</option><option>Realschule</option><option>Gesamtschule</option><option>Gymnasium</option><option>Berufsschule</option><option>Uni / Hochschule</option><option>Andere Schule</option></select></label>
@@ -502,6 +484,22 @@
         </div>
       </div>
 
+      <div class="card share-card">
+        <div class="share-art">📣</div>
+        <div class="grow">
+          <h2>NextClassmate weiterempfehlen</h2>
+          <p class="muted small">Schick NextClassmate deinen Freunden, zum Beispiel per WhatsApp. Der Text ist schon fertig, mit dem Code <b>LEOPOLD</b> für 200 Münzen 🎁</p>
+          <p class="share-reward small" id="share-reward" hidden></p>
+        </div>
+        <button class="btn primary" id="share-app">Teilen</button>
+      </div>
+
+      <div class="card install-card" id="install-card" hidden>
+        <h2>📲 Als App aufs Handy</h2>
+        <p class="muted small">Dann hast du ein eigenes Symbol, die App startet ohne Browser-Leiste und funktioniert auch ohne Internet.</p>
+        <ol id="install-steps"></ol>
+        <button type="button" class="btn primary" id="install-guide-btn">🦊 Zeig’s mir Schritt für Schritt</button>
+      </div>
       <div class="card">
         <h2>App-Farbe</h2>
         <div class="accent-picker" id="accent-picker">
@@ -577,7 +575,7 @@
         </div>
       </div>
       <p class="center"><button class="btn" id="feedback-btn" type="button">💬 Fehler melden oder Idee schicken</button></p>
-      <p class="muted small center">NextClassmate · Version 2.54 <span class="beta-badge">Beta</span></p>
+      <p class="muted small center">NextClassmate · Version 2.55 <span class="beta-badge">Beta</span></p>
     </section>
   </main>
 
@@ -1046,19 +1044,19 @@
   <datalist id="subject-options"></datalist>
   <div id="toast" role="status" aria-live="polite"></div>
 
-  <script src="config.js?v=2.54"></script>
-  <script src="app.js?v=2.54"></script>
-  <script src="calc.js?v=2.54"></script>
-  <script src="calc2.js?v=2.54"></script>
-  <script src="music.js?v=2.54"></script>
-  <script src="mathsprint.js?v=2.54"></script>
-  <script src="geo-data.js?v=2.54"></script>
-  <script src="faecher.js?v=2.54"></script>
-  <script src="lernspiele.js?v=2.54"></script>
-  <script src="faecher2.js?v=2.54"></script>
-  <script src="spiele.js?v=2.54"></script>
-  <script src="geo-world.js?v=2.54"></script>
-  <script src="geo.js?v=2.54"></script>
-  <script src="mascot.js?v=2.54"></script>
+  <script src="config.js?v=2.55"></script>
+  <script src="app.js?v=2.55"></script>
+  <script src="calc.js?v=2.55"></script>
+  <script src="calc2.js?v=2.55"></script>
+  <script src="music.js?v=2.55"></script>
+  <script src="mathsprint.js?v=2.55"></script>
+  <script src="geo-data.js?v=2.55"></script>
+  <script src="faecher.js?v=2.55"></script>
+  <script src="lernspiele.js?v=2.55"></script>
+  <script src="faecher2.js?v=2.55"></script>
+  <script src="spiele.js?v=2.55"></script>
+  <script src="geo-world.js?v=2.55"></script>
+  <script src="geo.js?v=2.55"></script>
+  <script src="mascot.js?v=2.55"></script>
 </body>
 </html>
