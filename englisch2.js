@@ -68,8 +68,36 @@ const enCanListen = () => !!EN_SR;
 // Hört einmal zu und gibt den erkannten Text zurück (oder null)
 // Hört zu und gibt die erkannten Texte zurück (oder null + Fehlercode).
 // Zwischenergebnisse werden mitgenommen: Safari liefert oft kein „fertiges“ Ergebnis, bevor man stoppt.
+// Einwilligung vor dem ersten Zuhören: Der Browser schickt die Aufnahme zur Spracherkennung
+// an seinen Hersteller (Safari: Apple, Chrome: Google, Edge: Microsoft). Unter 16 nur mit Okay der Eltern (Art. 8 DSGVO).
+const EN_MIC_KEY = 'schulplaner.mic.consent';
+const enMicOk = () => localStorage.getItem(EN_MIC_KEY) === '1';
+function enMicRevoke() { localStorage.removeItem(EN_MIC_KEY); if (typeof toast === 'function') toast('Einwilligung zurückgenommen. Das Mikrofon wird nicht mehr benutzt.'); }
+function enAskMic(onYes, onNo) {
+  const young = typeof isUnder16 === 'function' && isUnder16();
+  const dlg = el('dialog', { class: 'en-mic-dlg' });
+  const parents = young ? el('input', { type: 'checkbox', name: 'parents', id: 'en-mic-parents', style: 'width:22px;height:22px;flex:none;margin:2px 0 0;padding:0' }) : null;
+  const yes = el('button', { value: 'yes', class: 'btn primary', disabled: young ? '' : null }, 'Einverstanden');
+  if (parents) parents.addEventListener('change', () => { yes.disabled = !parents.checked; });
+  const form = el('form', { method: 'dialog', class: 'dlg' },
+    el('h2', {}, '🎤 Mikrofon für die Aussprache'),
+    el('p', { class: 'small' }, 'Damit NextClassmate prüfen kann, wie du ein Wort aussprichst, nimmt dein Browser kurz deine Stimme auf und schickt die Aufnahme zur Spracherkennung an seinen Hersteller: bei Safari an Apple, bei Chrome an Google, bei Edge an Microsoft. Diese Firmen sitzen teils in den USA. Zurück kommt nur der erkannte Text.'),
+    el('p', { class: 'small' }, 'NextClassmate selbst speichert keine Aufnahme und schickt nichts an uns. Du musst nicht zustimmen: Ohne Mikrofon bewertest du dich einfach selbst. Du kannst deine Einwilligung jederzeit unter „Sprechen“ zurücknehmen.'),
+    young && el('div', { class: 'small', style: 'display:flex;gap:10px;align-items:flex-start;font-weight:600' }, parents, el('label', { for: 'en-mic-parents', style: 'margin:0' }, 'Ich bin unter 16 und meine Eltern haben mir erlaubt, das Mikrofon zu benutzen.')),
+    el('p', { class: 'muted small' }, 'Mehr dazu in der ', el('a', { href: 'rechtliches.html#datenschutz', target: '_blank', rel: 'noopener' }, 'Datenschutzerklärung'), ' (Punkt 7a).'),
+    el('div', { class: 'dlg-actions' }, el('span', { class: 'spacer' }), el('button', { value: 'no', class: 'btn' }, 'Lieber nicht'), yes));
+  dlg.append(form); document.body.append(dlg);
+  let answer = 'no';
+  form.addEventListener('submit', (e) => { answer = e.submitter ? e.submitter.value : 'no'; });
+  dlg.addEventListener('close', () => {
+    dlg.remove();
+    if (answer === 'yes' && (!parents || parents.checked)) { localStorage.setItem(EN_MIC_KEY, '1'); onYes(); } else onNo();
+  });
+  dlg.showModal();
+}
 function enListen(onResult, onState, onLive) {
   if (!EN_SR) { onResult(null, 'unsupported'); return null; }
+  if (!enMicOk()) { enAskMic(() => enListen(onResult, onState, onLive), () => onResult(null, 'declined')); return null; }
   let r;
   try {
     try { speechSynthesis?.cancel?.(); } catch (e) { /* egal */ }
@@ -95,6 +123,7 @@ function enListen(onResult, onState, onLive) {
   } catch (e) { onResult(null, 'start'); return null; }
 }
 function enErrText(code) {
+  if (code === 'declined') return 'Okay, ohne Mikrofon. Sprich laut nach und bewerte dich selbst.';
   if (code === 'not-allowed') return 'Das Mikrofon ist gesperrt. Erlaube es oben in der Adressleiste (Schloss-Symbol) und lade die Seite neu.';
   if (code === 'service-not-allowed') return 'Die Spracherkennung ist ausgeschaltet. Am Mac: Systemeinstellungen → Tastatur → Diktat einschalten. Oder nimm Chrome.';
   if (code === 'network') return 'Die Spracherkennung braucht Internet. Prüfe deine Verbindung.';
@@ -184,11 +213,12 @@ function enSpeakCard() {
       el('button', { class: 'btn', onclick: () => { fb.textContent = 'Kein Problem, weiter geht’s.'; fb.className = 'nq-fb'; next(false); } }, '↷ Weiter'));
     if (enCanListen()) selfBtns.hidden = true;
     enPut(card, head,
-      el('p', { class: 'muted small' }, enCanListen() ? 'Hör dir das Wort an, dann tippe auf das Mikrofon und sprich nach. Ab 2 Sternen geht es weiter. Die Aufnahme wertet dein Browser aus.' : 'Hör dir das Wort an und sprich laut nach. Dein Browser kann leider nicht zuhören, darum bewertest du dich selbst.'),
+      el('p', { class: 'muted small' }, enCanListen() ? 'Hör dir das Wort an, dann tippe auf das Mikrofon und sprich nach. Ab 2 Sternen geht es weiter. Zur Auswertung schickt dein Browser die Aufnahme an seinen Hersteller (z. B. Apple oder Google).' : 'Hör dir das Wort an und sprich laut nach. Dein Browser kann leider nicht zuhören, darum bewertest du dich selbst.'),
       el('div', { class: 'en-word' }, el('div', { class: 'en-big' }, q.en), el('div', { class: 'muted' }, q.tip ? `💡 ${q.de}` : q.de)),
       el('div', { class: 'row gap wrap en-ctrl' }, el('button', { class: 'btn', onclick: () => enSay(q.en) }, '🔊 Anhören'), el('button', { class: 'btn', onclick: () => enSay(q.en, { rate: 0.6 }) }, '🐢 Langsam'), enCanListen() ? mic : null),
       selfBtns,
-      fb, el('div', { class: 'nq-stats' }, el('span', {}, `Wort ${Math.min(ens.n + 1, 10)}/10`), el('span', {}, `✓ ${ens.right}`), el('span', {}, `🏆 Rekord ${enBest('speak')}/10`)));
+      fb, el('div', { class: 'nq-stats' }, el('span', {}, `Wort ${Math.min(ens.n + 1, 10)}/10`), el('span', {}, `✓ ${ens.right}`), el('span', {}, `🏆 Rekord ${enBest('speak')}/10`)),
+      enCanListen() && enMicOk() && el('p', { class: 'muted small en-mic-revoke' }, el('button', { type: 'button', style: 'background:none;border:0;padding:0;color:var(--accent);text-decoration:underline;cursor:pointer;font:inherit', onclick: () => { enMicRevoke(); draw(); } }, 'Mikrofon-Einwilligung zurücknehmen')));
     setTimeout(() => { if (card.isConnected && !ens.done) enSay(q.en); }, 250);
   };
   draw();
