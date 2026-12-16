@@ -56,6 +56,38 @@ begin
     'players', (select count(*) from public.game_scores where game = pgame));
 end $$;
 
+-- Viele Bestwerte auf einmal eintragen (z. B. alte Rekorde von diesem Gerät): {"spiel": punkte, ...}
+create or replace function public.submit_scores(scores jsonb) returns int
+language plpgsql security definer set search_path = '' as $$
+declare me uuid := auth.uid(); k text; v jsonb; n int := 0;
+begin
+  if me is null or jsonb_typeof(scores) <> 'object' then return 0; end if;
+  if (select count(*) from public.security_hits where key = 'scores:' || me::text and at > now() - interval '1 day') >= 5 then return 0; end if;
+  insert into public.security_hits (key) values ('scores:' || me::text);
+  for k, v in select * from jsonb_each(scores) loop
+    exit when n >= 200;
+    if k ~ '^[a-z0-9_-]{2,24}$' and jsonb_typeof(v) = 'number' and (v::text)::numeric between 0 and 1000 then
+      insert into public.game_scores as s (user_id, game, best) values (me, k, (v::text)::numeric::int)
+        on conflict (user_id, game) do update set best = greatest(s.best, excluded.best),
+          at = case when excluded.best > s.best then now() else s.at end;
+      n := n + 1;
+    end if;
+  end loop;
+  return n;
+end $$;
+revoke all on function public.submit_scores(jsonb) from public, anon;
+grant execute on function public.submit_scores(jsonb) to authenticated;
+
+-- Punkte aus der alten Klassen-Bestenliste übernehmen (falls vorhanden)
+do $$
+begin
+  if to_regclass('public.class_game_scores') is not null then
+    insert into public.game_scores as s (user_id, game, best, at)
+      select user_id, game, max(best), min(at) from public.class_game_scores group by user_id, game
+      on conflict (user_id, game) do update set best = greatest(s.best, excluded.best);
+  end if;
+end $$;
+
 revoke all on function public.submit_score(text, int) from public, anon;
 grant execute on function public.submit_score(text, int) to authenticated;
 revoke all on function public.game_top(text) from public, anon;

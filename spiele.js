@@ -466,3 +466,24 @@ function towerView() {
   };
   spBadge();
 })();
+
+/* ---------- Alte Rekorde einmal in die weltweite Bestenliste übertragen ---------- */
+// Damit die Liste nicht leer startet: beste Ergebnisse von diesem Gerät, einmal pro Konto.
+function wbBackfill() {
+  if (typeof isAccount !== 'function' || !isAccount()) return;
+  const a = getAuth(), flag = `schulplaner.wbBackfill.${a.userId}`;
+  if (localStorage.getItem(flag)) return;
+  const out = {}, put = (k, v) => { v = Math.round(Number(v) || 0); k = String(k).toLowerCase().slice(0, 24); if (v > 0 && v <= 1000 && /^[a-z0-9_-]{2,24}$/.test(k)) out[k] = Math.max(out[k] || 0, v); };
+  try { for (const [k, list] of Object.entries(fqs?.scores || {})) put(k, Math.max(0, ...(list || []).map((x) => x.score))); } catch (e) { /* egal */ }
+  try { for (const [k, list] of Object.entries(geo?.scores || {})) put(`geo-${k}`, Math.max(0, ...(list || []).map((x) => x.score))); } catch (e) { /* egal */ }
+  try { for (const [k, v] of Object.entries(sprint?.best || {})) put(`mathe-${k}`, v); } catch (e) { /* egal */ }
+  for (const k of ['fly', 'tower', 'snake']) put(`arcade-${k}`, sp.best[k]);
+  if (!Object.keys(out).length) { localStorage.setItem(flag, '1'); return; }
+  (async () => {
+    try {
+      await sb('/rest/v1/rpc/submit_scores', { method: 'POST', token: await accessToken(), body: { scores: out } });
+      localStorage.setItem(flag, '1');
+    } catch (e) { /* SQL noch nicht ausgeführt oder offline: beim nächsten Start nochmal */ }
+  })();
+}
+setTimeout(wbBackfill, 6000);
