@@ -2586,3 +2586,46 @@ button:disabled, .btn:disabled { cursor: not-allowed; opacity: .55; }
 .ia-txt p { margin: 4px 0 0; }
 .ia-btns { grid-column: 1 / -1; display: flex; gap: 8px; justify-content: flex-end; }
 .ia-btns .btn { min-width: 110px; }
+
+/* Spiele-Ecke: bunte Karten und Effekte */
+.sp-opts { display: flex; align-items: flex-end; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-bottom: 12px; }
+.sp-opts .sp-level { margin-bottom: 0; }
+.sp-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 12px; }
+.sp-card { position: relative; overflow: hidden; display: flex; flex-direction: column; align-items: flex-start; gap: 4px; padding: 16px; min-height: 170px; border: none; border-radius: 22px; text-align: left; cursor: pointer;
+  color: #fff; background: linear-gradient(145deg, var(--c1), var(--c2)); box-shadow: 0 10px 24px color-mix(in srgb, var(--c2) 35%, transparent); transition: transform .15s; }
+.sp-card:hover { transform: translateY(-3px) rotate(-.5deg); }
+.sp-card:active { transform: scale(.97); }
+.sp-card::after { content: ''; position: absolute; right: -30px; top: -30px; width: 110px; height: 110px; border-radius: 50%; background: rgba(255, 255, 255, .15); }
+.sp-card .sp-ico { font-size: 42px; line-height: 1; margin-bottom: 6px; filter: drop-shadow(0 4px 6px rgba(0, 0, 0, .2)); animation: sp-bob 2.6s ease-in-out infinite; }
+.sp-card:nth-child(2n) .sp-ico { animation-delay: -1.3s; }
+.sp-card b { font-size: 17px; }
+.sp-card .sp-sub { font-size: 13px; opacity: .9; }
+.sp-card .sp-cost { margin-top: auto; padding-top: 8px; color: #fff; font-size: 13px; font-weight: 700; }
+.sp-new { position: absolute; top: 12px; right: 12px; z-index: 1; padding: 2px 8px; border-radius: 999px; background: #fff; color: #e11d48; font-size: 11px; font-weight: 800; font-style: normal; text-transform: uppercase; }
+@keyframes sp-bob { 50% { transform: translateY(-5px) rotate(4deg); } }
+.sp-say { display: flex; align-items: center; gap: 8px; align-self: stretch; justify-content: center; font-size: 15px; animation: sp-in .3s ease-out; }
+.sp-say span { font-size: 26px; }
+.sp-say b { padding: 6px 12px; border-radius: 14px; background: color-mix(in srgb, #f97316 14%, transparent); }
+@keyframes sp-in { from { opacity: 0; transform: translateY(6px); } }
+.ttt-c.pop { animation: sp-pop .28s cubic-bezier(.3, 1.6, .5, 1); }
+.ttt-c.win { background: linear-gradient(145deg, #fde68a, #fbbf24); color: #7c2d12 !important; animation: sp-pulse .8s ease-in-out infinite alternate; }
+@keyframes sp-pop { from { transform: scale(.4); } }
+@keyframes sp-pulse { to { transform: scale(1.06); } }
+.memo { perspective: 800px; }
+.memo-c { background: none !important; border: none !important; padding: 0; transform: none !important; }
+.memo-in { position: relative; display: block; width: 100%; height: 100%; transition: transform .35s; transform-style: preserve-3d; }
+.memo-c.open .memo-in { transform: rotateY(180deg); }
+.memo-back, .memo-front { position: absolute; inset: 0; display: grid; place-items: center; border-radius: 14px; backface-visibility: hidden; -webkit-backface-visibility: hidden; }
+.memo-back { background: linear-gradient(145deg, #f472b6, #db2777); font-size: 24px; box-shadow: inset 0 0 0 3px rgba(255, 255, 255, .35); }
+.memo-front { background: var(--card); border: 1px solid var(--line); transform: rotateY(180deg); font-size: 32px; }
+.memo-c.done { opacity: 1; }
+.memo-c.done .memo-front { background: color-mix(in srgb, #22c55e 15%, var(--card)); border-color: #22c55e; }
+.memo-c.match .memo-front { animation: sp-pop .35s; }
+.four-c.drop { animation: four-drop calc(.12s + var(--r) * .05s) cubic-bezier(.4, 0, 1, 1); }
+@keyframes four-drop { from { transform: translateY(calc(var(--r) * -112%)); } }
+.four-c.win { box-shadow: 0 0 0 3px #fff, 0 0 16px 4px #fde047; animation: sp-pulse .6s ease-in-out infinite alternate; }
+.arcade-wrap { position: relative; width: min(100%, 360px); }
+.arcade-cv { display: block; width: 100%; height: auto; border-radius: 18px; touch-action: none; user-select: none; -webkit-user-select: none; cursor: pointer; box-shadow: 0 10px 30px rgba(30, 10, 70, .2); }
+.arcade-hint { position: absolute; left: 50%; bottom: 18%; transform: translateX(-50%); padding: 10px 16px; border-radius: 999px; background: rgba(15, 23, 42, .72); color: #fff; font-weight: 700; font-size: 15px; pointer-events: none; white-space: nowrap; animation: sp-pulse .9s ease-in-out infinite alternate; }
+.sp-snd { white-space: nowrap; }
+@media (max-width: 600px) { .sp-intro .geo-globe { display: none; } .sp-bal { padding: 6px 10px; } }

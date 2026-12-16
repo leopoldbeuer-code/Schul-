@@ -19,28 +19,51 @@ const spTrophies = () => Number(state?.rewards?.trophies) || 0;
 function spBadge() { const b = document.getElementById('sp-troph-menu'); if (b) b.textContent = `${spTrophies()} 🏆`; }
 
 const SP_GAMES = [
-  { id: 'ttt', icon: '⭕', name: 'Drei gewinnt', sub: 'Gegen Flix, drei in einer Reihe' },
-  { id: 'memo', icon: '🃏', name: 'Memory', sub: 'Finde alle Paare' },
-  { id: 'four', icon: '🔴', name: 'Vier in einer Reihe', sub: 'Steine einwerfen gegen Flix' },
-  { id: 'snake', icon: '🐍', name: 'Schlange', sub: 'Sammle Äpfel, stoß nirgends an' },
+  { id: 'fly', icon: '🦊', name: 'Flix fliegt', sub: 'Tippen zum Fliegen, zwischen den Stiften durch', c1: '#38bdf8', c2: '#6366f1', isNew: true },
+  { id: 'tower', icon: '📚', name: 'Bücherturm', sub: 'Stapel die Bücher so hoch du kannst', c1: '#fb923c', c2: '#e11d48', isNew: true },
+  { id: 'snake', icon: '🐍', name: 'Schlange', sub: 'Sammle Äpfel, stoß nirgends an', c1: '#4ade80', c2: '#059669' },
+  { id: 'four', icon: '🔴', name: 'Vier in einer Reihe', sub: 'Steine einwerfen gegen Flix', c1: '#60a5fa', c2: '#1d4ed8' },
+  { id: 'ttt', icon: '⭕', name: 'Drei gewinnt', sub: 'Gegen Flix, drei in einer Reihe', c1: '#c084fc', c2: '#7c3aed' },
+  { id: 'memo', icon: '🃏', name: 'Memory', sub: 'Finde alle Paare', c1: '#f472b6', c2: '#db2777' },
 ];
-const sp = (() => { let s = {}; try { s = JSON.parse(localStorage.getItem('schulplaner.spiele')) || {}; } catch (e) { s = {}; } return { best: s.best || {}, wins: s.wins || {}, level: s.level || 'leicht', game: null }; })();
-function spSave() { localStorage.setItem('schulplaner.spiele', JSON.stringify({ best: sp.best, wins: sp.wins, level: sp.level })); }
+// Kleine Töne (ohne Dateien), abschaltbar
+let spAudio = null;
+function sfx(kind) {
+  if (!sp.sound) return;
+  try {
+    spAudio = spAudio || new (window.AudioContext || window.webkitAudioContext)();
+    const t = spAudio.currentTime, seq = { tap: [[520, 0.05]], pop: [[700, 0.06]], eat: [[660, 0.05], [990, 0.07]], flap: [[440, 0.04]],
+      win: [[523, 0.1], [659, 0.1], [784, 0.1], [1047, 0.22]], lose: [[392, 0.14], [311, 0.14], [233, 0.3]], point: [[880, 0.06]], perfect: [[784, 0.06], [1175, 0.12]] }[kind] || [[500, 0.05]];
+    let at = t;
+    for (const [f, d] of seq) {
+      const o = spAudio.createOscillator(), g = spAudio.createGain();
+      o.type = kind === 'lose' ? 'triangle' : 'sine'; o.frequency.value = f;
+      g.gain.setValueAtTime(0.0001, at); g.gain.exponentialRampToValueAtTime(0.18, at + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, at + d);
+      o.connect(g).connect(spAudio.destination); o.start(at); o.stop(at + d + 0.02); at += d * 0.9;
+    }
+  } catch (e) { /* kein Ton möglich */ }
+}
+// Flix kommentiert das Spiel
+const SP_SAY = { win: ['Wow, gut gespielt! 🎉', 'Du bist echt stark!', 'Okay, okay, du hast gewonnen 😅'], lose: ['Hehe, diesmal ich! 😎', 'Revanche? 🦊', 'Knapp! Nochmal?'], move: ['Hmm …', 'Gute Idee!', 'Jetzt wird’s spannend!', 'Pass auf! 👀', 'Na warte!'] };
+const spSay = (k) => { if (sp.game) sp.game.say = fq.pick(SP_SAY[k]); };
+const sp = (() => { let s = {}; try { s = JSON.parse(localStorage.getItem('schulplaner.spiele')) || {}; } catch (e) { s = {}; } return { best: s.best || {}, wins: s.wins || {}, level: s.level || 'leicht', sound: s.sound !== false, game: null }; })();
+function spSave() { localStorage.setItem('schulplaner.spiele', JSON.stringify({ best: sp.best, wins: sp.wins, level: sp.level, sound: sp.sound })); }
 
 function spStart(id) {
   if (spTrophies() < SP_COST) { toast('Dir fehlt 1 🏆. Spiel eine Runde in den Lernspielen!'); buzz?.([30, 40, 30]); return; }
   state.rewards.trophies -= SP_COST; save(); spBadge();
   spStop();
   sp.game = { id, over: false };
-  ({ ttt: tttNew, memo: memoNew, four: fourNew, snake: snakeNew })[id]();
+  ({ ttt: tttNew, memo: memoNew, four: fourNew, snake: snakeNew, fly: flyNew, tower: towerNew })[id]();
   renderSpiele();
 }
-function spStop() { if (sp.game?.timer) clearInterval(sp.game.timer); if (sp.game?.cleanup) sp.game.cleanup(); sp.game = null; }
+function spStop() { if (sp.game?.raf) cancelAnimationFrame(sp.game.raf); if (sp.game?.timer) clearInterval(sp.game.timer); if (sp.game?.cleanup) sp.game.cleanup(); sp.game = null; }
 function spEnd(text, win) {
   const g = sp.game; if (!g || g.over) return;
   g.over = true; g.result = text;
   if (g.timer) clearInterval(g.timer);
-  if (win) { sp.wins[g.id] = (sp.wins[g.id] || 0) + 1; spSave(); confetti?.(60); buzz?.(12); }
+  if (g.raf) cancelAnimationFrame(g.raf);
+  if (win) { sp.wins[g.id] = (sp.wins[g.id] || 0) + 1; spSave(); confetti?.(80); buzz?.(12); sfx('win'); } else sfx('lose');
   renderSpiele();
 }
 
@@ -49,21 +72,24 @@ function renderSpiele() {
   if (!box) return;
   const g = sp.game;
   const head = el('div', { class: 'card geo-intro sp-intro', style: '--c:#f59e0b' }, el('div', { class: 'geo-globe' }, '🕹️'),
-    el('div', { class: 'grow' }, el('h2', {}, 'Spiele-Ecke'), el('p', { class: 'muted small' }, 'Zum Runterkommen. Jede Runde kostet 1 🏆. Trophäen bekommst du nur in den Lernspielen: ab 5 richtigen Antworten pro Runde.')),
+    el('div', { class: 'grow' }, el('h2', {}, 'Spiele-Ecke'), el('p', { class: 'muted small' }, 'Zum Runterkommen! Jede Runde kostet 1 🏆. Trophäen gibt es in den Lernspielen ab 5 richtigen Antworten.')),
     el('div', { class: 'sp-bal' }, el('b', {}, String(spTrophies())), el('span', {}, '🏆')));
   if (!g) {
-    const cards = SP_GAMES.map((x) => el('button', { class: 'card geo-mode sp-card', onclick: () => spStart(x.id) },
-      el('span', { class: 'fq-mi' }, x.icon), el('b', {}, x.name), el('span', { class: 'muted small' }, x.sub),
-      el('span', { class: 'sp-cost' }, sp.wins[x.id] ? `${SP_COST} 🏆 · ${sp.wins[x.id]}× gewonnen` : sp.best[x.id] ? `${SP_COST} 🏆 · Rekord ${sp.best[x.id]}` : `${SP_COST} 🏆`)));
+    const cards = SP_GAMES.map((x) => el('button', { class: 'sp-card', style: `--c1:${x.c1};--c2:${x.c2}`, onclick: () => spStart(x.id) },
+      x.isNew ? el('i', { class: 'sp-new' }, 'neu') : null,
+      el('span', { class: 'sp-ico' }, x.icon), el('b', {}, x.name), el('span', { class: 'sp-sub' }, x.sub),
+      el('span', { class: 'sp-cost' }, `${SP_COST} 🏆`, sp.wins[x.id] ? ` · ${sp.wins[x.id]}× gewonnen` : sp.best[x.id] ? ` · Rekord ${sp.best[x.id]}${x.id === 'memo' ? ' Züge' : ''}` : '')));
     const lvl = el('div', { class: 'segmented sp-level' }, ['leicht', 'schwer'].map((l) => el('button', { class: sp.level === l ? 'active' : '', onclick: () => { sp.level = l; spSave(); renderSpiele(); } }, l === 'leicht' ? '🙂 Flix leicht' : '😈 Flix schwer')));
     const empty = spTrophies() < SP_COST ? el('div', { class: 'card sp-empty' }, el('b', {}, 'Noch keine 🏆?'), el('p', { class: 'muted small' }, 'Spiel eine Runde Mathe, Deutsch, Englisch, Geschichte, Bio, Religion oder Geografie. Mit 5 oder mehr richtigen Antworten bekommst du Trophäen.'),
       el('button', { class: 'btn primary', onclick: () => showView('mathe') }, 'Zu den Lernspielen')) : null;
-    box.replaceChildren(head, ...(empty ? [empty] : []), el('p', { class: 'muted small sp-lvl-l' }, 'Wie gut soll Flix spielen?'), lvl, el('div', { class: 'geo-modes sp-grid' }, cards));
+    const snd = el('button', { class: 'btn sp-snd', onclick: () => { sp.sound = !sp.sound; spSave(); renderSpiele(); if (sp.sound) sfx('point'); } }, sp.sound ? '🔊 Töne an' : '🔇 Töne aus');
+    box.replaceChildren(head, ...(empty ? [empty] : []), el('div', { class: 'sp-opts' }, el('div', {}, el('p', { class: 'muted small sp-lvl-l' }, 'Wie gut soll Flix spielen?'), lvl), snd), el('div', { class: 'sp-grid' }, cards));
     return;
   }
   const info = SP_GAMES.find((x) => x.id === g.id);
   const top = el('div', { class: 'geo-head' }, el('button', { class: 'btn small-btn', onclick: () => { spStop(); renderSpiele(); } }, '‹ Alle Spiele'), el('b', { class: 'grow' }, `${info.icon} ${info.name}`), el('span', { class: 'geo-stats' }, `${spTrophies()} 🏆`));
-  const body = ({ ttt: tttView, memo: memoView, four: fourView, snake: snakeView })[g.id]();
+  const body = ({ ttt: tttView, memo: memoView, four: fourView, snake: snakeView, fly: flyView, tower: towerView })[g.id]();
+  if (g.say && ['ttt', 'four'].includes(g.id)) body.prepend(el('div', { class: 'sp-say' }, el('span', {}, '🦊'), el('b', {}, g.say)));
   const end = g.over ? el('div', { class: 'card sp-over' }, el('b', {}, g.result),
     el('div', { class: 'sp-over-btns' }, el('button', { class: 'btn', onclick: () => { spStop(); renderSpiele(); } }, 'Fertig'),
       el('button', { class: 'btn primary', disabled: spTrophies() < SP_COST, onclick: () => spStart(g.id) }, spTrophies() < SP_COST ? 'Keine 🏆 mehr' : `Nochmal (${SP_COST} 🏆)`))) : null;
@@ -73,6 +99,7 @@ function renderSpiele() {
 /* ---------- Drei gewinnt (gegen Flix) ---------- */
 const TTT_LINES = [[0, 1, 2], [3, 4, 5], [6, 7, 8], [0, 3, 6], [1, 4, 7], [2, 5, 8], [0, 4, 8], [2, 4, 6]];
 const tttWin = (b) => { for (const [a, c, d] of TTT_LINES) if (b[a] && b[a] === b[c] && b[a] === b[d]) return b[a]; return b.every(Boolean) ? 'draw' : null; };
+const tttLine = (b) => TTT_LINES.find(([a, c, d]) => b[a] && b[a] === b[c] && b[a] === b[d]) || [];
 function tttNew() { sp.game.b = Array(9).fill(''); sp.game.turn = 'X'; sp.game.first = Math.random() < 0.5 ? 'X' : 'O'; if (sp.game.first === 'O') tttAi(); }
 function tttBest(b, me) {
   const w = tttWin(b); if (w) return { s: w === 'O' ? 10 : w === 'X' ? -10 : 0 };
@@ -85,15 +112,16 @@ function tttAi() {
   const g = sp.game, free = g.b.map((v, i) => (v ? -1 : i)).filter((i) => i >= 0);
   if (!free.length) return;
   const i = sp.level === 'schwer' || Math.random() < 0.45 ? tttBest(g.b, 'O').i : free[Math.floor(Math.random() * free.length)];
-  g.b[i] = 'O'; g.turn = 'X';
+  g.b[i] = 'O'; g.turn = 'X'; g.lastO = i; sfx('pop');
+  if (Math.random() < 0.35) spSay('move');
 }
-function tttCheck() { const w = tttWin(sp.game.b); if (w) spEnd(w === 'X' ? '🎉 Du hast gewonnen!' : w === 'O' ? '🦊 Flix hat gewonnen.' : '🤝 Unentschieden.', w === 'X'); return !!w; }
+function tttCheck() { const w = tttWin(sp.game.b); if (w) { sp.game.line = tttLine(sp.game.b); if (w !== 'draw') spSay(w === 'X' ? 'win' : 'lose'); else sp.game.say = 'Unentschieden! Wir sind gleich gut 🤝'; } if (w) spEnd(w === 'X' ? '🎉 Du hast gewonnen!' : w === 'O' ? '🦊 Flix hat gewonnen.' : '🤝 Unentschieden.', w === 'X'); return !!w; }
 function tttView() {
   const g = sp.game;
   return el('div', { class: 'card sp-play' }, el('p', { class: 'muted small sp-hint' }, g.over ? '' : 'Du bist ✕, Flix ist ◯.'),
-    el('div', { class: 'ttt' }, g.b.map((v, i) => el('button', { class: `ttt-c ${v ? `on ${v}` : ''}`, 'aria-label': `Feld ${i + 1}`, disabled: !!v || g.over, onclick: () => {
+    el('div', { class: 'ttt' }, g.b.map((v, i) => el('button', { class: `ttt-c ${v ? `on ${v}` : ''} ${(g.line || []).includes(i) ? 'win' : ''} ${g.lastO === i || g.lastX === i ? 'pop' : ''}`, 'aria-label': `Feld ${i + 1}`, disabled: !!v || g.over, onclick: () => {
       if (g.over || g.b[i] || g.turn !== 'X') return;
-      g.b[i] = 'X'; buzz?.(5);
+      g.b[i] = 'X'; g.lastX = i; g.lastO = null; buzz?.(5); sfx('tap');
       if (!tttCheck()) { g.turn = 'O'; renderSpiele(); setTimeout(() => { if (sp.game !== g) return; tttAi(); if (!tttCheck()) renderSpiele(); }, 350); }
     } }, v === 'X' ? '✕' : v === 'O' ? '◯' : ''))));
 }
@@ -108,17 +136,18 @@ function memoNew() {
 function memoView() {
   const g = sp.game, pairs = g.cards.filter((c) => c.done).length / 2;
   return el('div', { class: 'card sp-play' }, el('p', { class: 'muted small sp-hint' }, `Züge: ${g.moves} · Paare: ${pairs}/8${sp.best.memo ? ` · Rekord: ${sp.best.memo} Züge` : ''}`),
-    el('div', { class: 'memo' }, g.cards.map((c, i) => el('button', { class: `memo-c ${c.open || c.done ? 'open' : ''} ${c.done ? 'done' : ''}`, 'aria-label': c.open || c.done ? c.e : 'Verdeckte Karte', onclick: () => {
+    el('div', { class: 'memo' }, g.cards.map((c, i) => el('button', { class: `memo-c ${c.open || c.done ? 'open' : ''} ${c.done ? 'done' : ''} ${c.justDone ? 'match' : ''}`, 'aria-label': c.open || c.done ? c.e : 'Verdeckte Karte', onclick: () => {
       if (g.lock || g.over || c.open || c.done) return;
-      c.open = true; g.pick.push(i); buzz?.(4);
+      g.cards.forEach((x) => { x.justDone = false; });
+      c.open = true; g.pick.push(i); buzz?.(4); sfx('tap');
       if (g.pick.length === 2) {
         g.moves++; const [a, b] = g.pick.map((k) => g.cards[k]);
-        if (a.e === b.e) { a.done = b.done = true; g.pick = [];
+        if (a.e === b.e) { a.done = b.done = true; a.justDone = b.justDone = true; g.pick = []; sfx('eat');
           if (g.cards.every((x) => x.done)) { const rec = !sp.best.memo || g.moves < sp.best.memo; if (rec) { sp.best.memo = g.moves; spSave(); } spEnd(`🎉 Geschafft in ${g.moves} Zügen!${rec ? ' Neuer Rekord!' : ''}`, true); return; }
         } else { g.lock = true; setTimeout(() => { if (sp.game !== g) return; a.open = b.open = false; g.pick = []; g.lock = false; renderSpiele(); }, 800); }
       }
       renderSpiele();
-    } }, el('span', {}, c.open || c.done ? c.e : '?')))));
+    } }, el('span', { class: 'memo-in' }, el('span', { class: 'memo-back' }, '🦊'), el('span', { class: 'memo-front' }, c.e))))));
 }
 
 /* ---------- Vier in einer Reihe ---------- */
@@ -164,12 +193,23 @@ function fourAi() {
     }
   }
   if (col === undefined) col = cols[0];
-  const r = fourDrop(g.b, col, 2); g.last = [r, col]; g.turn = 1;
+  const r = fourDrop(g.b, col, 2); g.last = [r, col]; g.turn = 1; sfx('pop');
+  if (Math.random() < 0.3) spSay('move');
+}
+function fourCells(b, p) {
+  for (let r = 0; r < F_H; r++) for (let c = 0; c < F_W; c++) {
+    if (b[r][c] !== p) continue;
+    for (const [dr, dc] of [[0, 1], [1, 0], [1, 1], [1, -1]]) {
+      const cells = [0, 1, 2, 3].map((k) => [r + dr * k, c + dc * k]);
+      if (cells.every(([y, x]) => b[y]?.[x] === p)) return cells;
+    }
+  }
+  return [];
 }
 function fourCheck() {
   const b = sp.game.b;
-  if (fourWin(b, 1)) { spEnd('🎉 Vier in einer Reihe! Du hast gewonnen!', true); return true; }
-  if (fourWin(b, 2)) { spEnd('🦊 Flix hat vier in einer Reihe.', false); return true; }
+  if (fourWin(b, 1)) { sp.game.wins4 = fourCells(b, 1); spSay('win'); spEnd('🎉 Vier in einer Reihe! Du hast gewonnen!', true); return true; }
+  if (fourWin(b, 2)) { sp.game.wins4 = fourCells(b, 2); spSay('lose'); spEnd('🦊 Flix hat vier in einer Reihe.', false); return true; }
   if (b[0].every(Boolean)) { spEnd('🤝 Unentschieden, das Feld ist voll.', false); return true; }
   return false;
 }
@@ -177,12 +217,12 @@ function fourView() {
   const g = sp.game;
   const play = (c) => {
     if (g.over || g.turn !== 1 || g.b[0][c]) return;
-    const r = fourDrop(g.b, c, 1); g.last = [r, c]; buzz?.(6);
+    const r = fourDrop(g.b, c, 1); g.last = [r, c]; buzz?.(6); sfx('tap');
     if (!fourCheck()) { g.turn = 2; renderSpiele(); setTimeout(() => { if (sp.game !== g) return; fourAi(); if (!fourCheck()) renderSpiele(); }, 450); }
   };
   return el('div', { class: 'card sp-play' }, el('p', { class: 'muted small sp-hint' }, g.over ? '' : g.turn === 1 ? 'Du bist 🔴. Tipp auf eine Spalte.' : 'Flix überlegt …'),
     el('div', { class: 'four', style: `--w:${F_W}` }, [...Array(F_W).keys()].map((c) => el('button', { class: 'four-col', 'aria-label': `Spalte ${c + 1}`, disabled: g.over || g.turn !== 1 || !!g.b[0][c], onclick: () => play(c) },
-      g.b.map((row, r) => el('span', { class: `four-c ${row[c] === 1 ? 'p1' : row[c] === 2 ? 'p2' : ''} ${g.last && g.last[0] === r && g.last[1] === c ? 'last' : ''}` }))))));
+      g.b.map((row, r) => el('span', { class: `four-c ${row[c] === 1 ? 'p1' : row[c] === 2 ? 'p2' : ''} ${g.last && g.last[0] === r && g.last[1] === c ? 'last drop' : ''} ${(g.wins4 || []).some(([y, x]) => y === r && x === c) ? 'win' : ''}`, style: `--r:${r + 1}` }))))));
 }
 
 /* ---------- Schlange ---------- */
@@ -216,16 +256,23 @@ function snakeStep() {
     buzz?.([30, 40, 30]); spEnd(`${rec && g.score ? '🎉 Neuer Rekord: ' : '🍎 Äpfel: '}${g.score}`, rec && g.score > 0); return;
   }
   g.snake.unshift(h);
-  if (h[0] === g.apple[0] && h[1] === g.apple[1]) { g.score++; buzz?.(5); snakeApple(); } else g.snake.pop();
+  if (h[0] === g.apple[0] && h[1] === g.apple[1]) {
+    g.score++; buzz?.(5); sfx('eat'); g.burst = { x: g.apple[0], y: g.apple[1], t: 0 }; snakeApple();
+    if (g.score % 4 === 0 && g.speed > 60) { g.speed -= 10; clearInterval(g.timer); g.timer = setInterval(snakeStep, g.speed); } // wird schneller
+  } else g.snake.pop();
   snakeDraw();
 }
 function snakeDraw() {
   const g = sp.game, cv = document.getElementById('snake-cv'); if (!cv) return;
   const ctx = cv.getContext('2d'), n = cv.width / SN, dark = document.documentElement.dataset.theme === 'dark';
-  ctx.fillStyle = dark ? '#1c1b29' : '#f3f1fb'; ctx.fillRect(0, 0, cv.width, cv.height);
+  for (let y = 0; y < SN; y++) for (let x = 0; x < SN; x++) { ctx.fillStyle = (x + y) % 2 ? (dark ? '#1f2a1f' : '#dff5e1') : (dark ? '#243324' : '#e9fbe9'); ctx.fillRect(x * n, y * n, n, n); }
   ctx.font = `${n * 0.85}px sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
   ctx.fillText('🍎', g.apple[0] * n + n / 2, g.apple[1] * n + n / 2 + 1);
-  g.snake.forEach((s, i) => { ctx.fillStyle = i ? '#22c55e' : '#15803d'; ctx.beginPath(); if (ctx.roundRect) ctx.roundRect(s[0] * n + 1, s[1] * n + 1, n - 2, n - 2, n / 3); else ctx.rect(s[0] * n + 1, s[1] * n + 1, n - 2, n - 2); ctx.fill(); });
+  if (g.burst && g.burst.t < 8) { g.burst.t++; ctx.fillStyle = '#facc15'; for (let k = 0; k < 8; k++) { const a = k * Math.PI / 4, d = g.burst.t * n * 0.18; ctx.beginPath(); ctx.arc(g.burst.x * n + n / 2 + Math.cos(a) * d, g.burst.y * n + n / 2 + Math.sin(a) * d, n * 0.12, 0, 7); ctx.fill(); } }
+  g.snake.forEach((s, i) => { ctx.fillStyle = i ? `hsl(${142 - Math.min(i, 30)} 70% ${45 + (i % 2) * 6}%)` : '#15803d'; ctx.beginPath(); if (ctx.roundRect) ctx.roundRect(s[0] * n + 1, s[1] * n + 1, n - 2, n - 2, n / 3); else ctx.rect(s[0] * n + 1, s[1] * n + 1, n - 2, n - 2); ctx.fill(); });
+  const h = g.snake[0], ex = g.dir[1] !== 0 ? 0.22 : 0, ey = g.dir[0] !== 0 ? 0.22 : 0;
+  for (const s of [-1, 1]) { const cx = (h[0] + 0.5 + ex * s + g.dir[0] * 0.15) * n, cy = (h[1] + 0.5 + ey * s + g.dir[1] * 0.15) * n;
+    ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(cx, cy, n * 0.16, 0, 7); ctx.fill(); ctx.fillStyle = '#111'; ctx.beginPath(); ctx.arc(cx + g.dir[0] * n * 0.05, cy + g.dir[1] * n * 0.05, n * 0.08, 0, 7); ctx.fill(); }
   const sc = document.getElementById('snake-score'); if (sc) sc.textContent = `🍎 ${g.score}${sp.best.snake ? ` · Rekord ${sp.best.snake}` : ''}`;
 }
 function snakeView() {
@@ -245,6 +292,163 @@ function snakeView() {
   return el('div', { class: 'card sp-play' }, el('p', { class: 'muted small sp-hint', id: 'snake-score' }, '🍎 0'),
     el('p', { class: 'muted small sp-hint', id: 'snake-hint' }, g.over ? '' : g.started ? '' : 'Wisch über das Feld, nutz die Pfeile oder die Tastatur, um loszulegen.'),
     cv, g.over ? null : pad);
+}
+
+/* ---------- Flix fliegt ---------- */
+// Tippen lässt Flix hochflattern. Zwischen den Stiften durchfliegen, nirgends anstoßen.
+const FLY_W = 360, FLY_H = 540;
+function flyNew() {
+  Object.assign(sp.game, { y: FLY_H / 2, vy: 0, pipes: [], t: 0, score: 0, started: false, paused: false, speed: sp.level === 'schwer' ? 2.6 : 2.1, gap: sp.level === 'schwer' ? 150 : 175, clouds: [[40, 80], [220, 150], [300, 60]] });
+  spKeys((e) => { if (e.key === ' ' || e.key === 'ArrowUp') { e.preventDefault(); flyFlap(); } });
+}
+function spKeys(fn) {
+  const g = sp.game, h = (e) => { if (currentView === 'spiele' && sp.game === g && !g.over) fn(e); };
+  document.addEventListener('keydown', h);
+  const old = g.cleanup; g.cleanup = () => { document.removeEventListener('keydown', h); old?.(); };
+}
+function flyFlap() {
+  const g = sp.game; if (!g || g.over) return;
+  g.vy = -6.4; sfx('flap');
+  if (!g.started || g.paused) { g.started = true; g.paused = false; document.getElementById('fly-hint')?.remove(); flyLoop(); }
+}
+function flyLoop() {
+  const g = sp.game; if (!g || g.id !== 'fly' || g.over) return;
+  if (currentView !== 'spiele') { g.paused = true; return; }
+  g.t++; g.vy = Math.min(g.vy + 0.34, 9); g.y += g.vy;
+  if (g.t % Math.round(95 / (g.speed / 2.1)) === 1) { const top = 60 + Math.random() * (FLY_H - 120 - g.gap - 40); g.pipes.push({ x: FLY_W + 30, top, passed: false }); }
+  for (const p of g.pipes) p.x -= g.speed;
+  g.pipes = g.pipes.filter((p) => p.x > -70);
+  g.clouds.forEach((c) => { c[0] -= g.speed * 0.25; if (c[0] < -60) c[0] = FLY_W + 40; });
+  const fx = 90, r = 17;
+  let hit = g.y + r > FLY_H - 30 || g.y - r < 0;
+  for (const p of g.pipes) {
+    if (fx + r > p.x && fx - r < p.x + 52 && (g.y - r < p.top || g.y + r > p.top + g.gap)) hit = true;
+    if (!p.passed && p.x + 52 < fx - r) { p.passed = true; g.score++; sfx('point'); if (g.score % 10 === 0) g.speed += 0.2; }
+  }
+  flyDraw();
+  if (hit) {
+    const rec = g.score > (sp.best.fly || 0); if (rec) { sp.best.fly = g.score; spSave(); }
+    buzz?.([30, 40, 30]); spEnd(rec && g.score ? `🎉 Neuer Rekord: ${g.score} ${g.score === 1 ? 'Stift' : 'Stifte'}!` : `✏️ ${g.score} ${g.score === 1 ? 'Stift' : 'Stifte'} geschafft`, rec && g.score > 0); return;
+  }
+  g.raf = requestAnimationFrame(flyLoop);
+}
+function flyDraw() {
+  const g = sp.game, cv = document.getElementById('fly-cv'); if (!cv) return;
+  const ctx = cv.getContext('2d');
+  const sky = ctx.createLinearGradient(0, 0, 0, FLY_H); sky.addColorStop(0, '#7dd3fc'); sky.addColorStop(1, '#e0f2fe');
+  ctx.fillStyle = sky; ctx.fillRect(0, 0, FLY_W, FLY_H);
+  ctx.fillStyle = 'rgba(255,255,255,.9)';
+  for (const [x, y] of g.clouds) { ctx.beginPath(); ctx.arc(x, y, 16, 0, 7); ctx.arc(x + 18, y - 8, 20, 0, 7); ctx.arc(x + 38, y, 15, 0, 7); ctx.fill(); }
+  for (const p of g.pipes) { flyPencil(ctx, p.x, 0, p.top, true); flyPencil(ctx, p.x, p.top + g.gap, FLY_H - 30 - p.top - g.gap, false); }
+  ctx.fillStyle = '#86efac'; ctx.fillRect(0, FLY_H - 30, FLY_W, 30); ctx.fillStyle = '#4ade80';
+  for (let x = -((g.t * g.speed) % 24); x < FLY_W; x += 24) ctx.fillRect(x, FLY_H - 30, 12, 6);
+  ctx.save(); ctx.translate(90, g.y); ctx.rotate(Math.max(-0.5, Math.min(0.9, g.vy / 12)));
+  ctx.font = '36px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('🦊', 0, 2); ctx.restore();
+  ctx.fillStyle = '#fff'; ctx.strokeStyle = 'rgba(15,23,42,.55)'; ctx.lineWidth = 5; ctx.font = 'bold 40px system-ui, sans-serif'; ctx.textAlign = 'center';
+  ctx.strokeText(String(g.score), FLY_W / 2, 58); ctx.fillText(String(g.score), FLY_W / 2, 58);
+}
+// Ein Buntstift als Hindernis (Spitze zeigt zur Lücke)
+function flyPencil(ctx, x, y, h, down) {
+  if (h <= 0) return;
+  const w = 52, tip = 26, cols = ['#f43f5e', '#f59e0b', '#8b5cf6', '#10b981', '#3b82f6'], c = cols[Math.abs(Math.round(x * 7 + h)) % cols.length];
+  const bodyY = down ? y : y + tip, bodyH = h - tip;
+  ctx.fillStyle = c; ctx.fillRect(x, bodyY, w, bodyH);
+  ctx.fillStyle = 'rgba(255,255,255,.25)'; ctx.fillRect(x + 6, bodyY, 8, bodyH);
+  ctx.fillStyle = 'rgba(0,0,0,.12)'; ctx.fillRect(x + w - 10, bodyY, 10, bodyH);
+  const ty = down ? y + bodyH : y + tip;
+  ctx.fillStyle = '#fde68a'; ctx.beginPath();
+  if (down) { ctx.moveTo(x, ty); ctx.lineTo(x + w, ty); ctx.lineTo(x + w / 2, ty + tip); } else { ctx.moveTo(x, ty); ctx.lineTo(x + w, ty); ctx.lineTo(x + w / 2, ty - tip); }
+  ctx.fill();
+  ctx.fillStyle = c; ctx.beginPath(); const py = down ? ty + tip : ty - tip, k = down ? -9 : 9;
+  ctx.moveTo(x + w / 2 - 8, py + k); ctx.lineTo(x + w / 2 + 8, py + k); ctx.lineTo(x + w / 2, py); ctx.fill();
+}
+function flyView() {
+  const g = sp.game;
+  const cv = el('canvas', { id: 'fly-cv', width: FLY_W, height: FLY_H, class: 'arcade-cv' });
+  cv.addEventListener('pointerdown', (e) => { e.preventDefault(); flyFlap(); });
+  setTimeout(flyDraw, 0);
+  return el('div', { class: 'card sp-play' },
+    el('p', { class: 'muted small sp-hint' }, sp.best.fly ? `Rekord: ${sp.best.fly} Stifte` : 'Wie weit kommst du?'),
+    el('div', { class: 'arcade-wrap' }, cv, g.over ? null : el('div', { class: 'arcade-hint', id: 'fly-hint' }, g.started ? '⏸ Tippen zum Weiterfliegen' : '👆 Tippen zum Fliegen')));
+}
+
+/* ---------- Bücherturm ---------- */
+// Ein Buch schwebt hin und her. Tippen lässt es fallen. Was übersteht, fällt runter.
+const TW_W = 360, TW_H = 540, TW_BH = 26;
+const TW_COLS = ['#ef4444', '#f97316', '#eab308', '#22c55e', '#06b6d4', '#3b82f6', '#8b5cf6', '#ec4899'];
+function towerNew() {
+  const w = 200;
+  Object.assign(sp.game, { stack: [{ x: (TW_W - w) / 2, w, c: '#64748b' }], cur: null, dir: 1, speed: sp.level === 'schwer' ? 3.4 : 2.6, score: 0, perfect: 0, falling: [], cam: 0, started: false });
+  towerNext();
+  spKeys((e) => { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); towerDrop(); } });
+}
+function towerNext() {
+  const g = sp.game, top = g.stack[g.stack.length - 1];
+  g.cur = { x: g.stack.length % 2 ? -top.w * 0.5 : TW_W - top.w * 0.5, w: top.w, c: TW_COLS[g.stack.length % TW_COLS.length] };
+  g.dir = g.stack.length % 2 ? 1 : -1;
+}
+function towerDrop() {
+  const g = sp.game; if (!g || g.over || !g.cur) return;
+  if (!g.started) { g.started = true; document.getElementById('tower-hint')?.remove(); towerLoop(); return; }
+  if (g.paused) { g.paused = false; towerLoop(); return; }
+  const top = g.stack[g.stack.length - 1], c = g.cur;
+  let left = Math.max(c.x, top.x), right = Math.min(c.x + c.w, top.x + top.w);
+  if (right - left <= 0) { g.falling.push({ ...c, y: g.stack.length, vy: 0 }); g.cur = null; towerFinish(); return; }
+  if (Math.abs(c.x - top.x) < 5) { left = top.x; right = top.x + top.w; g.perfect++; sfx('perfect'); buzz?.(8); g.flash = 10; } // perfekt getroffen
+  else {
+    g.perfect = 0; sfx('pop');
+    if (c.x < top.x) g.falling.push({ x: c.x, w: top.x - c.x, c: c.c, y: g.stack.length, vy: 0 });
+    else g.falling.push({ x: right, w: c.x + c.w - right, c: c.c, y: g.stack.length, vy: 0 });
+  }
+  g.stack.push({ x: left, w: right - left, c: c.c });
+  g.score = g.stack.length - 1;
+  if (g.score % 5 === 0) g.speed += 0.35;
+  towerNext();
+}
+function towerFinish() {
+  const g = sp.game;
+  const rec = g.score > (sp.best.tower || 0); if (rec) { sp.best.tower = g.score; spSave(); }
+  setTimeout(() => { if (sp.game === g) spEnd(rec && g.score ? `🎉 Neuer Rekord: ${g.score} ${g.score === 1 ? 'Buch' : 'Bücher'}!` : `📚 ${g.score} ${g.score === 1 ? 'Buch' : 'Bücher'} gestapelt`, rec && g.score > 0); }, 700);
+}
+function towerLoop() {
+  const g = sp.game; if (!g || g.id !== 'tower' || g.over && !g.falling.length) return;
+  if (currentView !== 'spiele') { g.paused = true; return; }
+  if (g.cur) { g.cur.x += g.dir * g.speed; if (g.cur.x > TW_W - g.cur.w * 0.15) g.dir = -1; if (g.cur.x < -g.cur.w * 0.85) g.dir = 1; }
+  for (const f of g.falling) { f.vy += 0.05; f.y -= f.vy; }
+  g.falling = g.falling.filter((f) => f.y > -20);
+  const want = Math.max(0, g.stack.length - 12); g.cam += (want - g.cam) * 0.1;
+  towerDraw();
+  if (!g.over) g.raf = requestAnimationFrame(towerLoop);
+}
+function towerDraw() {
+  const g = sp.game, cv = document.getElementById('tower-cv'); if (!cv) return;
+  const ctx = cv.getContext('2d');
+  const bg = ctx.createLinearGradient(0, 0, 0, TW_H); bg.addColorStop(0, '#312e81'); bg.addColorStop(1, '#a78bfa');
+  ctx.fillStyle = bg; ctx.fillRect(0, 0, TW_W, TW_H);
+  ctx.fillStyle = 'rgba(255,255,255,.7)';
+  for (let i = 0; i < 25; i++) { const sx = (i * 97) % TW_W, sy = (i * 61 + g.cam * 10) % TW_H; ctx.fillRect(sx, sy, 2, 2); }
+  const yOf = (i) => TW_H - 40 - (i - g.cam) * TW_BH;
+  const book = (b, y) => {
+    ctx.fillStyle = b.c; ctx.fillRect(b.x, y - TW_BH, b.w, TW_BH - 2);
+    ctx.fillStyle = 'rgba(255,255,255,.85)'; ctx.fillRect(b.x, y - TW_BH + 4, b.w, 3); ctx.fillRect(b.x, y - 8, b.w, 3);
+    ctx.fillStyle = 'rgba(0,0,0,.15)'; ctx.fillRect(b.x + b.w - 6, y - TW_BH, 6, TW_BH - 2);
+  };
+  ctx.fillStyle = '#1e1b4b'; ctx.fillRect(0, yOf(0), TW_W, 60);
+  g.stack.forEach((b, i) => book(b, yOf(i)));
+  for (const f of g.falling) book(f, yOf(f.y));
+  if (g.cur && !g.over) book(g.cur, yOf(g.stack.length));
+  if (g.flash > 0) { g.flash--; ctx.fillStyle = `rgba(255,255,255,${g.flash / 30})`; ctx.fillRect(0, 0, TW_W, TW_H); }
+  ctx.fillStyle = '#fff'; ctx.font = 'bold 40px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.fillText(String(g.score), TW_W / 2, 58);
+  if (g.perfect >= 2) { ctx.font = 'bold 16px system-ui, sans-serif'; ctx.fillStyle = '#fde047'; ctx.fillText(`Perfekt ×${g.perfect}!`, TW_W / 2, 84); }
+}
+function towerView() {
+  const g = sp.game;
+  const cv = el('canvas', { id: 'tower-cv', width: TW_W, height: TW_H, class: 'arcade-cv' });
+  cv.addEventListener('pointerdown', (e) => { e.preventDefault(); towerDrop(); });
+  setTimeout(towerDraw, 0);
+  return el('div', { class: 'card sp-play' },
+    el('p', { class: 'muted small sp-hint' }, sp.best.tower ? `Rekord: ${sp.best.tower} Bücher` : 'Triff genau, dann bleibt das Buch breit!'),
+    el('div', { class: 'arcade-wrap' }, cv, g.over ? null : el('div', { class: 'arcade-hint', id: 'tower-hint' }, g.started ? '⏸ Tippen zum Weitermachen' : '👆 Tippen zum Starten, dann tippen zum Fallenlassen')));
 }
 
 /* ---------- Einbau ---------- */
