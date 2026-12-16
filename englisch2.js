@@ -180,6 +180,39 @@ function enSpeakNew() {
       : () => { const [e, d] = enPick(enWords(ens.topic)); return { en: e, de: d }; };
   ens.q = enPickNew(`en:speak:${ens.kind}:${ens.topic}`, gen, (x) => x.en, ens.seen);
 }
+// Mitlese-Markierung: zeigt beim Sprechen, bei welchem Wort man gerade ist
+function enTrack(text, cls = 'en-big') {
+  const words = String(text).split(/\s+/).filter(Boolean);
+  const norm = words.map((w) => enNorm(w));
+  const spans = words.map((w) => el('span', { class: 'en-tw' }, w));
+  const box = el('div', { class: `${cls} en-track` });
+  spans.forEach((sp, i) => { if (i) box.append(' '); box.append(sp); });
+  const same = (a, b) => a === b || (a.length > 3 && b.length > 3 && enLev(a, b) <= 1) || (a.length > 5 && enLev(a, b) <= 2);
+  // gesprochene Wörter der Reihe nach den Zielwörtern zuordnen (kleine Lücken erlaubt)
+  const align = (said) => {
+    const sw = enNorm(said).split(' ').filter(Boolean), hit = new Set();
+    let pos = 0, last = -1;
+    for (const w of sw) {
+      for (let j = pos; j < Math.min(norm.length, pos + 3); j++) {
+        if (norm[j] && same(norm[j], w)) { hit.add(j); last = j; pos = j + 1; break; }
+      }
+    }
+    return { hit, last };
+  };
+  const paint = (hit, last, final) => spans.forEach((sp, i) => {
+    sp.classList.toggle('ok', hit.has(i));
+    sp.classList.toggle('now', !final && i === last);
+    sp.classList.toggle('miss', !!final && !hit.has(i) && !!norm[i]);
+    sp.classList.toggle('next', !final && i === last + 1 && !hit.has(i));
+  });
+  return {
+    el: box,
+    start: () => { box.classList.add('live'); paint(new Set(), -1, false); },
+    live: (said) => { const { hit, last } = align(said); paint(hit, last, false); },
+    final: (said) => { box.classList.remove('live'); if (said == null) { paint(new Set(), -2, false); return; } const { hit } = align(said); paint(hit, -2, true); },
+    reset: () => { box.classList.remove('live'); paint(new Set(), -2, false); },
+  };
+}
 function enSpeakCard() {
   const card = el('div', { class: 'card nq-card en-card' });
   const restart = () => { ens.n = 0; ens.right = 0; ens.seen = []; ens.done = false; ens.q = null; draw(); };
@@ -189,7 +222,7 @@ function enSpeakCard() {
       ens.kind === 'words' ? el('div', { class: 'row gap wrap en-sub' }, enTopicSel(ens.topic, (v) => { ens.topic = v; restart(); })) : null);
     if (ens.done) { enSetBest('speak', ens.right); return enResult(card, head, ens.right, enBest('speak'), enReward(ens.right, 'Aussprache'), restart); }
     if (!ens.q) enSpeakNew();
-    const q = ens.q, fb = el('div', { class: 'nq-fb' });
+    const q = ens.q, fb = el('div', { class: 'nq-fb' }), trk = enTrack(q.en);
     const next = (ok) => {
       ens.n++; if (ok) ens.right++;
       setTimeout(() => { if (!card.isConnected) return; if (ens.n >= 10) ens.done = true; else enSpeakNew(); draw(); }, ok ? 1300 : 2200);
@@ -199,13 +232,14 @@ function enSpeakCard() {
       enListen((alts, code) => {
         ens.listening = false;
         if (!card.isConnected) return;
-        if (!alts) { fb.textContent = enErrText(code); fb.className = 'nq-fb bad'; mic.classList.remove('rec'); selfBtns.hidden = false; return; }
+        if (!alts) { trk.final(null); fb.textContent = enErrText(code); fb.className = 'nq-fb bad'; mic.classList.remove('rec'); selfBtns.hidden = false; return; }
+        trk.final(alts.slice().sort((a, b) => enScore(q.en, [b]) - enScore(q.en, [a]))[0]);
         const s = enScore(q.en, alts), st = enStars(s);
         fb.replaceChildren(el('b', {}, st ? '⭐'.repeat(st) + ' ' : '🙈 '), `Ich habe verstanden: „${alts[0]}“. `, st >= 2 ? 'Super ausgesprochen!' : st === 1 ? 'Fast! Hör es dir nochmal an.' : 'Hör genau hin und versuch es nochmal.');
         fb.className = `nq-fb ${st >= 2 ? 'ok' : 'bad'}`;
         if (st >= 2) { buzz?.(8); next(true); } else { buzz?.([20, 40, 20]); tries++; if (tries >= 3) next(false); }
-      }, (on) => { ens.listening = on; mic.classList.toggle('rec', on); mic.textContent = on ? '🔴 Ich höre zu …' : '🎤 Jetzt sprechen'; if (on) { fb.textContent = 'Sprich jetzt …'; fb.className = 'nq-fb'; } },
-      (live) => { fb.textContent = `🎙️ „${live}“`; fb.className = 'nq-fb'; });
+      }, (on) => { ens.listening = on; mic.classList.toggle('rec', on); mic.textContent = on ? '🔴 Ich höre zu …' : '🎤 Jetzt sprechen'; if (on) { trk.start(); fb.textContent = 'Sprich jetzt …'; fb.className = 'nq-fb'; } },
+      (live) => { trk.live(live); fb.textContent = `🎙️ „${live}“`; fb.className = 'nq-fb'; });
     } }, '🎤 Jetzt sprechen');
     let tries = 0;
     const selfBtns = el('div', { class: 'row gap wrap en-self' },
@@ -214,7 +248,7 @@ function enSpeakCard() {
     if (enCanListen()) selfBtns.hidden = true;
     enPut(card, head,
       el('p', { class: 'muted small' }, enCanListen() ? 'Hör dir das Wort an, dann tippe auf das Mikrofon und sprich nach. Ab 2 Sternen geht es weiter. Zur Auswertung schickt dein Browser die Aufnahme an seinen Hersteller (z. B. Apple oder Google).' : 'Hör dir das Wort an und sprich laut nach. Dein Browser kann leider nicht zuhören, darum bewertest du dich selbst.'),
-      el('div', { class: 'en-word' }, el('div', { class: 'en-big' }, q.en), el('div', { class: 'muted' }, q.tip ? `💡 ${q.de}` : q.de)),
+      el('div', { class: 'en-word' }, trk.el, el('div', { class: 'muted' }, q.tip ? `💡 ${q.de}` : q.de)),
       el('div', { class: 'row gap wrap en-ctrl' }, el('button', { class: 'btn', onclick: () => enSay(q.en) }, '🔊 Anhören'), el('button', { class: 'btn', onclick: () => enSay(q.en, { rate: 0.6 }) }, '🐢 Langsam'), enCanListen() ? mic : null),
       selfBtns,
       fb, el('div', { class: 'nq-stats' }, el('span', {}, `Wort ${Math.min(ens.n + 1, 10)}/10`), el('span', {}, `✓ ${ens.right}`), el('span', {}, `🏆 Rekord ${enBest('speak')}/10`)),
@@ -290,8 +324,9 @@ function enDialogCard() {
     const d = cur();
     const sel = el('select', { class: 'song-sel', onchange: (e) => { end.id = e.target.value; localStorage.setItem('schulplaner.en.dialog', end.id); stop(); draw(); } }, EN_DIALOGS.map((x) => el('option', { value: x.id, selected: x.id === end.id ? '' : null }, x.name)));
     const roleSeg = el('div', { class: 'segmented small-seg' }, [['A', 'Ich bin A'], ['B', 'Ich bin B'], ['none', 'Nur anhören']].map(([k, n]) => el('button', { class: end.role === k ? 'active' : '', onclick: () => { end.role = k; stop(); draw(); } }, n)));
+    ui.trk = null;
     const list = el('div', { class: 'en-lines' }, d.lines.map(([who, en, de], i) => el('div', { class: `en-line ${who === 'A' ? 'a' : 'b'} ${who === end.role ? 'me' : ''} ${i === end.pos ? 'now' : ''} ${end.on && i > end.pos ? 'later' : ''}` },
-      el('span', { class: 'en-who' }, who === end.role ? 'Du' : who), el('div', { class: 'grow' }, el('div', { class: 'en-say' }, en, end.stars[i] ? el('span', { class: 'en-st' }, ' ' + '⭐'.repeat(end.stars[i])) : null), end.de ? el('div', { class: 'muted small' }, de) : null),
+      el('span', { class: 'en-who' }, who === end.role ? 'Du' : who), el('div', { class: 'grow' }, el('div', { class: 'en-say' }, i === end.pos && who === end.role && end.on ? (ui.trk = enTrack(en, 'en-say-t')).el : en, end.stars[i] ? el('span', { class: 'en-st' }, ' ' + '⭐'.repeat(end.stars[i])) : null), end.de ? el('div', { class: 'muted small' }, de) : null),
       el('button', { class: 'en-play', 'aria-label': 'Satz anhören', onclick: () => enSay(en) }, '🔊'))));
     const ctrl = el('div', { class: 'row gap wrap en-ctrl' });
     const fb = el('div', { class: 'nq-fb' });
@@ -321,11 +356,12 @@ function enDialogCard() {
         const go = el('button', { class: 'btn primary en-mic', onclick: () => {
           enListen((alts, code) => {
             if (!card.isConnected || !end.on) return;
+            ui.trk?.final(alts ? alts.slice().sort((a, b) => enScore(en, [b]) - enScore(en, [a]))[0] : null);
             if (!alts) { fb.textContent = enErrText(code) + ' Du kannst auch auf „Weiter“ tippen.'; fb.className = 'nq-fb bad'; go.classList.remove('rec'); go.textContent = '🎤 Sprechen'; return; }
             const st = enStars(enScore(en, alts));
             end.stars[end.pos] = Math.max(end.stars[end.pos] || 0, st);
             if (st >= 1) { buzz?.(8); setTimeout(step, 600); } else { fb.textContent = `Ich habe „${alts[0]}“ verstanden. Versuch es nochmal.`; fb.className = 'nq-fb bad'; go.classList.remove('rec'); go.textContent = '🎤 Sprechen'; }
-          }, (on) => { go.classList.toggle('rec', on); go.textContent = on ? '🔴 Ich höre zu …' : '🎤 Sprechen'; }, (live) => { fb.textContent = `🎙️ „${live}“`; fb.className = 'nq-fb'; });
+          }, (on) => { go.classList.toggle('rec', on); go.textContent = on ? '🔴 Ich höre zu …' : '🎤 Sprechen'; if (on) ui.trk?.start(); }, (live) => { ui.trk?.live(live); fb.textContent = `🎙️ „${live}“`; fb.className = 'nq-fb'; });
         } }, '🎤 Sprechen');
         ctrl.replaceChildren(go, el('button', { class: 'btn', onclick: () => step() }, 'Weiter ›'), el('button', { class: 'btn', onclick: () => { stop(); draw(); } }, '■ Stopp'));
       } else ctrl.replaceChildren(el('button', { class: 'btn primary', onclick: () => step() }, 'Gesagt ✓ Weiter ›'), el('button', { class: 'btn', onclick: () => { stop(); draw(); } }, '■ Stopp'));

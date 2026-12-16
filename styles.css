@@ -2817,3 +2817,43 @@ button:disabled, .btn:disabled { cursor: not-allowed; opacity: .55; }
 .bio-item.shake { animation: nqShake .35s; border-color: #ff5a4f; }
 @media (max-width: 520px) { .bio-slot { width: 62px; height: 66px; } .bio-emo-s { font-size: 24px; } .bio-arrow { font-size: 16px; } }
 @media (prefers-color-scheme: dark) { .bd-fig { background: #f4f1ea; } }
+
+/* --- Molekül-Baukasten (Chemie) --- */
+.ch-lab { margin: 6px 0; }
+.ch-lab-svg { background: var(--bg); border: 1px solid var(--line); border-radius: 14px; overflow: hidden; }
+.ch-lab-canvas { display: block; width: 100%; height: auto; touch-action: none; user-select: none; -webkit-user-select: none; }
+.ch-lbond { stroke: #888; stroke-width: 5; stroke-linecap: round; }
+.ch-lbond-hit { stroke: transparent; stroke-width: 24; cursor: pointer; stroke-linecap: round; }
+.ch-latom { cursor: grab; }
+.ch-latom:active { cursor: grabbing; }
+.ch-lring { fill: none; stroke: transparent; stroke-width: 3; }
+.ch-latom.full .ch-lring { stroke: #34c759; }
+.ch-latom.over .ch-lring { stroke: #ff5a4f; stroke-dasharray: 5 4; }
+.ch-latom.sel .ch-lring { stroke: var(--accent); stroke-width: 4; stroke-dasharray: none; }
+.ch-ltext { text-anchor: middle; font-weight: 800; font-size: 20px; font-family: system-ui, sans-serif; pointer-events: none; }
+.ch-lfree { fill: #ff9f0a; stroke: #fff; stroke-width: 1.5; }
+.ch-lfree-t { fill: #fff; font-size: 11px; font-weight: 800; text-anchor: middle; font-family: system-ui, sans-serif; pointer-events: none; }
+.ch-lhint { fill: var(--muted); font-size: 18px; text-anchor: middle; font-family: system-ui, sans-serif; }
+.ch-lab-status { text-align: center; margin: 8px 0 4px; }
+.ch-lab-formula { font-size: 24px; font-weight: 800; }
+.ch-lab-name { color: var(--accent); }
+.ch-lab-tools { justify-content: center; }
+.ch-ok { color: #1f9d45; font-weight: 700; }
+.ch-bad { color: #e0453b; font-weight: 700; }
+.ch-present { position: fixed; inset: 0; z-index: 1000; background: var(--card) !important; backdrop-filter: none !important; margin: 0; border-radius: 0; overflow: auto; padding: 16px 24px; }
+.ch-present .ch-lab-canvas { max-height: 68vh; }
+.ch-present .ch-lab-formula { font-size: 36px; }
+.ch-present .ch-ball { width: 56px; height: 56px; font-size: 20px; }
+body.ch-noscroll { overflow: hidden; }
+
+/* --- Englisch: Mitlese-Markierung beim Sprechen --- */
+.en-track { line-height: 1.35; }
+.en-tw { position: relative; display: inline-block; padding: 0 .12em; border-radius: .25em; transition: background-color .15s, color .15s, transform .15s; }
+.en-tw.ok { color: #1f9d45; }
+.en-tw.now { background: var(--accent); color: #fff; transform: scale(1.06); }
+.en-tw.next::after { content: ''; position: absolute; left: .12em; right: .12em; bottom: -.08em; height: .12em; border-radius: 2px; background: var(--accent); opacity: .55; animation: en-blink 1s ease-in-out infinite; }
+.en-tw.miss { color: #e0453b; text-decoration: underline wavy #e0453b55; text-underline-offset: .18em; }
+.en-track.live .en-tw:not(.ok):not(.now) { opacity: .75; }
+@keyframes en-blink { 50% { opacity: .1; } }
+@media (prefers-reduced-motion: reduce) { .en-tw { transition: none; } .en-tw.now { transform: none; } .en-tw.next::after { animation: none; } }
+.en-self[hidden] { display: none !important; }

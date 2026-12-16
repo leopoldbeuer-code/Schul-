@@ -340,43 +340,204 @@ function chMolSvg(mol) {
   mol.atoms.forEach(([sym, x, y], i) => { const A = CH_ATOM[sym]; s += `<g class="ch-atom" style="animation-delay:${i * 60}ms"><circle cx="${x}" cy="${y}" r="${A.r}" fill="${A.c}" stroke="#0003" stroke-width="0.03"/><text x="${x}" y="${y + 0.13}" fill="${A.t}" font-size="${A.r * 0.95}">${sym}</text></g>`; });
   return s + '</svg>';
 }
-const chm = { n: 0, right: 0, q: null, seen: [], done: false, tray: [], solved: false, hint: false };
-function chMolNew() { chm.q = chPickNew('ch:mol', () => fq.pick(CH_MOLS), (x) => x.name, chm.seen); chm.tray = []; chm.solved = false; chm.hint = false; }
-function chMolCard() {
-  const card = el('div', { class: 'card nq-card en-card ch-card' });
-  const restart = () => { chm.n = 0; chm.right = 0; chm.seen = []; chm.done = false; chm.q = null; draw(); };
+/* --- 🔬 Molekül-Baukasten: Atome setzen, verbinden, verschieben – für Aufgaben und den Unterricht --- */
+const CH_SUB = (n) => String(n).replace(/\d/g, (d) => '₀₁₂₃₄₅₆₇₈₉'[d]);
+const CH_FMASS = (s) => parseFloat((chEl(s) || {}).m) || 0;
+function chHill(cnt) {
+  const keys = Object.keys(cnt).filter((k) => cnt[k]);
+  const order = cnt.C ? ['C', 'H', ...keys.filter((k) => k !== 'C' && k !== 'H').sort()] : keys.sort();
+  return order.filter((k) => cnt[k]).map((k) => k + (cnt[k] > 1 ? cnt[k] : '')).join('');
+}
+const chPretty = (hill) => hill.replace(/\d+/g, (d) => CH_SUB(d));
+// Moleküle, die die einfachen Bindungsregeln erfüllen (CO und O₃ sind Ausnahmen)
+const chMolOk = (m) => m.atoms.every(([s], i) => m.bonds.reduce((n, [a, b, o]) => n + (a === i || b === i ? o : 0), 0) === CH_ATOM[s].v);
+const CH_TASKS = CH_MOLS.filter(chMolOk);
+const CH_KNOWN = Object.assign({}, ...CH_MOLS.map((m) => ({ [chHill(chCount(m.atoms))]: m.name })), {
+  C3H8: 'Propan', C4H10: 'Butan', C3H6: 'Propen', C3H8O: 'Propanol', CH2O: 'Methanal (Formaldehyd)', CH2O2: 'Methansäure (Ameisensäure)',
+  C2H4O2: 'Ethansäure (Essigsäure)', CHN: 'Blausäure (Cyanwasserstoff)', CCl4: 'Tetrachlormethan', CH3Cl: 'Chlormethan', CH2Cl2: 'Dichlormethan',
+  H4N2: 'Hydrazin', C6H6: 'Benzol', C5H12: 'Pentan', C6H14: 'Hexan', H2O2: 'Wasserstoffperoxid', CS2: 'Kohlenstoffdisulfid', CH4O: 'Methanol', CH4S: 'Methanthiol',
+});
+const chLab = (() => { let s = {}; try { s = JSON.parse(localStorage.getItem('schulplaner.ch.lab')) || {}; } catch (e) { s = {}; } return { atoms: Array.isArray(s.atoms) ? s.atoms : [], bonds: Array.isArray(s.bonds) ? s.bonds : [] }; })();
+const chLabSave = () => { try { localStorage.setItem('schulplaner.ch.lab', JSON.stringify({ atoms: chLab.atoms, bonds: chLab.bonds })); } catch (e) { /* egal */ } };
+const CH_W = 600, CH_H = 380, CH_D = 70;
+// Ein Baukasten: m = { atoms:[{s,x,y}], bonds:[{a,b,o}] }
+function chBuilder(m, onChange, opts = {}) {
+  let sel = null, hist = [];
+  const wrap = el('div', { class: 'ch-lab' });
+  const svgBox = el('div', { class: 'ch-lab-svg' });
+  const status = el('div', { class: 'ch-lab-status' });
+  const snap = () => { hist.push(JSON.stringify(m)); if (hist.length > 50) hist.shift(); };
+  const deg = (i) => m.bonds.reduce((n, b) => n + (b.a === i || b.b === i ? b.o : 0), 0);
+  const bondOf = (i, j) => m.bonds.find((b) => (b.a === i && b.b === j) || (b.a === j && b.b === i));
+  const free = (i) => CH_ATOM[m.atoms[i].s].v - deg(i);
+  const spot = (from) => {
+    const others = m.atoms;
+    const score = (x, y) => Math.min(999, ...others.map((a) => Math.hypot(a.x - x, a.y - y)));
+    let best = null;
+    if (from != null) {
+      const a = m.atoms[from];
+      for (let k = 0; k < 16; k++) { const ang = (k * Math.PI) / 8, x = a.x + Math.cos(ang) * CH_D, y = a.y + Math.sin(ang) * CH_D; if (x < 30 || x > CH_W - 30 || y < 30 || y > CH_H - 30) continue; const sc = score(x, y); if (!best || sc > best.sc) best = { x, y, sc }; }
+    }
+    if (!best) for (let k = 0; k < 60; k++) { const x = 50 + Math.random() * (CH_W - 100), y = 50 + Math.random() * (CH_H - 100), sc = score(x, y); if (!best || sc > best.sc) best = { x, y, sc }; }
+    return { x: Math.round(best.x), y: Math.round(best.y) };
+  };
+  const info = () => {
+    const cnt = chCount(m.atoms.map((a) => a.s)), hill = chHill(cnt);
+    const over = m.atoms.map((_, i) => i).filter((i) => free(i) < 0), open = m.atoms.map((_, i) => i).filter((i) => free(i) > 0);
+    // zusammenhängend?
+    let conn = true;
+    if (m.atoms.length > 1) { const seen = new Set([0]), st = [0]; while (st.length) { const i = st.pop(); for (const b of m.bonds) { const j = b.a === i ? b.b : b.b === i ? b.a : null; if (j != null && !seen.has(j)) { seen.add(j); st.push(j); } } } conn = seen.size === m.atoms.length; }
+    let name = CH_KNOWN[hill] || null;
+    if (hill === 'C2H6O') { const oi = m.atoms.findIndex((a) => a.s === 'O'); const oh = m.bonds.some((b) => (b.a === oi && m.atoms[b.b].s === 'H') || (b.b === oi && m.atoms[b.a].s === 'H')); name = oh ? 'Ethanol' : 'Dimethylether'; }
+    const mass = m.atoms.reduce((s, a) => s + CH_FMASS(a.s), 0);
+    return { cnt, hill, over, open, conn, done: m.atoms.length > 0 && !over.length && !open.length && conn, name, mass };
+  };
   const draw = () => {
-    const head = el('div', { class: 'row gap wrap' }, el('h2', { class: 'grow' }, '🔬 Moleküle bauen'));
-    if (chm.done) { chSetBest('mol', chm.right); return chResult(card, head, chm.right, chBest('mol'), chReward(chm.right, 'Moleküle bauen'), restart); }
+    const I = info();
+    let s = `<svg viewBox="0 0 ${CH_W} ${CH_H}" class="ch-lab-canvas" role="img" aria-label="Molekül-Baukasten">`;
+    m.bonds.forEach((b, k) => {
+      const A = m.atoms[b.a], B = m.atoms[b.b]; if (!A || !B) return;
+      const dx = B.x - A.x, dy = B.y - A.y, L = Math.hypot(dx, dy) || 1, nx = (-dy / L) * 6, ny = (dx / L) * 6;
+      const offs = b.o === 1 ? [0] : b.o === 2 ? [-0.6, 0.6] : [-1.1, 0, 1.1];
+      for (const o of offs) s += `<line x1="${A.x + nx * o}" y1="${A.y + ny * o}" x2="${B.x + nx * o}" y2="${B.y + ny * o}" class="ch-lbond"/>`;
+      s += `<line x1="${A.x}" y1="${A.y}" x2="${B.x}" y2="${B.y}" class="ch-lbond-hit" data-b="${k}"/>`;
+    });
+    m.atoms.forEach((a, i) => {
+      const T = CH_ATOM[a.s], r = 22 * (T.r / 0.42), f = free(i);
+      s += `<g class="ch-latom ${sel === i ? 'sel' : ''} ${f < 0 ? 'over' : f === 0 ? 'full' : ''}" data-a="${i}" transform="translate(${a.x} ${a.y})">`
+        + `<circle r="${r + 5}" class="ch-lring"/><circle r="${r}" fill="${T.c}" stroke="#0004" stroke-width="1.5"/><circle r="${r * 0.45}" cx="${-r * 0.3}" cy="${-r * 0.35}" fill="#fff" opacity=".35"/>`
+        + `<text y="6" fill="${T.t}" class="ch-ltext">${a.s}</text>`
+        + (f > 0 ? `<g transform="translate(${r * 0.8} ${-r * 0.8})"><circle r="9" class="ch-lfree"/><text y="4" class="ch-lfree-t">${f}</text></g>` : '')
+        + '</g>';
+    });
+    if (!m.atoms.length) s += `<text x="${CH_W / 2}" y="${CH_H / 2}" class="ch-lhint">Tippe unten auf ein Atom, um anzufangen</text>`;
+    svgBox.innerHTML = s + '</svg>';
+    const tip = sel != null ? `${chEl(m.atoms[sel].s)?.name || m.atoms[sel].s} ausgewählt: Tippe ein Atom unten an, um es direkt anzuhängen, oder ein anderes Atom im Bild, um sie zu verbinden.` : 'Tippe ein Atom an, um es auszuwählen. Tippe auf eine Bindung, um sie zur Doppel- oder Dreifachbindung zu machen.';
+    status.replaceChildren(
+      el('div', { class: 'ch-lab-formula' }, m.atoms.length ? chPretty(I.hill) : '–', I.name && I.done ? el('span', { class: 'ch-lab-name' }, ` · ${I.name}`) : null,
+        m.atoms.length ? el('span', { class: 'muted small' }, ` · ${I.mass.toFixed(2).replace('.', ',')} g/mol`) : null),
+      el('div', { class: `small ${I.over.length ? 'ch-bad' : I.done ? 'ch-ok' : 'muted'}` },
+        I.over.length ? `⚠️ ${m.atoms[I.over[0]].s} hat zu viele Bindungen (höchstens ${CH_ATOM[m.atoms[I.over[0]].s].v}).`
+          : I.done ? `✅ Alle Atome haben genug Bindungen.${I.name ? '' : ' (Dieses Molekül kenne ich nicht beim Namen.)'}`
+            : !I.conn && m.atoms.length > 1 ? '🔗 Noch nicht alle Atome sind verbunden.' : m.atoms.length ? `Offene Bindungen: ${I.open.reduce((n, i) => n + free(i), 0)} (orange Zahlen)` : ''),
+      el('div', { class: 'muted small' }, tip));
+    onChange?.(I, m);
+  };
+  const change = () => { draw(); };
+  const addAtom = (s) => {
+    if (m.atoms.length >= 30) return;
+    snap();
+    const p = spot(sel);
+    m.atoms.push({ s, x: p.x, y: p.y });
+    const ni = m.atoms.length - 1;
+    if (sel != null && free(sel) > 0) m.bonds.push({ a: sel, b: ni, o: 1 });
+    if (sel == null && CH_ATOM[s].v > 1) sel = ni; // neues Zentralatom gleich auswählen
+    buzz?.(4); change();
+  };
+  const removeAtom = (i) => {
+    snap();
+    m.bonds = m.bonds.filter((b) => b.a !== i && b.b !== i).map((b) => ({ ...b, a: b.a > i ? b.a - 1 : b.a, b: b.b > i ? b.b - 1 : b.b }));
+    m.atoms.splice(i, 1); sel = null; change();
+  };
+  const tapAtom = (i) => {
+    if (sel == null || sel === i) { sel = sel === i ? null : i; change(); return; }
+    snap();
+    const b = bondOf(sel, i);
+    if (b) b.o = b.o >= 3 ? 1 : b.o + 1; else m.bonds.push({ a: sel, b: i, o: 1 });
+    sel = null; buzz?.(5); change();
+  };
+  const tapBond = (k) => { snap(); const b = m.bonds[k]; if (b.o >= 3) m.bonds.splice(k, 1); else b.o++; buzz?.(5); change(); };
+  // Ziehen und Tippen
+  let drag = null;
+  const pt = (e) => { const svg = svgBox.querySelector('svg'); const r = svg.getBoundingClientRect(); return { x: ((e.clientX - r.left) / r.width) * CH_W, y: ((e.clientY - r.top) / r.height) * CH_H }; };
+  svgBox.addEventListener('pointerdown', (e) => {
+    const g = e.target.closest('[data-a]'), bd = e.target.closest('[data-b]');
+    if (g) { e.preventDefault(); const i = +g.dataset.a, p = pt(e); drag = { i, dx: m.atoms[i].x - p.x, dy: m.atoms[i].y - p.y, sx: e.clientX, sy: e.clientY, moved: false }; svgBox.setPointerCapture?.(e.pointerId); return; }
+    if (bd) { e.preventDefault(); tapBond(+bd.dataset.b); return; }
+    if (sel != null) { sel = null; change(); }
+  });
+  svgBox.addEventListener('pointermove', (e) => {
+    if (!drag) return;
+    if (!drag.moved && Math.hypot(e.clientX - drag.sx, e.clientY - drag.sy) < 6) return;
+    if (!drag.moved) { snap(); drag.moved = true; }
+    const p = pt(e), a = m.atoms[drag.i];
+    a.x = Math.round(Math.max(24, Math.min(CH_W - 24, p.x + drag.dx))); a.y = Math.round(Math.max(24, Math.min(CH_H - 24, p.y + drag.dy)));
+    draw();
+  });
+  const up = () => { if (!drag) return; const d = drag; drag = null; if (!d.moved) tapAtom(d.i); else onChange?.(info(), m, true); };
+  svgBox.addEventListener('pointerup', up); svgBox.addEventListener('pointercancel', () => { drag = null; });
+  const palette = el('div', { class: 'ch-palette' }, Object.keys(CH_ATOM).map((s) => el('button', { class: 'ch-ball big', style: `--ac:${CH_ATOM[s].c};--at:${CH_ATOM[s].t}`, 'aria-label': `${chEl(s)?.name} hinzufügen`, onclick: () => addAtom(s) }, s, el('small', {}, `${CH_ATOM[s].v}`))));
+  const tools = el('div', { class: 'row gap wrap en-ctrl ch-lab-tools' },
+    el('button', { class: 'btn small-btn', onclick: () => { if (!hist.length) return; const h = JSON.parse(hist.pop()); m.atoms = h.atoms; m.bonds = h.bonds; sel = null; draw(); } }, '↶ Zurück'),
+    el('button', { class: 'btn small-btn', onclick: () => { if (sel != null) removeAtom(sel); } }, '🗑️ Atom löschen'),
+    el('button', { class: 'btn small-btn', onclick: () => { if (!m.atoms.length) return; snap(); m.atoms = []; m.bonds = []; sel = null; draw(); } }, '↺ Alles leeren'),
+    ...(opts.extraTools || []));
+  wrap.append(svgBox, status, palette, tools);
+  draw();
+  return { el: wrap, redraw: draw, info, load: (mol) => { snap(); m.atoms = mol.atoms.map(([s, x, y]) => ({ s, x: Math.round(CH_W / 2 + x * CH_D), y: Math.round(CH_H / 2 + y * CH_D) })); m.bonds = mol.bonds.map(([a, b, o]) => ({ a, b, o })); sel = null; draw(); }, svg: () => svgBox.querySelector('svg') };
+}
+// Molekül als Bild speichern (für Arbeitsblätter und die Tafel)
+async function chSavePng(svgEl, name) {
+  const clone = svgEl.cloneNode(true);
+  clone.querySelectorAll('.ch-lbond-hit, .ch-lring, .ch-lhint').forEach((n) => n.remove());
+  clone.querySelectorAll('.ch-lbond').forEach((n) => { n.setAttribute('stroke', '#555'); n.setAttribute('stroke-width', '5'); n.setAttribute('stroke-linecap', 'round'); });
+  clone.querySelectorAll('.ch-ltext').forEach((n) => { n.setAttribute('font-size', '20'); n.setAttribute('font-weight', '800'); n.setAttribute('text-anchor', 'middle'); n.setAttribute('font-family', 'system-ui, sans-serif'); });
+  clone.querySelectorAll('.ch-lfree, .ch-lfree-t').forEach((n) => n.parentNode?.remove());
+  clone.setAttribute('xmlns', 'http://www.w3.org/2000/svg'); clone.setAttribute('width', CH_W * 2); clone.setAttribute('height', CH_H * 2);
+  const url = URL.createObjectURL(new Blob([new XMLSerializer().serializeToString(clone)], { type: 'image/svg+xml' }));
+  const img = new Image();
+  await new Promise((res, rej) => { img.onload = res; img.onerror = rej; img.src = url; });
+  const c = document.createElement('canvas'); c.width = CH_W * 2; c.height = CH_H * 2 + 70;
+  const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.drawImage(img, 0, 0);
+  x.fillStyle = '#1b1b1f'; x.font = 'bold 40px system-ui, sans-serif'; x.textAlign = 'center'; x.fillText(name, c.width / 2, c.height - 25);
+  URL.revokeObjectURL(url);
+  const a = document.createElement('a'); a.download = `molekuel-${name.replace(/[^\wäöüß-]+/gi, '-').toLowerCase()}.png`; a.href = c.toDataURL('image/png'); a.click();
+}
+const chm = { mode: localStorage.getItem('schulplaner.ch.molMode') || 'task', n: 0, right: 0, q: null, seen: [], done: false, solved: false, hint: false, model: { atoms: [], bonds: [] }, present: false };
+function chMolNew() { chm.q = chPickNew('ch:mol2', () => fq.pick(CH_TASKS), (x) => x.name, chm.seen); chm.solved = false; chm.hint = false; chm.model = { atoms: [], bonds: [] }; }
+function chMolCard() {
+  const card = el('div', { class: `card nq-card en-card ch-card ch-mol-card ${chm.present ? 'ch-present' : ''}` });
+  const restart = () => { chm.n = 0; chm.right = 0; chm.seen = []; chm.done = false; chm.q = null; draw(); };
+  const presentBtn = () => el('button', { class: 'btn small-btn', onclick: () => { chm.present = !chm.present; card.classList.toggle('ch-present', chm.present); document.body.classList.toggle('ch-noscroll', chm.present); draw(); } }, chm.present ? '✕ Großansicht beenden' : '🖥️ Großansicht');
+  const draw = () => {
+    const modeSeg = el('div', { class: 'segmented small-seg' }, [['task', '🎯 Aufgaben'], ['lab', '🧪 Freies Labor']].map(([k, n]) => el('button', { class: chm.mode === k ? 'active' : '', onclick: () => { chm.mode = k; localStorage.setItem('schulplaner.ch.molMode', k); draw(); } }, n)));
+    const head = el('div', { class: 'row gap wrap' }, el('h2', { class: 'grow' }, '🔬 Molekül-Baukasten'), modeSeg);
+    if (chm.mode === 'lab') {
+      const tplSel = el('select', { class: 'song-sel', onchange: (e) => { const m = CH_MOLS.find((x) => x.name === e.target.value); if (m) b.load(m); chLabSave(); e.target.value = ''; } }, [el('option', { value: '' }, '📋 Vorlage laden …'), ...CH_MOLS.map((m) => el('option', { value: m.name }, `${m.name} (${m.f})`))]);
+      const b = chBuilder(chLab, () => chLabSave(), { extraTools: [
+        el('button', { class: 'btn small-btn', onclick: () => { const I = b.info(); chSavePng(b.svg(), I.done && I.name ? `${I.name} (${chPretty(I.hill)})` : chPretty(I.hill) || 'Molekül').catch(() => toast?.('Bild konnte nicht gespeichert werden.')); } }, '🖼️ Als Bild'),
+        presentBtn()] });
+      chPut(card, head,
+        el('p', { class: 'muted small' }, 'Baue beliebige Moleküle: Atom unten antippen, um es hinzuzufügen. Ist ein Atom ausgewählt, wird das neue direkt angehängt. Atome kannst du verschieben. Die App erkennt bekannte Moleküle und rechnet die molare Masse aus. Perfekt für den Unterricht an der Tafel.'),
+        el('div', { class: 'row gap wrap' }, tplSel), b.el);
+      return;
+    }
+    if (chm.done) { chSetBest('mol2', chm.right); return chResult(card, head, chm.right, chBest('mol2'), chReward(chm.right, 'Moleküle bauen'), restart); }
     if (!chm.q) chMolNew();
-    const mol = chm.q, need = chCount(mol.atoms), have = chCount(chm.tray), fb = el('div', { class: 'nq-fb' });
-    const tray = el('div', { class: 'ch-tray' }, chm.tray.length ? chm.tray.map((s, i) => el('button', { class: 'ch-ball', style: `--ac:${CH_ATOM[s].c};--at:${CH_ATOM[s].t}`, 'aria-label': `${s} entfernen`, onclick: () => { if (chm.solved) return; chm.tray.splice(i, 1); draw(); } }, s)) : el('span', { class: 'muted small' }, 'Tippe unten auf die Atome, um sie hier hineinzulegen.'));
-    const palette = el('div', { class: 'ch-palette' }, Object.keys(CH_ATOM).map((s) => el('button', { class: 'ch-ball big', style: `--ac:${CH_ATOM[s].c};--at:${CH_ATOM[s].t}`, onclick: () => { if (chm.solved || chm.tray.length >= 12) return; chm.tray.push(s); buzz?.(4); draw(); } }, s, el('small', {}, `${CH_ATOM[s].v}`))));
-    const check = () => {
-      if (chm.solved) return;
-      const keys = new Set([...Object.keys(need), ...Object.keys(have)]);
-      const diff = [...keys].filter((k) => (need[k] || 0) !== (have[k] || 0));
-      if (!diff.length) {
-        chm.solved = true; chm.n++; if (!chm.hint && !chm.miss) chm.right++; buzz?.(8);
-        draw(); return;
-      }
-      chm.miss = true; buzz?.([20, 40, 20]);
-      fb.textContent = 'Noch nicht ganz: ' + diff.map((k) => ((have[k] || 0) > (need[k] || 0) ? `zu viele ${k}` : `es fehlt ${k}`)).join(', ') + '.';
-      fb.className = 'nq-fb bad';
-    };
-    const body = chm.solved
-      ? el('div', { class: 'ch-solved' }, (() => { const d = el('div', { class: 'ch-mol-box' }); d.innerHTML = chMolSvg(mol); return d; })(),
-        el('p', {}, el('b', {}, `${mol.name} · ${mol.f}`)), el('p', { class: 'muted small' }, mol.info),
-        el('p', { class: `nq-fb ${chm.hint || chm.miss ? '' : 'ok'}` }, chm.hint || chm.miss ? 'Geschafft! (mit Hilfe, zählt nicht als Punkt)' : 'Perfekt gebaut! ⭐'),
-        el('button', { class: 'btn primary', onclick: () => { chm.miss = false; if (chm.n >= 10) chm.done = true; else chMolNew(); draw(); } }, chm.n >= 10 ? 'Ergebnis ›' : 'Nächstes Molekül ›'))
-      : el('div', {}, tray, palette,
-        el('div', { class: 'row gap wrap en-ctrl' }, el('button', { class: 'btn primary', onclick: check }, '✓ Prüfen'), el('button', { class: 'btn', onclick: () => { chm.tray = []; draw(); } }, '↺ Leeren'),
-          el('button', { class: 'btn', onclick: () => { chm.hint = true; draw(); } }, '💡 Tipp')),
-        chm.hint ? el('p', { class: 'small ch-fact' }, `💡 Die Formel ist ${mol.f}. Die kleine Zahl sagt, wie viele Atome es von einer Sorte gibt.`) : null, fb);
+    const mol = chm.q, need = chHill(chCount(mol.atoms));
+    const fb = el('div', { class: 'nq-fb' });
+    let solvedNow = false;
+    const b = chBuilder(chm.model, (I) => {
+      if (chm.solved || solvedNow) return;
+      if (I.done && I.hill === need && (mol.name !== 'Ethanol' || I.name === 'Ethanol')) {
+        solvedNow = true; chm.solved = true; chm.n++; if (!chm.hint) chm.right++; buzz?.(8);
+        setTimeout(() => draw(), 350);
+      } else if (I.done && I.hill !== need) { fb.textContent = `Das ist ${I.name || chPretty(I.hill)}, nicht ${mol.name}. Prüfe die Anzahl der Atome.`; fb.className = 'nq-fb bad'; }
+      else { fb.textContent = ''; fb.className = 'nq-fb'; }
+    }, { extraTools: [el('button', { class: 'btn small-btn', onclick: () => { chm.hint = true; draw(); } }, '💡 Tipp'), presentBtn()] });
+    if (chm.solved) {
+      const fig = el('div', { class: 'ch-mol-box' }); fig.innerHTML = chMolSvg(mol);
+      chPut(card, head, el('div', { class: 'ch-solved' }, fig, el('p', {}, el('b', {}, `${mol.name} · ${mol.f}`)), el('p', { class: 'muted small' }, mol.info),
+        el('p', { class: `nq-fb ${chm.hint ? '' : 'ok'}` }, chm.hint ? 'Geschafft! (mit Tipp, zählt nicht als Punkt)' : 'Perfekt gebaut! ⭐'),
+        el('button', { class: 'btn primary', onclick: () => { if (chm.n >= 10) chm.done = true; else chMolNew(); draw(); } }, chm.n >= 10 ? 'Ergebnis ›' : 'Nächstes Molekül ›')),
+        el('div', { class: 'nq-stats' }, el('span', {}, `Molekül ${chm.n}/10`), el('span', {}, `✓ ${chm.right}`), el('span', {}, `🏆 Rekord ${chBest('mol2')}/10`)));
+      return;
+    }
     chPut(card, head,
-      el('p', { class: 'muted small' }, 'Baue das Molekül aus den richtigen Atomen. Die kleine Zahl auf jedem Atom zeigt, wie viele Bindungen es eingeht.'),
-      el('p', { class: 'mq-q center' }, `Baue: ${mol.name}`), body,
-      el('div', { class: 'nq-stats' }, el('span', {}, `Molekül ${Math.min(chm.n + (chm.solved ? 0 : 1), 10)}/10`), el('span', {}, `✓ ${chm.right}`), el('span', {}, `🏆 Rekord ${chBest('mol')}/10`)));
+      el('p', { class: 'mq-q center' }, `Baue: ${mol.name}`),
+      chm.hint ? el('p', { class: 'small ch-fact' }, `💡 Formel: ${mol.f}. Jedes Atom braucht so viele Bindungen, wie die kleine Zahl zeigt (H 1, O 2, N 3, C 4). Tippe auf eine Bindung für eine Doppelbindung.`) : null,
+      b.el, fb,
+      el('div', { class: 'nq-stats' }, el('span', {}, `Molekül ${chm.n + 1}/10`), el('span', {}, `✓ ${chm.right}`), el('span', {}, `🏆 Rekord ${chBest('mol2')}/10`)));
   };
   draw();
   return card;
