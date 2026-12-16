@@ -2656,3 +2656,11 @@ button:disabled, .btn:disabled { cursor: not-allowed; opacity: .55; }
 .memo-c.done.by-flix .memo-front { background: color-mix(in srgb, #f97316 16%, var(--card)); border-color: #f97316; }
 .memo-c:not(.open):hover .memo-in { transform: translateY(-2px); }
 .ia-btns { flex-wrap: wrap; } .ia-btns .ia-never { min-width: 0; margin-right: auto; }
+/* Ziel: 100 Nutzer */
+.goal-card { margin-bottom: 14px; display: flex; flex-direction: column; gap: 10px; }
+.goal-top { display: flex; align-items: center; gap: 12px; }
+.goal-top p { margin: 2px 0 0; }
+.goal-ico { font-size: 30px; }
+.goal-num { font-weight: 800; font-size: 18px; color: #7c3aed; white-space: nowrap; }
+.goal-bar { height: 12px; border-radius: 999px; background: color-mix(in srgb, var(--line) 70%, transparent); overflow: hidden; }
+.goal-bar i { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, #a78bfa, #7c3aed); transition: width .8s; }

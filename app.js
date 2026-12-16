@@ -613,6 +613,31 @@ $('#add-btn').addEventListener('click', () => {
   else openHomework();
 });
 
+/* ---------- Heute: Ziel 100 Nutzer (dann kommt ein KI-Helfer) ---------- */
+// Holt die echte Anzahl der Konten (nur die Zahl) und merkt sie sich 5 Minuten.
+const GOAL_USERS = 100, UC_KEY = 'schulplaner.userCount';
+let ucLoading = false;
+function renderUserGoal() {
+  const box = $('#today-goal'); if (!box) return;
+  let c = null; try { c = JSON.parse(localStorage.getItem(UC_KEY)); } catch (e) { c = null; }
+  if (ACCOUNTS_READY && !ucLoading && (!c || Date.now() - c.at > 5 * 60000)) {
+    ucLoading = true;
+    sb('/rest/v1/rpc/user_count', { method: 'POST', body: {} })
+      .then((n) => { if (Number.isFinite(Number(n))) { localStorage.setItem(UC_KEY, JSON.stringify({ n: Number(n), at: Date.now() })); renderUserGoal(); } })
+      .catch(() => { /* Funktion noch nicht eingerichtet oder offline: Karte bleibt aus */ })
+      .finally(() => { ucLoading = false; });
+  }
+  if (!c || !Number.isFinite(c.n)) { box.replaceChildren(); return; }
+  const n = Math.max(0, c.n), left = Math.max(0, GOAL_USERS - n), pct = Math.min(100, Math.round((n / GOAL_USERS) * 100));
+  box.replaceChildren(el('div', { class: 'card goal-card' },
+    el('div', { class: 'goal-top' }, el('span', { class: 'goal-ico' }, '🤖'),
+      el('div', { class: 'grow' }, el('b', {}, left ? `Noch ${left} Nutzer bis 100!` : '🎉 100 Nutzer geschafft!'),
+        el('p', { class: 'muted small' }, left ? 'Wenn wir 100 sind, bekommt NextClassmate einen KI-Helfer. Lade Freunde ein!' : 'Der KI-Helfer ist in Arbeit. Danke an alle!')),
+      el('span', { class: 'goal-num' }, `${n}/${GOAL_USERS}`)),
+    el('div', { class: 'goal-bar', role: 'progressbar', 'aria-valuemin': '0', 'aria-valuemax': String(GOAL_USERS), 'aria-valuenow': String(n) }, el('i', { style: `width:${pct}%` }))));
+}
+setInterval(() => { if (currentView === 'today' && !document.hidden) renderUserGoal(); }, 5 * 60000 + 1000);
+
 /* ---------- Heute: alle anstehenden Tests ---------- */
 function renderTodayTests() {
   const box = $('#today-testlist');
@@ -730,6 +755,7 @@ function renderToday() {
   renderHero(now);
   renderTiles();
   renderTodayTests();
+  renderUserGoal();
 
   // Welcher Schultag ist "heute"? Nach Schulschluss oder am Wochenende: der nächste.
   let day1 = new Date(now);
