@@ -1823,12 +1823,13 @@ class ApiError extends Error {
   constructor(status, code, msg) { super(msg || code || String(status)); this.status = status; this.code = code; }
 }
 // Kleiner fetch-Helfer für Supabase (Auth + Datenbank), ganz ohne Zusatz-Bibliothek
-async function sb(path, { method = 'GET', body, token, headers = {} } = {}) {
+async function sb(path, { method = 'GET', body, token, headers = {}, keepalive = false } = {}) {
   const h = { apikey: CFG.supabaseAnonKey, 'Content-Type': 'application/json', ...headers };
   if (token) h.Authorization = `Bearer ${token}`;
   let res;
   try {
-    res = await fetch(API + path, { method, headers: h, body: body === undefined ? undefined : JSON.stringify(body) });
+    const payload = body === undefined ? undefined : JSON.stringify(body);
+    res = await fetch(API + path, { method, headers: h, body: payload, keepalive: keepalive && !!payload && payload.length < 60000 });
   } catch (e) { throw new ApiError(0, 'offline', 'Keine Verbindung'); }
   const text = await res.text();
   let data = null;
@@ -2135,26 +2136,32 @@ let pushTimer = null;
 let syncing = false;
 let applyingRemote = false;
 const hasData = (s) => !!s && (['homework', 'events', 'decks', 'grades'].some((k) => (s[k] || []).length > 0)
-  || Object.keys(s.timetable || {}).length > 0 || Object.keys(s.subjects || {}).length > 0);
+  || Object.keys(s.timetable || {}).length > 0 || Object.keys(s.subjects || {}).length > 0
+  || (s.rewards?.flixOwned || []).length > 0 || (Number(s.rewards?.total) || 0) > 0);
 function markDirty() {
   if (!isAccount() || applyingRemote) return;
-  setSync({ dirty: true });
+  setSync({ dirty: true, rev: (getSync().rev || 0) + 1 });
   clearTimeout(pushTimer);
   pushTimer = setTimeout(() => pushNow(), 2000);
 }
-async function pushNow(force = false) {
-  if (!isAccount() || (syncing && !force)) return false;
+async function pushNow(force = false, leaving = false) {
+  if (!isAccount() || (syncing && !force && !leaving)) return false;
   clearTimeout(pushTimer);
   syncing = true;
+  // Merkt sich, welcher Stand hochgeladen wird: Kommt währenddessen eine neue Änderung
+  // (z. B. ein Kauf im Flix-Shop), bleibt "dirty" stehen und sie wird gleich nachgeschoben.
+  const rev = getSync().rev || 0;
   try {
     const a = getAuth();
     const now = new Date().toISOString();
     await sb('/rest/v1/planner?on_conflict=user_id', {
-      method: 'POST', token: await accessToken(),
+      method: 'POST', token: await accessToken(), keepalive: leaving,
       headers: { Prefer: 'resolution=merge-duplicates,return=minimal' },
       body: { user_id: a.userId, data: state, updated_at: now },
     });
-    setSync({ dirty: false, serverAt: now, lastSync: Date.now(), error: '' });
+    const changed = (getSync().rev || 0) !== rev;
+    setSync({ dirty: changed, serverAt: now, lastSync: Date.now(), error: '' });
+    if (changed) { clearTimeout(pushTimer); pushTimer = setTimeout(() => pushNow(), 1000); }
     return true;
   } catch (e) {
     setSync({ error: e.code === 'offline' ? 'offline' : 'fehler' });
@@ -2166,11 +2173,34 @@ async function fetchRemote() {
   const rows = await sb(`/rest/v1/planner?select=data,updated_at&user_id=eq.${a.userId}`, { token: await accessToken() });
   return rows && rows[0] ? rows[0] : null;
 }
+// Gekauftes darf nie verloren gehen: Was nur auf diesem Gerät gekauft ist, bleibt erhalten
+const OWNED_LISTS = ['flixOwned', 'ownedAccents', 'ownedPatterns', 'ownedCharts', 'redeemed'];
+function keepPurchases(local, remote) {
+  const L = local?.rewards, R = remote?.rewards;
+  if (!L || !R) return false;
+  let extra = false;
+  for (const k of OWNED_LISTS) {
+    if (!Array.isArray(L[k])) continue;
+    const r = Array.isArray(R[k]) ? R[k] : [];
+    const missing = L[k].filter((x) => !r.includes(x));
+    if (missing.length) { R[k] = [...r, ...missing]; extra = true; }
+  }
+  if (extra) {
+    // Münzen: der kleinere Stand, sonst gäbe es die ausgegebenen Münzen zurück
+    R.coins = Math.min(Number(L.coins) || 0, Number(R.coins) || 0);
+    R.flixWear = { ...(R.flixWear || {}), ...(L.flixWear || {}) };
+  }
+  return extra;
+}
 function applyRemote(row) {
+  const local = state;
+  let next = normalize(row.data);
+  const kept = keepPurchases(local, next);
   applyingRemote = true;
-  state = normalize(row.data);
+  state = next;
   save();
   applyingRemote = false;
+  if (kept) setTimeout(() => { markDirty(); }, 0);
   setSync({ dirty: false, serverAt: row.updated_at, lastSync: Date.now(), error: '' });
   adoptUsername();
   applyTheme();
@@ -2202,7 +2232,7 @@ async function syncNow({ quiet = true } = {}) {
   try {
     if (getSync().dirty) { await pushNow(); if (!quiet) toast('Synchronisiert'); return; }
     const row = await fetchRemote();
-    if (row && row.updated_at !== getSync().serverAt && hasData(row.data)) {
+    if (row && row.updated_at !== getSync().serverAt && hasData(row.data) && !getSync().dirty) {
       if (!document.querySelector('dialog[open]')) { applyRemote(row); if (!quiet) toast('Neue Daten geladen'); }
     } else if (!row) await pushNow();
     else { setSync({ lastSync: Date.now(), error: '' }); if (!quiet) toast('Alles aktuell'); }
@@ -2212,7 +2242,8 @@ async function syncNow({ quiet = true } = {}) {
   }
   refreshAccountCard();
 }
-document.addEventListener('visibilitychange', () => { if (!document.hidden) syncNow(); else if (getSync().dirty) pushNow(); });
+document.addEventListener('visibilitychange', () => { if (!document.hidden) syncNow(); else if (getSync().dirty) pushNow(false, true); });
+window.addEventListener('pagehide', () => { if (isAccount() && getSync().dirty) pushNow(false, true); });
 window.addEventListener('online', () => syncNow());
 
 /* --- Konto-Karte in den Einstellungen --- */
