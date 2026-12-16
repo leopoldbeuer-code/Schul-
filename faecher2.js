@@ -708,7 +708,7 @@ const BI = {
 (function weitereFaecher() {
   if (typeof FQ_SUBJECTS === 'undefined') return;
   const G = [5, 6, 7, 8, 9, 10, 11, 12];
-  const mk = (list, bank) => list.map(([g, id, icon, name, sub, b]) => ({ g, id, icon, name, sub, make: ((f) => () => { const q = f(); if (q.opts.some((o) => o.length > 34)) q.long = true; return q; })(typeof b === 'function' ? b : lsGap(bank[b] || b)) }));
+  const mk = (list, bank) => list.map(([g, id, icon, name, sub, b]) => ({ g, id, icon, name, sub, make: ((f) => Object.assign(() => { const q = f(); if (q.opts.some((o) => o.length > 34)) q.long = true; return q; }, { pool: f.pool }))(typeof b === 'function' ? b : lsGap(bank[b] || b)) }));
   FQ_SUBJECTS.geschichte = {
     title: 'Geschichte', icon: '🏛️', color: '#b45309', grades: G,
     intro: 'Von der Steinzeit bis heute, nach Klassenstufe. Pro Runde 10 Fragen, mit Punkten und Bestenliste.',

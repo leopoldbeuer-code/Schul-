@@ -130,7 +130,7 @@ const geoBig = () => GEO_EU.countries.filter((c) => c.area >= 30);
 function geoNewQuestion() {
   const last = geo.q;
   const m = geo.mode;
-  let q;
+  let q, tries = 0;
   do {
     if (m === 'find') { const c = geoPick(geoBig()); q = { kind: 'map', key: c.id, text: `Wo liegt ${c.de}?`, country: c.id }; }
     else if (m === 'cap') {
@@ -178,7 +178,9 @@ function geoNewQuestion() {
       const [t, a, w] = geoPick(m === 'rivers' ? GEO_RIVERS : GEO_FACTS);
       q = { kind: 'mc', key: t, text: t, ans: a, opts: geoShuffle([a, ...w]), info: `Richtig ist: ${a}.` };
     }
-  } while (last && q.key === last.key);
+    tries = (tries || 0) + 1;
+  } while (tries < 150 && ((last && q.key === last.key) || (geo.round?.seen || []).includes(q.key)));
+  if (geo.round) { geo.round.seen = geo.round.seen || []; geo.round.seen.push(q.key); }
   geo.q = q; geo.locked = false;
 }
 function geoMapSvg(opts = {}) {

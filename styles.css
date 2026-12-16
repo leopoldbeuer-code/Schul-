@@ -2617,10 +2617,11 @@ button:disabled, .btn:disabled { cursor: not-allowed; opacity: .55; }
 .memo-c.open .memo-in { transform: rotateY(180deg); }
 .memo-back, .memo-front { position: absolute; inset: 0; display: grid; place-items: center; border-radius: 14px; backface-visibility: hidden; -webkit-backface-visibility: hidden; }
 .memo-back { background: linear-gradient(145deg, #f472b6, #db2777); font-size: 24px; box-shadow: inset 0 0 0 3px rgba(255, 255, 255, .35); }
-.memo-front { background: var(--card); border: 1px solid var(--line); transform: rotateY(180deg); font-size: 32px; }
+.memo-front { color: var(--text); background: var(--card); border: 1px solid var(--line); transform: rotateY(180deg); font-size: 32px; }
 .memo-c.done { opacity: 1; }
 .memo-c.done .memo-front { background: color-mix(in srgb, #22c55e 15%, var(--card)); border-color: #22c55e; }
-.memo-c.match .memo-front { animation: sp-pop .35s; }
+.memo-c.match .memo-in { animation: memo-pop .35s; }
+@keyframes memo-pop { from { transform: rotateY(180deg) scale(.6); } to { transform: rotateY(180deg) scale(1); } }
 .four-c.drop { animation: four-drop calc(.12s + var(--r) * .05s) cubic-bezier(.4, 0, 1, 1); }
 @keyframes four-drop { from { transform: translateY(calc(var(--r) * -112%)); } }
 .four-c.win { box-shadow: 0 0 0 3px #fff, 0 0 16px 4px #fde047; animation: sp-pulse .6s ease-in-out infinite alternate; }
@@ -2630,3 +2631,27 @@ button:disabled, .btn:disabled { cursor: not-allowed; opacity: .55; }
 .sp-snd { white-space: nowrap; }
 @media (max-width: 600px) { .sp-intro .geo-globe { display: none; } .sp-bal { padding: 6px 10px; } }
 .wb-me { margin: 10px 0 0; padding: 8px 12px; border-radius: 12px; background: color-mix(in srgb, var(--accent, #6d4ee6) 10%, transparent); font-weight: 600; font-size: 14px; }
+/* Memory 2.0 */
+.memo-setup { display: flex; flex-direction: column; gap: 8px; }
+.memo-setup h3 { margin: 8px 0 0; }
+.memo-opts { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 8px; }
+.memo-opt { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; padding: 10px 12px; border-radius: 14px; border: 2px solid var(--line); background: var(--card); color: var(--text); cursor: pointer; text-align: left; }
+.memo-opt span { font-size: 12px; color: var(--muted); }
+.memo-opt.on { border-color: #db2777; background: color-mix(in srgb, #f472b6 14%, var(--card)); }
+.memo-go { margin-top: 10px; height: 50px; font-size: 17px; }
+.memo-score { display: flex; justify-content: space-between; align-items: center; gap: 10px; width: min(100%, 520px); font-weight: 700; }
+.memo-pl { padding: 6px 12px; border-radius: 999px; background: color-mix(in srgb, var(--line) 50%, transparent); transition: all .2s; }
+.memo-pl.on { background: linear-gradient(135deg, #f472b6, #db2777); color: #fff; box-shadow: 0 6px 16px rgba(219, 39, 119, .35); }
+.memo-pop { font-weight: 800; color: #ea580c; animation: sp-pop .35s cubic-bezier(.3, 1.6, .5, 1); }
+.memo.memo-4 { grid-template-columns: repeat(4, 1fr); width: min(100%, 420px); }
+.memo.memo-6 { grid-template-columns: repeat(6, 1fr); width: min(100%, 560px); }
+@media (max-width: 600px) { .memo.memo-6 { grid-template-columns: repeat(4, 1fr); } }
+.memo-back { background: radial-gradient(circle at 30% 25%, rgba(255,255,255,.35) 0 18%, transparent 19%), repeating-linear-gradient(45deg, rgba(255,255,255,.12) 0 6px, transparent 6px 12px), linear-gradient(145deg, #f472b6, #9d174d); }
+.memo-back i { font-style: normal; font-size: 26px; filter: drop-shadow(0 2px 3px rgba(0,0,0,.25)); }
+.memo-front.txt { font-size: 14px; font-weight: 800; padding: 4px; line-height: 1.15; text-align: center; word-break: break-word; hyphens: auto; }
+.memo-front.txt.sec { color: #be185d; }
+:root[data-theme="dark"] .memo-front.txt.sec { color: #f9a8d4; }
+.memo-c.miss .memo-in { animation: memo-shake .4s; }
+@keyframes memo-shake { 20%, 60% { transform: rotateY(180deg) translateX(-5px); } 40%, 80% { transform: rotateY(180deg) translateX(5px); } }
+.memo-c.done.by-flix .memo-front { background: color-mix(in srgb, #f97316 16%, var(--card)); border-color: #f97316; }
+.memo-c:not(.open):hover .memo-in { transform: translateY(-2px); }

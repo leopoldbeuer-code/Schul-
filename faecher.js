@@ -156,13 +156,19 @@ function renderFach(subj) {
     return;
   }
   const m = S.modes.find((x) => x.id === modeId);
-  if (!fqs.run || fqs.run.subj !== subj || fqs.run.mode !== modeId) fqs.run = { subj, mode: modeId, n: 0, score: 0, right: 0, streak: 0, q: null, locked: false, result: null };
+  if (!fqs.run || fqs.run.subj !== subj || fqs.run.mode !== modeId) fqs.run = { subj, mode: modeId, n: 0, score: 0, right: 0, streak: 0, q: null, locked: false, result: null, seen: [], total: Math.min(FQ_ROUND, m.make.pool || FQ_ROUND) };
   const r = fqs.run;
   const back = () => { fqs.mode[subj] = null; fqs.run = null; fqSave(); renderFach(subj); };
   const head = el('div', { class: 'geo-head' }, el('button', { class: 'btn small-btn', onclick: back }, '‹ Alle Spiele'), el('b', { class: 'grow' }, `${m.icon} ${m.name}`),
-    el('span', { class: 'geo-stats' }, el('span', { class: 'geo-pts' }, `⭐ ${r.score}`), el('span', { class: 'muted' }, ` · Frage ${Math.min(r.n + 1, FQ_ROUND)}/${FQ_ROUND} · 🔥 ${r.streak}`)));
+    el('span', { class: 'geo-stats' }, el('span', { class: 'geo-pts' }, `⭐ ${r.score}`), el('span', { class: 'muted' }, ` · Frage ${Math.min(r.n + 1, r.total)}/${r.total} · 🔥 ${r.streak}`)));
   if (r.result) { box.replaceChildren(head, fqResult(subj, m)); return; }
-  if (!r.q) { let q; do { q = m.make(); } while (r.last && q.text === r.last && q.ans === r.lastAns); r.q = q; r.last = q.text; r.lastAns = q.ans; r.t0 = Date.now(); }
+  if (!r.q) {
+    // Jede Frage nur einmal pro Runde
+    let q, k = 0, key;
+    do { q = m.make(); key = `${q.text}|${q.ans}`; k++; } while (k < 120 && r.seen.includes(key));
+    if (r.seen.includes(key)) { r.total = r.n; fqFinish(subj, m); renderFach(subj); return; } // keine neuen Fragen mehr
+    r.seen.push(key); r.q = q; r.t0 = Date.now();
+  }
   const q = r.q, fb = el('div', { class: 'geo-fb' });
   const opts = el('div', { class: `geo-opts ${q.long || q.opts.length === 2 ? 'one-col' : ''}` }, q.opts.map((o) => el('button', { class: 'geo-opt', onclick: (e) => {
     if (r.locked) return; r.locked = true;
@@ -173,9 +179,9 @@ function renderFach(subj) {
     if (!ok) $$('.geo-opt', opts).find((b) => b.textContent === q.ans)?.classList.add('ok');
     fb.textContent = ok ? `Richtig! +${pts} ⭐ ${q.info}` : `Leider nicht. ${q.info}`;
     fb.className = `geo-fb ${ok ? 'ok' : 'bad'}`;
-    setTimeout(() => { r.q = null; r.locked = false; if (r.n >= FQ_ROUND) fqFinish(subj, m); if (currentView === subj) renderFach(subj); }, ok ? 1100 : 2600);
+    setTimeout(() => { r.q = null; r.locked = false; if (r.n >= r.total) fqFinish(subj, m); if (currentView === subj) renderFach(subj); }, ok ? 1100 : 2600);
   } }, o)));
-  const banner = el('div', { class: 'geo-banner fq-banner', style: `--c:${S.color}` }, el('span', { class: 'geo-bn' }, String(Math.min(r.n + 1, FQ_ROUND))),
+  const banner = el('div', { class: 'geo-banner fq-banner', style: `--c:${S.color}` }, el('span', { class: 'geo-bn' }, String(Math.min(r.n + 1, r.total))),
     el('div', {}, q.pre && el('p', { class: 'fq-pre' }, q.pre), el('p', { class: `geo-qt ${q.en ? 'fq-en' : ''}` }, ...(q.mark ? fqMark(q.text) : [q.text]))));
   box.replaceChildren(head, banner, el('div', { class: 'card geo-q fq-q' }, opts, fb, m.tip && el('details', { class: 'fq-tip' }, el('summary', {}, '💡 Tipp'), el('p', { class: 'small' }, m.tip))));
 }
@@ -220,7 +226,7 @@ function fqResult(subj, m) {
     el('div', { class: 'card geo-res-main' }, el('div', { class: 'geo-globe' }, res.record ? '🏆' : FQ_SUBJECTS[subj].icon),
       el('p', { class: 'muted small' }, `${m.icon} ${m.name} · Runde fertig`),
       el('div', { class: 'geo-res-score' }, String(r.score), el('span', {}, ' Punkte')),
-      el('p', {}, `${r.right} von ${FQ_ROUND} richtig`, res.record ? el('b', { class: 'geo-rec' }, ' · Neuer Rekord!') : ''),
+      el('p', {}, `${r.right} von ${r.total || FQ_ROUND} richtig`, res.record ? el('b', { class: 'geo-rec' }, ' · Neuer Rekord!') : ''),
       res.trophies ? el('p', { class: 'fq-troph' }, `+${res.trophies} 🏆 für die Spiele-Ecke`) : el('p', { class: 'muted small' }, 'Ab 5 richtigen Antworten gibt es 🏆 für die Spiele-Ecke.'),
       el('div', { class: 'row gap wrap geo-res-btns' },
         el('button', { class: 'btn primary', onclick: () => { fqs.run = null; renderFach(subj); } }, '↻ Nochmal spielen'),

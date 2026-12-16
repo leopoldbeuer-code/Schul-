@@ -16,9 +16,9 @@ function lsOpts(ans, wrongs, fill) {
 }
 const lsNumOpts = (ans, wrongs, unit = '') => lsOpts(lsNum(ans) + unit, wrongs.map((w) => lsNum(w) + unit), (k) => lsNum(ans + (k % 2 ? k : -k)) + unit);
 // Bausteine für Fragen aus einer Liste
-const lsGap = (bank, o = {}) => () => { const [t, a, w, info] = fq.pick(bank); return { text: t, ans: a, opts: lsOpts(a, w), info: info || `Richtig ist: ${a}`, en: o.en, pre: o.pre, mark: o.mark }; };
-const lsPair = (bank) => () => { const [ok, bad, why] = fq.pick(bank); return { text: 'Welcher Satz ist richtig?', ans: ok, opts: fq.mix([ok, bad]), info: why, long: true }; };
-const lsClass = (bank, list, o = {}) => () => { const [t, a, info] = fq.pick(bank); return { text: t, ans: a, opts: lsOpts(a, list.filter((x) => x !== a)), info: info || `Richtig ist: ${a}`, pre: o.pre, mark: o.mark, en: o.en }; };
+const lsGap = (bank, o = {}) => Object.assign(() => { const [t, a, w, info] = fq.pick(bank); return { text: t, ans: a, opts: lsOpts(a, w), info: info || `Richtig ist: ${a}`, en: o.en, pre: o.pre, mark: o.mark }; }, { pool: bank.length });
+const lsPair = (bank) => Object.assign(() => { const [ok, bad, why] = fq.pick(bank); return { text: 'Welcher Satz ist richtig?', ans: ok, opts: fq.mix([ok, bad]), info: why, long: true }; }, { pool: bank.length });
+const lsClass = (bank, list, o = {}) => Object.assign(() => { const [t, a, info] = fq.pick(bank); return { text: t, ans: a, opts: lsOpts(a, list.filter((x) => x !== a)), info: info || `Richtig ist: ${a}`, pre: o.pre, mark: o.mark, en: o.en }; }, { pool: bank.length });
 const SUP = { 0: '⁰', 1: '¹', 2: '²', 3: '³', 4: '⁴', 5: '⁵', 6: '⁶', 7: '⁷', 8: '⁸', 9: '⁹', '-': '⁻' };
 const sup = (n) => String(n).split('').map((c) => SUP[c] || c).join('');
 const sgn = (n, first = false) => (n < 0 ? (first ? '−' : ' − ') + Math.abs(n) : (first ? '' : ' + ') + n);

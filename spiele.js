@@ -64,7 +64,7 @@ function spEnd(text, win) {
   if (g.timer) clearInterval(g.timer);
   if (g.raf) cancelAnimationFrame(g.raf);
   if (win) { sp.wins[g.id] = (sp.wins[g.id] || 0) + 1; spSave(); confetti?.(80); buzz?.(12); sfx('win'); } else sfx('lose');
-  if (['fly', 'tower', 'snake'].includes(g.id) && typeof worldBoard === 'function') worldBoard(`arcade-${g.id}`, g.score || 0, g, () => { if (sp.game === g) renderSpiele(); });
+  if ((['fly', 'tower', 'snake'].includes(g.id) || (g.id === 'memo' && !g.vs)) && typeof worldBoard === 'function') worldBoard(g.id === 'memo' ? `arcade-memo-${g.cards.length}` : `arcade-${g.id}`, g.score || 0, g, () => { if (sp.game === g) renderSpiele(); });
   renderSpiele();
 }
 
@@ -75,11 +75,15 @@ function renderSpiele() {
   const head = el('div', { class: 'card geo-intro sp-intro', style: '--c:#f59e0b' }, el('div', { class: 'geo-globe' }, '🕹️'),
     el('div', { class: 'grow' }, el('h2', {}, 'Spiele-Ecke'), el('p', { class: 'muted small' }, 'Zum Runterkommen! Jede Runde kostet 1 🏆. Trophäen gibt es in den Lernspielen ab 5 richtigen Antworten.')),
     el('div', { class: 'sp-bal' }, el('b', {}, String(spTrophies())), el('span', {}, '🏆')));
+  if (!g && sp.setup === 'memo') {
+    box.replaceChildren(el('div', { class: 'geo-head' }, el('button', { class: 'btn small-btn', onclick: () => { sp.setup = null; renderSpiele(); } }, '‹ Alle Spiele'), el('b', { class: 'grow' }, '🃏 Memory'), el('span', { class: 'geo-stats' }, `${spTrophies()} 🏆`)), memoSetupView());
+    return;
+  }
   if (!g) {
-    const cards = SP_GAMES.map((x) => el('button', { class: 'gc-card', style: `--c1:${x.c1};--c2:${x.c2}`, onclick: () => spStart(x.id) },
+    const cards = SP_GAMES.map((x) => el('button', { class: 'gc-card', style: `--c1:${x.c1};--c2:${x.c2}`, onclick: () => { if (x.id === 'memo') { sp.setup = 'memo'; renderSpiele(); } else spStart(x.id); } },
       x.isNew ? el('i', { class: 'sp-new' }, 'neu') : null,
       el('span', { class: 'sp-ico' }, x.icon), el('b', {}, x.name), el('span', { class: 'sp-sub' }, x.sub),
-      el('span', { class: 'sp-cost' }, `${SP_COST} 🏆`, sp.wins[x.id] ? ` · ${sp.wins[x.id]}× gewonnen` : sp.best[x.id] ? ` · Rekord ${sp.best[x.id]}${x.id === 'memo' ? ' Züge' : ''}` : '')));
+      el('span', { class: 'sp-cost' }, `${SP_COST} 🏆`, sp.wins[x.id] ? ` · ${sp.wins[x.id]}× gewonnen` : (x.id === 'memo' ? sp.best.memo2 : sp.best[x.id]) ? ` · Rekord ${x.id === 'memo' ? sp.best.memo2 : sp.best[x.id]}` : '')));
     const lvl = el('div', { class: 'segmented sp-level' }, ['leicht', 'schwer'].map((l) => el('button', { class: sp.level === l ? 'active' : '', onclick: () => { sp.level = l; spSave(); renderSpiele(); } }, l === 'leicht' ? '🙂 Flix leicht' : '😈 Flix schwer')));
     const empty = spTrophies() < SP_COST ? el('div', { class: 'card sp-empty' }, el('b', {}, 'Noch keine 🏆?'), el('p', { class: 'muted small' }, 'Spiel eine Runde Mathe, Deutsch, Englisch, Geschichte, Bio, Religion oder Geografie. Mit 5 oder mehr richtigen Antworten bekommst du Trophäen.'),
       el('button', { class: 'btn primary', onclick: () => showView('mathe') }, 'Zu den Lernspielen')) : null;
@@ -94,7 +98,7 @@ function renderSpiele() {
   const end = g.over ? el('div', { class: 'card sp-over' }, el('b', {}, g.result),
     el('div', { class: 'sp-over-btns' }, el('button', { class: 'btn', onclick: () => { spStop(); renderSpiele(); } }, 'Fertig'),
       el('button', { class: 'btn primary', disabled: spTrophies() < SP_COST, onclick: () => spStart(g.id) }, spTrophies() < SP_COST ? 'Keine 🏆 mehr' : `Nochmal (${SP_COST} 🏆)`))) : null;
-  const board = g.over && ['fly', 'tower', 'snake'].includes(g.id) && typeof worldBoardCard === 'function' ? worldBoardCard(g, { fly: 'Stifte', tower: 'Bücher', snake: 'Äpfel' }[g.id]) : null;
+  const board = g.over && (['fly', 'tower', 'snake'].includes(g.id) || (g.id === 'memo' && !g.vs)) && typeof worldBoardCard === 'function' ? worldBoardCard(g, { fly: 'Stifte', tower: 'Bücher', snake: 'Äpfel', memo: 'P.' }[g.id]) : null;
   box.replaceChildren(top, body, ...(end ? [end] : []), ...(board ? [board] : []));
 }
 
@@ -129,27 +133,111 @@ function tttView() {
 }
 
 /* ---------- Memory ---------- */
-const MEMO_SETS = [['🦊', '🐼', '🐸', '🦁', '🐙', '🦄', '🐝', '🐢'], ['🍕', '🍩', '🍉', '🍔', '🌮', '🍓', '🧁', '🥨'], ['⚽', '🎸', '🚀', '🎨', '🎲', '🏀', '🎧', '🪁']];
+// Themen: Bilder-Paare oder Wissens-Paare (z. B. Land und Hauptstadt). Allein oder gegen Flix.
+const MEMO_THEMES = [
+  { id: 'tiere', icon: '🦊', name: 'Tiere', pics: ['🦊', '🐼', '🐸', '🦁', '🐙', '🦄', '🐝', '🐢', '🐧', '🦋', '🐬', '🦒'] },
+  { id: 'essen', icon: '🍕', name: 'Essen', pics: ['🍕', '🍩', '🍉', '🍔', '🌮', '🍓', '🧁', '🥨', '🍦', '🥐', '🍇', '🌽'] },
+  { id: 'hobby', icon: '⚽', name: 'Hobbys', pics: ['⚽', '🎸', '🚀', '🎨', '🎲', '🏀', '🎧', '🪁', '🏓', '🎳', '🛹', '🎯'] },
+  { id: 'haupt', icon: '🏛️', name: 'Hauptstädte', pairs: [['Frankreich', 'Paris'], ['Italien', 'Rom'], ['Spanien', 'Madrid'], ['Polen', 'Warschau'], ['Österreich', 'Wien'], ['Schweiz', 'Bern'], ['Niederlande', 'Amsterdam'], ['Schweden', 'Stockholm'], ['Norwegen', 'Oslo'], ['Griechenland', 'Athen'], ['Portugal', 'Lissabon'], ['Tschechien', 'Prag'], ['Ungarn', 'Budapest'], ['Dänemark', 'Kopenhagen']] },
+  { id: 'eng', icon: '🇬🇧', name: 'Englisch', pairs: [['Hund', 'dog'], ['Katze', 'cat'], ['Haus', 'house'], ['Baum', 'tree'], ['Buch', 'book'], ['Schule', 'school'], ['Freund', 'friend'], ['Wasser', 'water'], ['Apfel', 'apple'], ['Fenster', 'window'], ['Stuhl', 'chair'], ['Vogel', 'bird'], ['Mond', 'moon'], ['Fluss', 'river']] },
+  { id: 'mal', icon: '✖️', name: 'Einmaleins', mk: () => { const seen = new Set(), out = []; while (out.length < 14) { const x = 2 + Math.floor(Math.random() * 8), y = 3 + Math.floor(Math.random() * 7); if (seen.has(x * y)) continue; seen.add(x * y); out.push([`${x} · ${y}`, String(x * y)]); } return out; } },
+];
+const MEMO_SIZES = [{ n: 12, name: 'Klein', sub: '6 Paare' }, { n: 16, name: 'Mittel', sub: '8 Paare' }, { n: 24, name: 'Groß', sub: '12 Paare' }];
+sp.memo = (() => { try { return { theme: 'tiere', size: 16, vs: false, ...(JSON.parse(localStorage.getItem('schulplaner.memo')) || {}) }; } catch (e) { return { theme: 'tiere', size: 16, vs: false }; } })();
+const memoSaveCfg = () => localStorage.setItem('schulplaner.memo', JSON.stringify(sp.memo));
+
+function memoSetupView() {
+  const m = sp.memo;
+  const chip = (on, label, fn, sub) => el('button', { class: `memo-opt ${on ? 'on' : ''}`, onclick: () => { fn(); memoSaveCfg(); renderSpiele(); } }, el('b', {}, label), sub ? el('span', {}, sub) : null);
+  return el('div', { class: 'card memo-setup' },
+    el('h3', { class: 'mini' }, 'Thema'),
+    el('div', { class: 'memo-opts' }, MEMO_THEMES.map((t) => chip(m.theme === t.id, `${t.icon} ${t.name}`, () => { m.theme = t.id; }, t.pics ? 'Bilder' : 'Wissen'))),
+    el('h3', { class: 'mini' }, 'Größe'),
+    el('div', { class: 'memo-opts' }, MEMO_SIZES.map((z) => chip(m.size === z.n, z.name, () => { m.size = z.n; }, z.sub))),
+    el('h3', { class: 'mini' }, 'Mitspieler'),
+    el('div', { class: 'memo-opts' }, chip(!m.vs, '🙋 Allein', () => { m.vs = false; }, 'Wenig Züge, schnell sein'), chip(m.vs, '🦊 Gegen Flix', () => { m.vs = true; }, sp.level === 'schwer' ? 'Flix merkt sich fast alles' : 'Flix vergisst manchmal')),
+    el('button', { class: 'btn primary memo-go', disabled: spTrophies() < SP_COST, onclick: () => { sp.setup = null; spStart('memo'); } }, spTrophies() < SP_COST ? 'Dir fehlt 1 🏆' : `Los geht’s (${SP_COST} 🏆)`));
+}
 function memoNew() {
-  const set = MEMO_SETS[Math.floor(Math.random() * MEMO_SETS.length)];
-  sp.game.cards = fq.mix([...set, ...set]).map((e) => ({ e, open: false, done: false }));
-  sp.game.pick = []; sp.game.moves = 0; sp.game.lock = false;
+  const g = sp.game, m = sp.memo, th = MEMO_THEMES.find((t) => t.id === m.theme) || MEMO_THEMES[0], np = m.size / 2;
+  let cards;
+  if (th.pics) cards = fq.mix(th.pics).slice(0, np).flatMap((e, k) => [{ k, t: e, pic: true }, { k, t: e, pic: true }]);
+  else cards = fq.mix(th.mk ? th.mk() : th.pairs).slice(0, np).flatMap(([x, y], k) => [{ k, t: x }, { k, t: y, sec: true }]);
+  Object.assign(g, { cards: fq.mix(cards).map((c) => ({ ...c, open: false, done: false })), pick: [], moves: 0, lock: false, combo: 0, bonus: 0, t0: 0, vs: m.vs, turn: 'me', mine: 0, flix: 0, mem: new Map(), theme: th, cols: m.size === 24 ? 6 : 4 });
+}
+const memoRemember = (g, i) => { if (g.vs && Math.random() < (sp.level === 'schwer' ? 0.9 : 0.45)) g.mem.set(i, g.cards[i].k); };
+function memoFlip(i, who) {
+  const g = sp.game, c = g.cards[i];
+  if (!g.t0) { g.t0 = Date.now(); g.timer = setInterval(() => { const e = document.getElementById('memo-time'); if (e && sp.game === g) e.textContent = memoTime(g); }, 1000); }
+  c.open = true; g.pick.push(i); memoRemember(g, i); sfx('tap'); buzz?.(4);
+  if (g.pick.length < 2) { renderSpiele(); return; }
+  g.moves++;
+  const [a, b] = g.pick.map((k) => g.cards[k]);
+  if (a.k === b.k) {
+    a.done = b.done = true; g.pick.forEach((k) => g.mem.delete(k)); g.pick = [];
+    g.cards.forEach((x) => { x.justDone = false; }); a.justDone = b.justDone = true; a.by = b.by = who;
+    if (who === 'me') { g.mine++; g.combo++; if (g.combo >= 2) { g.bonus += 5 * (g.combo - 1); g.pop = `Combo ×${g.combo}! 🔥`; } else g.pop = null; } else { g.flix++; g.pop = null; }
+    sfx(g.combo >= 2 && who === 'me' ? 'perfect' : 'eat');
+    if (g.cards.every((x) => x.done)) { memoFinish(); return; }
+    renderSpiele();
+    if (who === 'flix') setTimeout(() => memoFlixTurn(g), 700);
+  } else {
+    g.combo = 0; g.pop = null; g.lock = true; a.miss = b.miss = true;
+    renderSpiele();
+    setTimeout(() => {
+      if (sp.game !== g) return;
+      a.open = b.open = a.miss = b.miss = false; g.pick = []; g.lock = false;
+      if (g.vs) { g.turn = who === 'me' ? 'flix' : 'me'; if (g.turn === 'flix') { renderSpiele(); setTimeout(() => memoFlixTurn(g), 600); return; } }
+      renderSpiele();
+    }, who === 'flix' ? 1000 : 850);
+  }
+}
+// Flix ist dran: nimmt ein Paar, das er sich gemerkt hat, sonst rät er
+function memoFlixTurn(g) {
+  if (sp.game !== g || g.over) return;
+  g.turn = 'flix'; g.lock = true;
+  const open = g.cards.map((c, i) => (c.done ? -1 : i)).filter((i) => i >= 0);
+  const known = [...g.mem.entries()].filter(([i]) => !g.cards[i].done);
+  let a = -1, b = -1;
+  for (const [i, k] of known) { const j = known.find(([x, y]) => y === k && x !== i); if (j) { a = i; b = j[0]; break; } }
+  if (a < 0) {
+    const unknown = open.filter((i) => !g.mem.has(i));
+    a = (unknown.length ? unknown : open)[Math.floor(Math.random() * (unknown.length || open.length))];
+  }
+  g.lock = false; memoFlip(a, 'flix'); g.lock = true;
+  setTimeout(() => {
+    if (sp.game !== g || g.over) return;
+    if (b < 0) { const k = g.cards[a].k, j = [...g.mem.entries()].find(([x, y]) => y === k && x !== a && !g.cards[x].done); b = j ? j[0] : fq.pick(open.filter((i) => i !== a)); }
+    g.lock = false; memoFlip(b, 'flix');
+  }, 750);
+}
+const memoTime = (g) => { const s = g.t0 ? Math.floor((Date.now() - g.t0) / 1000) : 0; return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
+function memoFinish() {
+  const g = sp.game, np = g.cards.length / 2, sec = Math.floor((Date.now() - g.t0) / 1000);
+  if (g.vs) {
+    g.score = g.mine * 10;
+    if (g.mine > g.flix) { spSay('win'); spEnd(`🎉 Gewonnen! Du ${g.mine} : ${g.flix} Flix`, true); }
+    else if (g.mine < g.flix) { spSay('lose'); spEnd(`🦊 Flix gewinnt ${g.flix} : ${g.mine}`, false); }
+    else spEnd(`🤝 Unentschieden ${g.mine} : ${g.flix}`, false);
+    return;
+  }
+  const stars = g.moves <= np * 1.4 ? 3 : g.moves <= np * 2 ? 2 : 1;
+  g.score = Math.max(10, Math.min(1000, Math.round(np * 25 + g.bonus - (g.moves - np) * 5 - sec / 3)));
+  const rec = g.score > (sp.best.memo2 || 0); if (rec) { sp.best.memo2 = g.score; spSave(); }
+  spEnd(`${'⭐'.repeat(stars)}${'☆'.repeat(3 - stars)}  ${g.moves} Züge in ${memoTime(g)} · ${g.score} Punkte${rec ? ' · Neuer Rekord!' : ''}`, true);
 }
 function memoView() {
-  const g = sp.game, pairs = g.cards.filter((c) => c.done).length / 2;
-  return el('div', { class: 'card sp-play' }, el('p', { class: 'muted small sp-hint' }, `Züge: ${g.moves} · Paare: ${pairs}/8${sp.best.memo ? ` · Rekord: ${sp.best.memo} Züge` : ''}`),
-    el('div', { class: 'memo' }, g.cards.map((c, i) => el('button', { class: `memo-c ${c.open || c.done ? 'open' : ''} ${c.done ? 'done' : ''} ${c.justDone ? 'match' : ''}`, 'aria-label': c.open || c.done ? c.e : 'Verdeckte Karte', onclick: () => {
-      if (g.lock || g.over || c.open || c.done) return;
-      g.cards.forEach((x) => { x.justDone = false; });
-      c.open = true; g.pick.push(i); buzz?.(4); sfx('tap');
-      if (g.pick.length === 2) {
-        g.moves++; const [a, b] = g.pick.map((k) => g.cards[k]);
-        if (a.e === b.e) { a.done = b.done = true; a.justDone = b.justDone = true; g.pick = []; sfx('eat');
-          if (g.cards.every((x) => x.done)) { const rec = !sp.best.memo || g.moves < sp.best.memo; if (rec) { sp.best.memo = g.moves; spSave(); } spEnd(`🎉 Geschafft in ${g.moves} Zügen!${rec ? ' Neuer Rekord!' : ''}`, true); return; }
-        } else { g.lock = true; setTimeout(() => { if (sp.game !== g) return; a.open = b.open = false; g.pick = []; g.lock = false; renderSpiele(); }, 800); }
-      }
-      renderSpiele();
-    } }, el('span', { class: 'memo-in' }, el('span', { class: 'memo-back' }, '🦊'), el('span', { class: 'memo-front' }, c.e))))));
+  const g = sp.game, np = g.cards.length / 2;
+  const stats = g.vs
+    ? el('div', { class: 'memo-score' }, el('span', { class: `memo-pl ${g.turn === 'me' && !g.over ? 'on' : ''}` }, `🙋 Du: ${g.mine}`), el('span', { class: 'muted small' }, g.over ? '' : g.turn === 'me' ? 'Du bist dran' : 'Flix ist dran …'), el('span', { class: `memo-pl ${g.turn === 'flix' && !g.over ? 'on' : ''}` }, `🦊 Flix: ${g.flix}`))
+    : el('div', { class: 'memo-score' }, el('span', {}, `🃏 ${g.moves} Züge`), el('span', { id: 'memo-time' }, `⏱ ${memoTime(g)}`), el('span', {}, `✅ ${g.cards.filter((c) => c.done).length / 2}/${np}`));
+  const grid = el('div', { class: `memo memo-${g.cols}` }, g.cards.map((c, i) => el('button', {
+    class: `memo-c ${c.open || c.done ? 'open' : ''} ${c.done ? 'done' : ''} ${c.justDone ? 'match' : ''} ${c.miss ? 'miss' : ''} ${c.by === 'flix' ? 'by-flix' : ''}`,
+    'aria-label': c.open || c.done ? c.t : 'Verdeckte Karte',
+    onclick: () => { if (g.lock || g.over || c.open || c.done || (g.vs && g.turn !== 'me')) return; memoFlip(i, 'me'); },
+  }, el('span', { class: 'memo-in' }, el('span', { class: 'memo-back' }, el('i', {}, '🦊')), el('span', { class: `memo-front ${c.pic ? '' : 'txt'} ${c.sec ? 'sec' : ''}` }, c.t)))));
+  return el('div', { class: 'card sp-play' }, stats, g.pop ? el('div', { class: 'memo-pop' }, g.pop) : null, grid,
+    el('p', { class: 'muted small sp-hint' }, g.theme.pics ? '' : 'Finde die Paare, die zusammengehören.'));
 }
 
 /* ---------- Vier in einer Reihe ---------- */
