@@ -269,13 +269,13 @@ let bioTab = localStorage.getItem('schulplaner.biotab') || 'quiz', bioForce = fa
     if (subj !== 'bio' || fqs.mode.bio) return res;
     const box = $('#bio-main'); if (!box) return res;
     const intro = box.querySelector('.geo-intro');
-    const tabs = el('div', { class: 'segmented mus-tabs en-tabs', role: 'tablist' }, BIO_TABS.map(([k, n]) => el('button', { role: 'tab', class: bioTab === k ? 'active' : '', 'aria-selected': bioTab === k ? 'true' : 'false', onclick: () => {
+    const tabs = el('div', { class: 'segmented mus-tabs en-tabs bio-tabs', role: 'tablist' }, BIO_TABS.map(([k, n]) => el('button', { role: 'tab', class: bioTab === k ? 'active' : '', 'aria-selected': bioTab === k ? 'true' : 'false', onclick: () => {
       if (bioTab === k) return; bioTab = k; localStorage.setItem('schulplaner.biotab', k); bioForce = true; renderFach('bio');
     } }, el('span', { class: 'en-ti' }, n.split(' ')[0]), el('span', { class: 'en-tl' }, n.split(' ').slice(1).join(' ')))));
     if (intro) intro.after(tabs); else box.prepend(tabs);
     if (bioTab !== 'quiz') {
       [...box.children].forEach((c) => { if (c !== intro && c !== tabs) c.hidden = true; });
-      const make = { explore: bioExploreCard, label: bioLabelCard, sort: bioSortCard, chain: bioChainCard }[bioTab];
+      const make = { explore: bioExploreCard, label: bioLabelCard, sort: bioSortCard, chain: bioChainCard, ...(typeof BIO_EXTRA === 'object' ? BIO_EXTRA : {}) }[bioTab];
       if (make) box.append(make());
     }
     return res;

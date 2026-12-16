@@ -912,7 +912,7 @@ const MA = {
     { g: 12, id: 'part', icon: '🎓', name: 'Participle Constructions', sub: 'Having read …, Built in …', make: lsGap(EN_PART, { en: true }) },
   );
   FQ_SUBJECTS.mathe = {
-    title: 'Mathe', icon: '➗', color: '#3b82f6', intro: 'Von Brüchen bis Integrale, nach Klassenstufe. Jede Aufgabe wird neu ausgedacht. Schwer? Den Rechner findest du unter Tools.',
+    title: 'Mathe', icon: '➗', color: '#3b82f6', intro: 'Von Brüchen bis Integrale, nach Klassenstufe. Dazu zum Ausprobieren: Einheitskreis, Dreiecke, Funktionen-Plotter und Zufallsexperimente.',
     extra: () => el('button', { class: 'card fq-vocab', onclick: () => { if (typeof calc !== 'undefined') { calc.mode = 'sprint'; saveCalc?.(); } showView('calc'); } },
       el('span', { class: 'fq-mi' }, '⚡'), el('span', { class: 'grow' }, el('b', {}, 'Kopfrechnen-Sprint'), el('span', { class: 'muted small' }, '60 Sekunden, so viele Aufgaben wie möglich')), el('span', { class: 'chat-go' }, '›')),
     modes: [
@@ -943,7 +943,7 @@ const MA = {
       { g: 12, id: 'vektor', icon: '➡️', name: 'Vektoren', sub: 'Abstände, Skalarprodukt', make: MA.vektor },
     ],
   };
-  D.intro = 'Grammatik, Rechtschreibung und Literatur nach Klassenstufe. Pro Runde 10 Fragen, mit Punkten und Bestenliste.';
+  D.intro = 'Grammatik, Rechtschreibung und Literatur nach Klassenstufe. Dazu Werkstätten: Wortarten, Satzglieder, Kommas und indirekte Rede.';
   E.intro = 'Von den Basics bis zum Abi: Grammatik, Wörter und Stil nach Klassenstufe. Deine Vokabeln findest du unter Tools → Vokabeltraining.';
   D.grades = [5, 6, 7, 8, 9, 10, 11, 12]; E.grades = ['basics', 5, 6, 7, 8, 9, 10, 11, 12]; FQ_SUBJECTS.mathe.grades = [5, 6, 7, 8, 9, 10, 11, 12];
 })();

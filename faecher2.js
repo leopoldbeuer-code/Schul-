@@ -1323,7 +1323,7 @@ const BI = {
   };
   FQ_SUBJECTS.bio = {
     title: 'Biologie', icon: '🧬', color: '#16a34a', grades: G,
-    intro: 'Tiere, Pflanzen, Körper und Zellen, nach Klassenstufe. Pro Runde 10 Fragen, mit Punkten und Bestenliste.',
+    intro: 'Quiz von Klasse 5 bis zum Abi und Labore zum Ausprobieren: Kreuzungen, Proteinbiosynthese, Mitose und Meiose, Räuber-Beute, Enzyme, Nervenzelle und Fotosynthese.',
     modes: mk([
       [5, 'saeuger', '🐻', 'Säugetiere', 'Merkmale und Beispiele', 'saeuger'],
       [5, 'pflanzen', '🌸', 'Blüten und Samen', 'Staubblatt, Stempel, Bestäubung', 'pflanzen'],
