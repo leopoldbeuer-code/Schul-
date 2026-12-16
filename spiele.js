@@ -64,6 +64,7 @@ function spEnd(text, win) {
   if (g.timer) clearInterval(g.timer);
   if (g.raf) cancelAnimationFrame(g.raf);
   if (win) { sp.wins[g.id] = (sp.wins[g.id] || 0) + 1; spSave(); confetti?.(80); buzz?.(12); sfx('win'); } else sfx('lose');
+  if (['fly', 'tower', 'snake'].includes(g.id) && typeof worldBoard === 'function') worldBoard(`arcade-${g.id}`, g.score || 0, g, () => { if (sp.game === g) renderSpiele(); });
   renderSpiele();
 }
 
@@ -75,7 +76,7 @@ function renderSpiele() {
     el('div', { class: 'grow' }, el('h2', {}, 'Spiele-Ecke'), el('p', { class: 'muted small' }, 'Zum Runterkommen! Jede Runde kostet 1 🏆. Trophäen gibt es in den Lernspielen ab 5 richtigen Antworten.')),
     el('div', { class: 'sp-bal' }, el('b', {}, String(spTrophies())), el('span', {}, '🏆')));
   if (!g) {
-    const cards = SP_GAMES.map((x) => el('button', { class: 'sp-card', style: `--c1:${x.c1};--c2:${x.c2}`, onclick: () => spStart(x.id) },
+    const cards = SP_GAMES.map((x) => el('button', { class: 'gc-card', style: `--c1:${x.c1};--c2:${x.c2}`, onclick: () => spStart(x.id) },
       x.isNew ? el('i', { class: 'sp-new' }, 'neu') : null,
       el('span', { class: 'sp-ico' }, x.icon), el('b', {}, x.name), el('span', { class: 'sp-sub' }, x.sub),
       el('span', { class: 'sp-cost' }, `${SP_COST} 🏆`, sp.wins[x.id] ? ` · ${sp.wins[x.id]}× gewonnen` : sp.best[x.id] ? ` · Rekord ${sp.best[x.id]}${x.id === 'memo' ? ' Züge' : ''}` : '')));
@@ -93,7 +94,8 @@ function renderSpiele() {
   const end = g.over ? el('div', { class: 'card sp-over' }, el('b', {}, g.result),
     el('div', { class: 'sp-over-btns' }, el('button', { class: 'btn', onclick: () => { spStop(); renderSpiele(); } }, 'Fertig'),
       el('button', { class: 'btn primary', disabled: spTrophies() < SP_COST, onclick: () => spStart(g.id) }, spTrophies() < SP_COST ? 'Keine 🏆 mehr' : `Nochmal (${SP_COST} 🏆)`))) : null;
-  box.replaceChildren(top, body, ...(end ? [end] : []));
+  const board = g.over && ['fly', 'tower', 'snake'].includes(g.id) && typeof worldBoardCard === 'function' ? worldBoardCard(g, { fly: 'Stifte', tower: 'Bücher', snake: 'Äpfel' }[g.id]) : null;
+  box.replaceChildren(top, body, ...(end ? [end] : []), ...(board ? [board] : []));
 }
 
 /* ---------- Drei gewinnt (gegen Flix) ---------- */

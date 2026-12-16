@@ -230,14 +230,9 @@ function geoFinishRound() {
   if (typeof earn === 'function') setTimeout(() => earn(coins, `Geografie-Runde: ${r.score} Punkte`, null), 400);
   if (record) setTimeout(() => confetti?.(80), 300);
   if (typeof earnTrophy === 'function') earnTrophy(r.right >= 9 && r.score >= 120 ? 3 : r.right >= 7 ? 2 : r.right >= 5 ? 1 : 0, 'Geografie');
-  // Klassen-Bestenliste (wenn angemeldet und in einer Klasse)
-  if (typeof isAccount === 'function' && isAccount() && state.klasse?.cls?.server) {
-    const g = `geo-${mode}`;
-    ClassStore.rpc('submit_game_score', { pgame: g, pscore: r.score })
-      .then(() => ClassStore.rpc('class_game_top', { pgame: g }))
-      .then((top) => { if (geo.result) { geo.result.cls = top || []; geo.result.clsState = 'ok'; if (currentView === 'geo') renderGeografie(); } })
-      .catch(() => { if (geo.result) { geo.result.clsState = 'off'; if (currentView === 'geo') renderGeografie(); } });
-  } else geo.result.clsState = 'none';
+  // Weltweite Bestenliste
+  const res = geo.result;
+  worldBoard(`geo-${mode}`, r.score, res, () => { if (geo.result === res && currentView === 'geo') renderGeografie(); });
 }
 function geoResultCard() {
   const r = geo.result, mode = GEO_MODES.find((m) => m.id === geo.mode), list = geo.scores[geo.mode] || [];
@@ -251,12 +246,7 @@ function geoResultCard() {
       el('div', { class: 'row gap wrap geo-res-btns' }, el('button', { class: 'btn primary', onclick: again }, '↻ Nochmal spielen'), el('button', { class: 'btn', onclick: () => { geo.result = null; geo.round = null; geo.mode = null; geoSave(); renderGeografie(); } }, 'Andere Spiele'))),
     el('div', { class: 'card' }, el('h2', {}, '⭐ Deine Bestenliste'),
       el('ol', { class: 'rank-list' }, list.map((x, i) => el('li', { class: x.score === r.score && x.date === todayIso() ? 'me' : '' }, el('span', { class: 'rank-pos' }, ['🥇', '🥈', '🥉'][i] || `${i + 1}.`), el('span', { class: 'grow' }, formatDate(x.date, false)), el('b', {}, `${x.score} P.`))))),
-    el('div', { class: 'card' }, el('h2', {}, '🏫 Bestenliste deiner Klasse'),
-      r.clsState === 'loading' ? el('p', { class: 'muted small' }, 'Lädt …')
-        : r.clsState === 'none' ? el('p', { class: 'muted small' }, 'Tritt mit deinem Konto einer Klasse bei, dann siehst du hier, wer in deiner Klasse am meisten Punkte hat.')
-          : r.clsState === 'off' ? el('p', { class: 'muted small' }, 'Die Klassen-Bestenliste ist gerade nicht erreichbar. Versuch es später nochmal.')
-            : r.cls.length ? el('ol', { class: 'rank-list' }, r.cls.map((x, i) => el('li', { class: x.me ? 'me' : '' }, el('span', { class: 'rank-pos' }, ['🥇', '🥈', '🥉'][i] || `${i + 1}.`), el('span', { class: 'grow' }, x.name), el('b', {}, `${x.best} P.`))))
-              : el('p', { class: 'muted small' }, 'Noch keine Ergebnisse.')));
+    worldBoardCard(r));
 }
 function renderGeografie() {
   const box = $('#geo-main');

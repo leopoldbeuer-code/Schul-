@@ -2286,6 +2286,33 @@ function refreshAccountCard() {
   }
 }
 $('#dlg-sync').addEventListener('cancel', (e) => e.preventDefault());
+// Weltweite Bestenliste (supabase/bestenliste.sql): Ergebnis eintragen und Top 10 holen.
+// box = Objekt, das den Zustand bekommt ({ wbState, wb }); redraw = neu zeichnen.
+function worldBoard(game, score, box, redraw) {
+  box.wbState = 'none';
+  if (typeof isAccount !== 'function' || !isAccount()) return;
+  box.wbState = 'loading';
+  (async () => {
+    try {
+      const res = await sb('/rest/v1/rpc/submit_score', { method: 'POST', token: await accessToken(), body: { pgame: String(game).toLowerCase().slice(0, 24), pscore: Math.max(0, Math.min(1000, Math.round(score))) } });
+      box.wb = res || { top: [] }; box.wbState = 'ok';
+    } catch (e) { box.wbState = e.status === 404 || e.code === 'PGRST202' ? 'setup' : 'off'; }
+    redraw?.();
+  })();
+}
+function worldBoardCard(box, unit = 'P.') {
+  const st = box?.wbState || 'none', wb = box?.wb;
+  const row = (x, i) => el('li', { class: x.me ? 'me' : '' }, el('span', { class: 'rank-pos' }, ['🥇', '🥈', '🥉'][i] || `${i + 1}.`), el('span', { class: 'grow' }, `@${x.name}`), el('b', {}, `${x.best} ${unit}`));
+  return el('div', { class: 'card wb-card' }, el('h2', {}, '🌍 Weltweite Bestenliste'),
+    st === 'none' ? el('p', { class: 'muted small' }, 'Mit einem Konto kommst du in die Bestenliste für alle und siehst, wer weltweit vorne liegt.')
+      : st === 'loading' ? el('p', { class: 'muted small' }, 'Lädt …')
+        : st === 'setup' ? el('p', { class: 'muted small' }, 'Die weltweite Bestenliste wird gerade eingerichtet. Bald geht’s los!')
+          : st === 'off' ? el('p', { class: 'muted small' }, 'Gerade nicht erreichbar. Versuch es später nochmal.')
+            : !wb?.top?.length ? el('p', { class: 'muted small' }, 'Noch keine Ergebnisse. Du bist der Erste!')
+              : el('div', {}, el('ol', { class: 'rank-list' }, wb.top.map(row)),
+                wb.me && !wb.top.some((x) => x.me) ? el('p', { class: 'wb-me' }, `Du bist auf Platz ${wb.me.rank} von ${wb.players} mit ${wb.me.best} ${unit}`)
+                  : wb.players ? el('p', { class: 'muted small' }, `${wb.players} ${wb.players === 1 ? 'Spieler' : 'Spieler'} weltweit`) : null));
+}
 // Benutzernamen ändern (Server-Funktion change_username, siehe supabase/benutzername.sql)
 function openRename() {
   const box = $('#account-rename'), a = getAuth();

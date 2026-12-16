@@ -211,13 +211,7 @@ function fqFinish(subj, m) {
   if (typeof earn === 'function') setTimeout(() => earn(r.score >= 120 ? 6 : r.score >= 80 ? 4 : 2, `${FQ_SUBJECTS[subj].title}: ${r.score} Punkte`, null), 400);
   if (record) setTimeout(() => confetti?.(80), 300);
   if (typeof earnTrophy === 'function') r.result.trophies = earnTrophy(r.right >= 9 && r.score >= 120 ? 3 : r.right >= 7 ? 2 : r.right >= 5 ? 1 : 0, FQ_SUBJECTS[subj].title);
-  if (typeof isAccount === 'function' && isAccount() && state.klasse?.cls?.server) {
-    r.result.clsState = 'loading';
-    const g = key.slice(0, 20);
-    ClassStore.rpc('submit_game_score', { pgame: g, pscore: r.score }).then(() => ClassStore.rpc('class_game_top', { pgame: g }))
-      .then((top) => { r.result.cls = top || []; r.result.clsState = 'ok'; if (currentView === subj) renderFach(subj); })
-      .catch(() => { r.result.clsState = 'off'; if (currentView === subj) renderFach(subj); });
-  }
+  if (typeof worldBoard === 'function') worldBoard(key, r.score, r.result, () => { if (currentView === subj && fqs.run?.result) renderFach(subj); });
 }
 function fqResult(subj, m) {
   const r = fqs.run, res = r.result, list = fqs.scores[`${subj}-${m.id}`] || [];
@@ -232,11 +226,7 @@ function fqResult(subj, m) {
         el('button', { class: 'btn primary', onclick: () => { fqs.run = null; renderFach(subj); } }, '↻ Nochmal spielen'),
         el('button', { class: 'btn', onclick: () => { fqs.mode[subj] = null; fqs.run = null; fqSave(); renderFach(subj); } }, 'Andere Spiele'))),
     el('div', { class: 'card' }, el('h2', {}, '⭐ Deine Bestenliste'), rank(list, (x) => x.score === r.score && x.date === todayIso())),
-    el('div', { class: 'card' }, el('h2', {}, '🏫 Bestenliste deiner Klasse'),
-      res.clsState === 'loading' ? el('p', { class: 'muted small' }, 'Lädt …')
-        : res.clsState === 'none' ? el('p', { class: 'muted small' }, 'Tritt mit deinem Konto einer Klasse bei, dann siehst du hier, wer in deiner Klasse vorne liegt.')
-          : res.clsState === 'off' ? el('p', { class: 'muted small' }, 'Gerade nicht erreichbar. Versuch es später nochmal.')
-            : res.cls.length ? rank(res.cls, (x) => x.me) : el('p', { class: 'muted small' }, 'Noch keine Ergebnisse.')));
+    worldBoardCard(res));
 }
 // in die App einhängen
 (() => {

@@ -2532,7 +2532,7 @@ button:disabled, .btn:disabled { cursor: not-allowed; opacity: .55; }
 .sp-lvl-l { margin: 4px 2px 6px; }
 .sp-level { display: flex; gap: 4px; max-width: 360px; margin-bottom: 12px; }
 .sp-level button { flex: 1; }
-.sp-card { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; text-align: left; }
+.gc-card { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; text-align: left; }
 .sp-cost { margin-top: 6px; font-size: 13px; font-weight: 700; color: #b45309; }
 :root[data-theme="dark"] .sp-cost { color: #fbbf24; }
 .sp-empty { display: flex; flex-direction: column; gap: 8px; align-items: flex-start; margin-bottom: 12px; }
@@ -2591,17 +2591,17 @@ button:disabled, .btn:disabled { cursor: not-allowed; opacity: .55; }
 .sp-opts { display: flex; align-items: flex-end; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-bottom: 12px; }
 .sp-opts .sp-level { margin-bottom: 0; }
 .sp-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 12px; }
-.sp-card { position: relative; overflow: hidden; display: flex; flex-direction: column; align-items: flex-start; gap: 4px; padding: 16px; min-height: 170px; border: none; border-radius: 22px; text-align: left; cursor: pointer;
+.gc-card { position: relative; overflow: hidden; display: flex; flex-direction: column; align-items: flex-start; gap: 4px; padding: 16px; min-height: 170px; border: none; border-radius: 22px; text-align: left; cursor: pointer;
   color: #fff; background: linear-gradient(145deg, var(--c1), var(--c2)); box-shadow: 0 10px 24px color-mix(in srgb, var(--c2) 35%, transparent); transition: transform .15s; }
-.sp-card:hover { transform: translateY(-3px) rotate(-.5deg); }
-.sp-card:active { transform: scale(.97); }
-.sp-card::after { content: ''; position: absolute; right: -30px; top: -30px; width: 110px; height: 110px; border-radius: 50%; background: rgba(255, 255, 255, .15); }
-.sp-card .sp-ico { font-size: 42px; line-height: 1; margin-bottom: 6px; filter: drop-shadow(0 4px 6px rgba(0, 0, 0, .2)); animation: sp-bob 2.6s ease-in-out infinite; }
-.sp-card:nth-child(2n) .sp-ico { animation-delay: -1.3s; }
-.sp-card b { font-size: 17px; }
-.sp-card .sp-sub { font-size: 13px; opacity: .9; }
-.sp-card .sp-cost { margin-top: auto; padding-top: 8px; color: #fff; font-size: 13px; font-weight: 700; }
-.sp-new { position: absolute; top: 12px; right: 12px; z-index: 1; padding: 2px 8px; border-radius: 999px; background: #fff; color: #e11d48; font-size: 11px; font-weight: 800; font-style: normal; text-transform: uppercase; }
+.gc-card:hover { transform: translateY(-3px) rotate(-.5deg); }
+.gc-card:active { transform: scale(.97); }
+.gc-card::after { content: ''; position: absolute; right: -30px; top: -30px; width: 110px; height: 110px; border-radius: 50%; background: rgba(255, 255, 255, .15); }
+.gc-card .sp-ico { font-size: 42px; line-height: 1; margin-bottom: 6px; filter: drop-shadow(0 4px 6px rgba(0, 0, 0, .2)); animation: sp-bob 2.6s ease-in-out infinite; }
+.gc-card:nth-child(2n) .sp-ico { animation-delay: -1.3s; }
+.gc-card b { font-size: 17px; }
+.gc-card .sp-sub { font-size: 13px; opacity: .9; }
+.gc-card .sp-cost { margin-top: auto; padding-top: 8px; color: #fff; font-size: 13px; font-weight: 700; }
+.gc-card .sp-new { position: absolute; top: 12px; right: 12px; z-index: 1; padding: 2px 8px; border-radius: 999px; background: #fff; color: #e11d48; font-size: 11px; font-weight: 800; font-style: normal; text-transform: uppercase; }
 @keyframes sp-bob { 50% { transform: translateY(-5px) rotate(4deg); } }
 .sp-say { display: flex; align-items: center; gap: 8px; align-self: stretch; justify-content: center; font-size: 15px; animation: sp-in .3s ease-out; }
 .sp-say span { font-size: 26px; }
@@ -2629,3 +2629,4 @@ button:disabled, .btn:disabled { cursor: not-allowed; opacity: .55; }
 .arcade-hint { position: absolute; left: 50%; bottom: 18%; transform: translateX(-50%); padding: 10px 16px; border-radius: 999px; background: rgba(15, 23, 42, .72); color: #fff; font-weight: 700; font-size: 15px; pointer-events: none; white-space: nowrap; animation: sp-pulse .9s ease-in-out infinite alternate; }
 .sp-snd { white-space: nowrap; }
 @media (max-width: 600px) { .sp-intro .geo-globe { display: none; } .sp-bal { padding: 6px 10px; } }
+.wb-me { margin: 10px 0 0; padding: 8px 12px; border-radius: 12px; background: color-mix(in srgb, var(--accent, #6d4ee6) 10%, transparent); font-weight: 600; font-size: 14px; }

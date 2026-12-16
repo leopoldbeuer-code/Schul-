@@ -42,13 +42,7 @@ function sprintEnd() {
   if (r.score > 0 && typeof earn === 'function') setTimeout(() => earn(Math.min(8, 1 + Math.floor(r.right / 5)), `Kopfrechnen: ${r.score} Punkte`, null), 300);
   if (record && r.score > 0) setTimeout(() => confetti?.(70), 200);
   if (typeof earnTrophy === 'function') earnTrophy(r.right >= 25 ? 3 : r.right >= 15 ? 2 : r.right >= 8 ? 1 : 0, 'Kopfrechnen');
-  if (typeof isAccount === 'function' && isAccount() && state.klasse?.cls?.server) {
-    const g = `mathe-${sprint.level}`; sprint.result.clsState = 'loading';
-    ClassStore.rpc('submit_game_score', { pgame: g, pscore: Math.min(1000, r.score) })
-      .then(() => ClassStore.rpc('class_game_top', { pgame: g }))
-      .then((top) => { if (sprint.result) { sprint.result.cls = top || []; sprint.result.clsState = 'ok'; if (currentView === 'calc') renderCalc(); } })
-      .catch(() => { if (sprint.result) { sprint.result.clsState = 'off'; if (currentView === 'calc') renderCalc(); } });
-  }
+  { const res = sprint.result; if (typeof worldBoard === 'function') worldBoard(`mathe-${sprint.level}`, r.score, res, () => { if (sprint.result === res && currentView === 'calc') renderCalc(); }); }
   if (currentView === 'calc') renderCalc();
 }
 function sprintKey(k) {
@@ -94,9 +88,7 @@ function renderSprint() {
     res && el('div', { class: 'card sp-result' },
       el('div', { class: 'geo-res-score' }, String(res.score), el('span', {}, ' Punkte')),
       el('p', {}, `${res.right} richtig · ${res.wrong} falsch`, res.record ? el('b', { class: 'geo-rec' }, ' · Neuer Rekord! 🏆') : ''),
-      res.clsState !== 'none' && el('div', {}, el('h3', { class: 'mini' }, '🏫 Bestenliste deiner Klasse'),
-        res.clsState === 'loading' ? el('p', { class: 'muted small' }, 'Lädt …') : res.clsState === 'off' ? el('p', { class: 'muted small' }, 'Gerade nicht erreichbar.')
-          : el('ol', { class: 'rank-list' }, (res.cls || []).map((x, i) => el('li', { class: x.me ? 'me' : '' }, el('span', { class: 'rank-pos' }, ['🥇', '🥈', '🥉'][i] || `${i + 1}.`), el('span', { class: 'grow' }, x.name), el('b', {}, `${x.best} P.`)))))),
+      typeof worldBoardCard === 'function' ? worldBoardCard(res) : null),
     el('div', { class: 'card sp-card' },
       el('div', { class: 'row gap' }, el('h2', { class: 'grow' }, '⚡ Kopfrechnen-Sprint'), el('span', { class: 'geo-pts' }, `🏆 ${sprint.best[sprint.level] || 0}`)),
       el('p', { class: 'muted small' }, 'So viele Aufgaben wie möglich in 60 Sekunden. Mehrere richtige in Folge geben extra Punkte.'),
