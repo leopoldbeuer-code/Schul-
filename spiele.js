@@ -23,7 +23,7 @@ const SP_GAMES = [
   { id: 'tower', icon: '📚', name: 'Bücherturm', sub: 'Stapel die Bücher so hoch du kannst', c1: '#fb923c', c2: '#e11d48', isNew: true },
   { id: 'snake', icon: '🐍', name: 'Schlange', sub: 'Sammle Äpfel, stoß nirgends an', c1: '#4ade80', c2: '#059669' },
   { id: 'four', icon: '🔴', name: 'Vier in einer Reihe', sub: 'Steine einwerfen gegen Flix', c1: '#60a5fa', c2: '#1d4ed8' },
-  { id: 'ttt', icon: '⭕', name: 'Drei gewinnt', sub: 'Gegen Flix, drei in einer Reihe', c1: '#c084fc', c2: '#7c3aed' },
+  { id: 'ttt', icon: '⭕', name: 'Drei gewinnt', sub: 'Gegen Flix oder zu zweit, drei in einer Reihe', c1: '#c084fc', c2: '#7c3aed' },
   { id: 'memo', icon: '🃏', name: 'Memory', sub: 'Finde alle Paare', c1: '#f472b6', c2: '#db2777' },
 ];
 // Kleine Töne (ohne Dateien), abschaltbar
@@ -75,12 +75,13 @@ function renderSpiele() {
   const head = el('div', { class: 'card geo-intro sp-intro', style: '--c:#f59e0b' }, el('div', { class: 'geo-globe' }, '🕹️'),
     el('div', { class: 'grow' }, el('h2', {}, 'Spiele-Ecke'), el('p', { class: 'muted small' }, 'Zum Runterkommen! Jede Runde kostet 1 🏆. Trophäen gibt es in den Lernspielen ab 5 richtigen Antworten.')),
     el('div', { class: 'sp-bal' }, el('b', {}, String(spTrophies())), el('span', {}, '🏆')));
-  if (!g && sp.setup === 'memo') {
-    box.replaceChildren(el('div', { class: 'geo-head' }, el('button', { class: 'btn small-btn', onclick: () => { sp.setup = null; renderSpiele(); } }, '‹ Alle Spiele'), el('b', { class: 'grow' }, '🃏 Memory'), el('span', { class: 'geo-stats' }, `${spTrophies()} 🏆`)), memoSetupView());
+  if (!g && (sp.setup === 'memo' || sp.setup === 'ttt')) {
+    const info = SP_GAMES.find((x) => x.id === sp.setup);
+    box.replaceChildren(el('div', { class: 'geo-head' }, el('button', { class: 'btn small-btn', onclick: () => { sp.setup = null; renderSpiele(); } }, '‹ Alle Spiele'), el('b', { class: 'grow' }, `${info.icon} ${info.name}`), el('span', { class: 'geo-stats' }, `${spTrophies()} 🏆`)), sp.setup === 'memo' ? memoSetupView() : tttSetupView());
     return;
   }
   if (!g) {
-    const cards = SP_GAMES.map((x) => el('button', { class: 'gc-card', style: `--c1:${x.c1};--c2:${x.c2}`, onclick: () => { if (x.id === 'memo') { sp.setup = 'memo'; renderSpiele(); } else spStart(x.id); } },
+    const cards = SP_GAMES.map((x) => el('button', { class: 'gc-card', style: `--c1:${x.c1};--c2:${x.c2}`, onclick: () => { if (x.id === 'memo' || x.id === 'ttt') { sp.setup = x.id; renderSpiele(); } else spStart(x.id); } },
       x.isNew ? el('i', { class: 'sp-new' }, 'neu') : null,
       el('span', { class: 'sp-ico' }, x.icon), el('b', {}, x.name), el('span', { class: 'sp-sub' }, x.sub),
       el('span', { class: 'sp-cost' }, `${SP_COST} 🏆`, sp.wins[x.id] ? ` · ${sp.wins[x.id]}× gewonnen` : (x.id === 'memo' ? sp.best.memo2 : sp.best[x.id]) ? ` · Rekord ${x.id === 'memo' ? sp.best.memo2 : sp.best[x.id]}` : '')));
@@ -106,7 +107,19 @@ function renderSpiele() {
 const TTT_LINES = [[0, 1, 2], [3, 4, 5], [6, 7, 8], [0, 3, 6], [1, 4, 7], [2, 5, 8], [0, 4, 8], [2, 4, 6]];
 const tttWin = (b) => { for (const [a, c, d] of TTT_LINES) if (b[a] && b[a] === b[c] && b[a] === b[d]) return b[a]; return b.every(Boolean) ? 'draw' : null; };
 const tttLine = (b) => TTT_LINES.find(([a, c, d]) => b[a] && b[a] === b[c] && b[a] === b[d]) || [];
-function tttNew() { sp.game.b = Array(9).fill(''); sp.game.turn = 'X'; sp.game.first = Math.random() < 0.5 ? 'X' : 'O'; if (sp.game.first === 'O') tttAi(); }
+function tttNew() {
+  const g = sp.game; g.b = Array(9).fill(''); g.mode = sp.tttMode; g.duo = g.mode === 'duo';
+  g.first = Math.random() < 0.5 ? 'X' : 'O'; g.turn = g.duo ? g.first : 'X';
+  if (!g.duo && g.first === 'O') tttAi();
+}
+// Auswahl vor dem Spiel: leichter Bot, schwerer Bot oder zu zweit auf einem Gerät
+sp.tttMode = (() => { const v = localStorage.getItem('schulplaner.ttt'); return ['easy', 'hard', 'duo'].includes(v) ? v : 'easy'; })();
+function tttSetupView() {
+  const opt = (id, icon, name, sub) => el('button', { class: `memo-opt ${sp.tttMode === id ? 'on' : ''}`, onclick: () => { sp.tttMode = id; localStorage.setItem('schulplaner.ttt', id); renderSpiele(); } }, el('b', {}, `${icon} ${name}`), el('span', {}, sub));
+  return el('div', { class: 'card memo-setup' }, el('h3', {}, 'Gegen wen spielst du?'),
+    el('div', { class: 'memo-opts' }, opt('easy', '🙂', 'Flix leicht', 'Flix macht auch mal Fehler'), opt('hard', '😈', 'Flix schwer', 'Flix spielt perfekt'), opt('duo', '👥', 'Zu zweit', 'Gegen einen Mitschüler, auf diesem Gerät')),
+    el('button', { class: 'btn primary memo-go', disabled: spTrophies() < SP_COST, onclick: () => { sp.setup = null; spStart('ttt'); } }, spTrophies() < SP_COST ? 'Dir fehlt 1 🏆' : `Los geht's (${SP_COST} 🏆)`));
+}
 function tttBest(b, me) {
   const w = tttWin(b); if (w) return { s: w === 'O' ? 10 : w === 'X' ? -10 : 0 };
   let best = { s: me === 'O' ? -99 : 99, i: -1 };
@@ -117,16 +130,30 @@ function tttBest(b, me) {
 function tttAi() {
   const g = sp.game, free = g.b.map((v, i) => (v ? -1 : i)).filter((i) => i >= 0);
   if (!free.length) return;
-  const i = sp.level === 'schwer' || Math.random() < 0.45 ? tttBest(g.b, 'O').i : free[Math.floor(Math.random() * free.length)];
+  const i = (g.mode ? g.mode === 'hard' : sp.level === 'schwer') || Math.random() < 0.45 ? tttBest(g.b, 'O').i : free[Math.floor(Math.random() * free.length)];
   g.b[i] = 'O'; g.turn = 'X'; g.lastO = i; sfx('pop');
   if (Math.random() < 0.35) spSay('move');
 }
-function tttCheck() { const w = tttWin(sp.game.b); if (w) { sp.game.line = tttLine(sp.game.b); if (w !== 'draw') spSay(w === 'X' ? 'win' : 'lose'); else sp.game.say = 'Unentschieden! Wir sind gleich gut 🤝'; } if (w) spEnd(w === 'X' ? '🎉 Du hast gewonnen!' : w === 'O' ? '🦊 Flix hat gewonnen.' : '🤝 Unentschieden.', w === 'X'); return !!w; }
+function tttCheck() {
+  const g = sp.game, w = tttWin(g.b); if (!w) return false;
+  g.line = tttLine(g.b);
+  if (g.duo) {
+    g.say = null; if (w !== 'draw') { confetti?.(60); }
+    spEnd(w === 'X' ? '🎉 Spieler ✕ hat gewonnen!' : w === 'O' ? '🎉 Spieler ◯ hat gewonnen!' : '🤝 Unentschieden.', false);
+    return true;
+  }
+  if (w !== 'draw') spSay(w === 'X' ? 'win' : 'lose'); else g.say = 'Unentschieden! Wir sind gleich gut 🤝';
+  spEnd(w === 'X' ? '🎉 Du hast gewonnen!' : w === 'O' ? '🦊 Flix hat gewonnen.' : '🤝 Unentschieden.', w === 'X'); return true;
+}
 function tttView() {
   const g = sp.game;
-  return el('div', { class: 'card sp-play' }, el('p', { class: 'muted small sp-hint' }, g.over ? '' : 'Du bist ✕, Flix ist ◯.'),
+  const hint = g.duo ? el('div', { class: 'memo-score' }, el('span', { class: `memo-pl ${!g.over && g.turn === 'X' ? 'on' : ''}` }, '✕ Spieler 1'), el('span', { class: 'muted small' }, g.over ? '' : 'ist dran'), el('span', { class: `memo-pl ${!g.over && g.turn === 'O' ? 'on' : ''}` }, '◯ Spieler 2'))
+    : el('p', { class: 'muted small sp-hint' }, g.over ? '' : `Du bist ✕, Flix ist ◯ (${g.mode === 'hard' ? 'schwer' : 'leicht'}).`);
+  return el('div', { class: 'card sp-play' }, hint,
     el('div', { class: 'ttt' }, g.b.map((v, i) => el('button', { class: `ttt-c ${v ? `on ${v}` : ''} ${(g.line || []).includes(i) ? 'win' : ''} ${g.lastO === i || g.lastX === i ? 'pop' : ''}`, 'aria-label': `Feld ${i + 1}`, disabled: !!v || g.over, onclick: () => {
-      if (g.over || g.b[i] || g.turn !== 'X') return;
+      if (g.over || g.b[i]) return;
+      if (g.duo) { const me = g.turn; g.b[i] = me; g.lastX = me === 'X' ? i : null; g.lastO = me === 'O' ? i : null; buzz?.(5); sfx('tap'); if (!tttCheck()) { g.turn = me === 'X' ? 'O' : 'X'; renderSpiele(); } return; }
+      if (g.turn !== 'X') return;
       g.b[i] = 'X'; g.lastX = i; g.lastO = null; buzz?.(5); sfx('tap');
       if (!tttCheck()) { g.turn = 'O'; renderSpiele(); setTimeout(() => { if (sp.game !== g) return; tttAi(); if (!tttCheck()) renderSpiele(); }, 350); }
     } }, v === 'X' ? '✕' : v === 'O' ? '◯' : ''))));
@@ -405,7 +432,7 @@ function flyLoop() {
   const g = sp.game; if (!g || g.id !== 'fly' || g.over) return;
   if (currentView !== 'spiele') { g.paused = true; return; }
   g.t++; g.vy = Math.min(g.vy + 0.34, 9); g.y += g.vy;
-  if (g.t % Math.round(95 / (g.speed / 2.1)) === 1) { const top = 60 + Math.random() * (FLY_H - 120 - g.gap - 40); g.pipes.push({ x: FLY_W + 30, top, passed: false }); }
+  if (g.t % Math.round(95 / (g.speed / 2.1)) === 1) { const top = 60 + Math.random() * (FLY_H - 120 - g.gap - 40); g.pipes.push({ x: FLY_W + 30, top, passed: false, c: (g.pipeN = (g.pipeN || 0) + 1) }); }
   for (const p of g.pipes) p.x -= g.speed;
   g.pipes = g.pipes.filter((p) => p.x > -70);
   g.clouds.forEach((c) => { c[0] -= g.speed * 0.25; if (c[0] < -60) c[0] = FLY_W + 40; });
@@ -429,7 +456,7 @@ function flyDraw() {
   ctx.fillStyle = sky; ctx.fillRect(0, 0, FLY_W, FLY_H);
   ctx.fillStyle = 'rgba(255,255,255,.9)';
   for (const [x, y] of g.clouds) { ctx.beginPath(); ctx.arc(x, y, 16, 0, 7); ctx.arc(x + 18, y - 8, 20, 0, 7); ctx.arc(x + 38, y, 15, 0, 7); ctx.fill(); }
-  for (const p of g.pipes) { flyPencil(ctx, p.x, 0, p.top, true); flyPencil(ctx, p.x, p.top + g.gap, FLY_H - 30 - p.top - g.gap, false); }
+  for (const p of g.pipes) { flyPencil(ctx, p.x, 0, p.top, true, p.c); flyPencil(ctx, p.x, p.top + g.gap, FLY_H - 30 - p.top - g.gap, false, p.c + 2); }
   ctx.fillStyle = '#86efac'; ctx.fillRect(0, FLY_H - 30, FLY_W, 30); ctx.fillStyle = '#4ade80';
   for (let x = -((g.t * g.speed) % 24); x < FLY_W; x += 24) ctx.fillRect(x, FLY_H - 30, 12, 6);
   ctx.save(); ctx.translate(90, g.y); ctx.rotate(Math.max(-0.5, Math.min(0.9, g.vy / 12)));
@@ -438,9 +465,9 @@ function flyDraw() {
   ctx.strokeText(String(g.score), FLY_W / 2, 58); ctx.fillText(String(g.score), FLY_W / 2, 58);
 }
 // Ein Buntstift als Hindernis (Spitze zeigt zur Lücke)
-function flyPencil(ctx, x, y, h, down) {
+function flyPencil(ctx, x, y, h, down, n = 0) {
   if (h <= 0) return;
-  const w = 52, tip = 26, cols = ['#f43f5e', '#f59e0b', '#8b5cf6', '#10b981', '#3b82f6'], c = cols[Math.abs(Math.round(x * 7 + h)) % cols.length];
+  const w = 52, tip = 26, cols = ['#f43f5e', '#f59e0b', '#8b5cf6', '#10b981', '#3b82f6'], c = cols[n % cols.length];
   const bodyY = down ? y : y + tip, bodyH = h - tip;
   ctx.fillStyle = c; ctx.fillRect(x, bodyY, w, bodyH);
   ctx.fillStyle = 'rgba(255,255,255,.25)'; ctx.fillRect(x + 6, bodyY, 8, bodyH);

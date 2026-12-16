@@ -562,6 +562,25 @@ $$('.tabbar button[data-view]').forEach((b) => b.addEventListener('click', () =>
 $('#settings-btn').addEventListener('click', () => showView('settings'));
 $$('.extra-btn').forEach((b) => b.addEventListener('click', () => showView(b.dataset.go)));
 // Gutschein-Codes (Beta: zum Testen; vor dem Start entfernen)
+// Fragen-Gedächtnis: über Runden hinweg kommen erst alle Fragen dran, bevor sich eine wiederholt.
+// In einer Runde wiederholt sich nie etwas. Gespeichert werden nur kurze Prüfsummen.
+const QH_KEY = 'schulplaner.qhist';
+function qhHash(s) { let h = 5381; for (let i = 0; i < s.length; i++) h = ((h * 33) ^ s.charCodeAt(i)) >>> 0; return h.toString(36); }
+function qhPick(id, gen, keyOf, seen) {
+  let all = {}; try { all = JSON.parse(localStorage.getItem(QH_KEY)) || {}; } catch (e) { all = {}; }
+  let hist = all[id] || [], q, key, k = 0;
+  const used = (x) => seen.includes(x) || hist.includes(qhHash(x));
+  do { q = gen(); key = keyOf(q); k++; } while (k < 200 && used(key));
+  if (used(key)) {
+    // Alle Fragen waren schon mal dran: Gedächtnis von vorn, nur die aktuelle Runde bleibt gesperrt
+    hist = seen.map(qhHash); k = 0;
+    do { q = gen(); key = keyOf(q); k++; } while (k < 200 && seen.includes(key));
+    if (seen.includes(key)) return null;
+  }
+  hist.push(qhHash(key)); if (hist.length > 250) hist.splice(0, hist.length - 250); all[id] = hist;
+  try { localStorage.setItem(QH_KEY, JSON.stringify(all)); } catch (e) { /* voll: egal */ }
+  return { q, key };
+}
 const VOUCHERS = { 'LEOPOLD': 200, 'DANKEWQ5TS': 200 };
 $('#redeem-btn').addEventListener('click', () => {
   const code = $('#redeem-code').value.trim().toUpperCase();

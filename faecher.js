@@ -164,10 +164,9 @@ function renderFach(subj) {
   if (r.result) { box.replaceChildren(head, fqResult(subj, m)); return; }
   if (!r.q) {
     // Jede Frage nur einmal pro Runde
-    let q, k = 0, key;
-    do { q = m.make(); key = `${q.text}|${q.ans}`; k++; } while (k < 120 && r.seen.includes(key));
-    if (r.seen.includes(key)) { r.total = r.n; fqFinish(subj, m); renderFach(subj); return; } // keine neuen Fragen mehr
-    r.seen.push(key); r.q = q; r.t0 = Date.now();
+    const got = qhPick(`fq:${subj}:${modeId}`, m.make, (x) => `${x.text}|${x.ans}`, r.seen);
+    if (!got) { r.total = r.n; fqFinish(subj, m); renderFach(subj); return; } // keine neuen Fragen mehr
+    r.seen.push(got.key); r.q = got.q; r.t0 = Date.now();
   }
   const q = r.q, fb = el('div', { class: 'geo-fb' });
   const opts = el('div', { class: `geo-opts ${q.long || q.opts.length === 2 ? 'one-col' : ''}` }, q.opts.map((o) => el('button', { class: 'geo-opt', onclick: (e) => {

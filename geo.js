@@ -128,10 +128,16 @@ const geoShuffle = (a) => { const b = [...a]; for (let i = b.length - 1; i > 0; 
 const geoBig = () => GEO_EU.countries.filter((c) => c.area >= 30);
 
 function geoNewQuestion() {
-  const last = geo.q;
+  const m = geo.mode, seen = geo.round ? (geo.round.seen = geo.round.seen || []) : [];
+  if (geo.q && !seen.includes(geo.q.key)) seen.push(geo.q.key);
+  const got = qhPick(`geo:${m}`, geoMakeQuestion, (x) => x.key, seen) || { q: geoMakeQuestion() };
+  if (geo.round) seen.push(got.q.key);
+  geo.q = got.q; geo.locked = false;
+}
+function geoMakeQuestion() {
   const m = geo.mode;
-  let q, tries = 0;
-  do {
+  let q;
+  {
     if (m === 'find') { const c = geoPick(geoBig()); q = { kind: 'map', key: c.id, text: `Wo liegt ${c.de}?`, country: c.id }; }
     else if (m === 'cap') {
       const c = geoPick(GEO_EU.countries);
@@ -140,13 +146,13 @@ function geoNewQuestion() {
         q = { kind: 'mc', key: c.id, text: `Was ist die Hauptstadt von ${c.de}?`, ans: c.cap, opts: geoShuffle([c.cap, ...wrong]), country: c.id, info: `${c.cap} ist die Hauptstadt von ${c.de}.` };
       } else {
         const wrong = geoShuffle(GEO_EU.countries.filter((x) => x.id !== c.id && x.cap !== c.cap)).slice(0, 3).map((x) => x.de);
-        q = { kind: 'mc', key: c.id + 'r', text: `${c.cap} ist die Hauptstadt von …?`, ans: c.de, opts: geoShuffle([c.de, ...wrong]), country: c.id, hideMap: true, info: `${c.cap} ist die Hauptstadt von ${c.de}.` };
+        q = { kind: 'mc', key: c.id, rev: true, text: `${c.cap} ist die Hauptstadt von …?`, ans: c.de, opts: geoShuffle([c.de, ...wrong]), country: c.id, hideMap: true, info: `${c.cap} ist die Hauptstadt von ${c.de}.` };
       }
     } else if (m === 'flag' || m === 'flageu') {
       const pool = m === 'flageu' ? GEO_EU.countries.map((c) => geoW(geoEuA2(c))).filter(Boolean).filter((c) => c.a2 !== 'VA' || Math.random() < 0.5) : geoFlagPool();
       const c = geoPick(pool), wrong = geoShuffle(pool.filter((x) => x.a2 !== c.a2)).slice(0, 3);
       if (Math.random() < 0.75) q = { kind: 'mc', key: c.a2, text: 'Zu welchem Land gehört diese Flagge?', flag: geoFlag(c.a2), ans: c.de, opts: geoShuffle([c.de, ...wrong.map((x) => x.de)]), info: `Das ist die Flagge von ${c.de}.` };
-      else q = { kind: 'mc', key: c.a2 + 'r', text: `Welche Flagge gehört zu ${c.de}?`, flagOpts: true, ans: geoFlag(c.a2), opts: geoShuffle([c.a2, ...wrong.map((x) => x.a2)]).map(geoFlag), info: `So sieht die Flagge von ${c.de} aus.` };
+      else q = { kind: 'mc', key: c.a2, rev: true, text: `Welche Flagge gehört zu ${c.de}?`, flagOpts: true, ans: geoFlag(c.a2), opts: geoShuffle([c.a2, ...wrong.map((x) => x.a2)]).map(geoFlag), info: `So sieht die Flagge von ${c.de} aus.` };
       if (m === 'flageu') { const eu = GEO_EU.countries.find((x) => x.de === c.de); if (eu) { q.country = eu.id; q.hideMap = true; } }
     } else if (m === 'shape') {
       const pool = geoShapePool(), c = geoPick(pool);
@@ -161,7 +167,7 @@ function geoNewQuestion() {
         q = { kind: 'mc', key: a2, text: `Was ist die Hauptstadt von ${land}?`, flag: geoFlag(a2), small: true, ans: cap, opts: geoShuffle([cap, ...wrong]), info: `${cap} ist die Hauptstadt von ${land}.` };
       } else {
         const wrong = geoShuffle(GEO_CAPW.filter((x) => x[0] !== a2)).slice(0, 3).map((x) => geoW(x[0])?.de || x[0]);
-        q = { kind: 'mc', key: a2 + 'r', text: `${cap} ist die Hauptstadt von …?`, ans: land, opts: geoShuffle([land, ...wrong]), info: `${cap} ist die Hauptstadt von ${land} ${geoFlag(a2)}.` };
+        q = { kind: 'mc', key: a2, rev: true, text: `${cap} ist die Hauptstadt von …?`, ans: land, opts: geoShuffle([land, ...wrong]), info: `${cap} ist die Hauptstadt von ${land} ${geoFlag(a2)}.` };
       }
     } else if (m === 'tz') {
       const [city, off] = geoPick(GEO_TZ), h = 8 + Math.floor(Math.random() * 11);
@@ -178,10 +184,8 @@ function geoNewQuestion() {
       const [t, a, w] = geoPick(m === 'rivers' ? GEO_RIVERS : GEO_FACTS);
       q = { kind: 'mc', key: t, text: t, ans: a, opts: geoShuffle([a, ...w]), info: `Richtig ist: ${a}.` };
     }
-    tries = (tries || 0) + 1;
-  } while (tries < 150 && ((last && q.key === last.key) || (geo.round?.seen || []).includes(q.key)));
-  if (geo.round) { geo.round.seen = geo.round.seen || []; geo.round.seen.push(q.key); }
-  geo.q = q; geo.locked = false;
+  }
+  return q;
 }
 function geoMapSvg(opts = {}) {
   const { W, H, bg, countries } = GEO_EU;
@@ -292,7 +296,7 @@ function renderGeografie() {
       });
       // Zoomen, damit kleine Länder gut zu treffen sind
       mapBox.append(el('div', { class: 'geo-zoom' },
-        el('button', { class: 'icon-btn', 'aria-label': 'Vergrößern', onclick: (e) => { e.stopPropagation(); geo.zoom = Math.min(4, geo.zoom * 1.5); drawMapKeep(); } }, '＋'),
+        el('button', { class: 'icon-btn', 'aria-label': 'Vergrößern', onclick: (e) => { e.stopPropagation(); geo.zoom = Math.min(6, geo.zoom * 1.5); drawMapKeep(); } }, '＋'),
         el('button', { class: 'icon-btn', 'aria-label': 'Verkleinern', onclick: (e) => { e.stopPropagation(); geo.zoom = Math.max(1, geo.zoom / 1.5); if (geo.zoom === 1) geo.cx = geo.cy = null; drawMapKeep(); } }, '－')));
       const drawMapKeep = () => { const z = mapBox.querySelector('.geo-zoom'); drawMap(); mapBox.append(z); };
       geoPan(mapBox, drawMapKeep);
@@ -317,19 +321,51 @@ function renderGeografie() {
   box.replaceChildren(head, banner, el('div', { class: `geo-play ${mapBox ? 'with-map' : ''} ${q.kind === 'map' ? 'map-only' : ''}` },
     mapBox, (opts || q.kind === 'map') && el('div', { class: 'card geo-q' }, visual, opts, fb)));
 }
-// Karte mit dem Finger verschieben (wenn vergrößert)
+// Karte mit dem Finger verschieben (wenn vergrößert) und mit zwei Fingern zoomen
 function geoPan(box, redraw) {
-  let start = null, moved = false;
-  box.addEventListener('pointerdown', (e) => { if (geo.zoom <= 1 || e.target.closest('.geo-zoom')) return; start = { x: e.clientX, y: e.clientY, cx: geo.cx ?? GEO_EU.W / 2, cy: geo.cy ?? GEO_EU.H / 2 }; moved = false; });
+  let start = null, moved = false, pinch = null;
+  const pts = new Map(), W = GEO_EU.W, H = GEO_EU.H;
+  const view = () => { const r = box.getBoundingClientRect(), z = geo.zoom, cx = geo.cx ?? W / 2, cy = geo.cy ?? H / 2, vw = W / z, vh = H / z; return { r, vx: Math.max(0, Math.min(W - vw, cx - vw / 2)), vy: Math.max(0, Math.min(H - vh, cy - vh / 2)), k: vw / r.width }; };
+  // Zoomen um einen Punkt auf dem Bildschirm, so dass dieser Punkt unter dem Finger bleibt
+  const zoomAt = (z, px, py, base) => {
+    const nz = Math.max(1, Math.min(6, z));
+    const { r, vx, vy, k } = base || view();
+    const mx = vx + (px - r.left) * k, my = vy + (py - r.top) * (H / geo.zoom) / r.height;
+    const nvw = W / nz, nvh = H / nz;
+    geo.zoom = nz;
+    if (nz === 1) { geo.cx = geo.cy = null; } else { geo.cx = mx - (px - r.left) / r.width * nvw + nvw / 2; geo.cy = my - (py - r.top) / r.height * nvh + nvh / 2; }
+    redraw();
+  };
+  box.addEventListener('pointerdown', (e) => {
+    if (e.target.closest('.geo-zoom')) return;
+    pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (pts.size === 2) {
+      const [p1, p2] = [...pts.values()];
+      pinch = { d: Math.hypot(p1.x - p2.x, p1.y - p2.y) || 1, z: geo.zoom }; start = null; moved = true;
+      return;
+    }
+    if (geo.zoom <= 1) return;
+    start = { x: e.clientX, y: e.clientY, cx: geo.cx ?? W / 2, cy: geo.cy ?? H / 2 }; moved = false;
+  });
   box.addEventListener('pointermove', (e) => {
+    if (pts.has(e.pointerId)) pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (pinch && pts.size >= 2) {
+      const [p1, p2] = [...pts.values()];
+      const d = Math.hypot(p1.x - p2.x, p1.y - p2.y);
+      const nz = Math.max(1, Math.min(6, pinch.z * d / pinch.d));
+      if (Math.abs(nz - geo.zoom) > 0.02) zoomAt(nz, (p1.x + p2.x) / 2, (p1.y + p2.y) / 2);
+      return;
+    }
     if (!start) return;
-    const r = box.getBoundingClientRect(), k = GEO_EU.W / geo.zoom / r.width;
+    const r = box.getBoundingClientRect(), k = W / geo.zoom / r.width;
     const dx = (e.clientX - start.x) * k, dy = (e.clientY - start.y) * k;
     if (Math.abs(dx) + Math.abs(dy) > 6) moved = true;
     if (moved) { geo.cx = start.cx - dx; geo.cy = start.cy - dy; redraw(); }
   });
-  const end = () => { start = null; };
-  box.addEventListener('pointerup', end); box.addEventListener('pointercancel', end);
+  const end = (e) => { pts.delete(e.pointerId); if (pts.size < 2) pinch = null; if (!pts.size) start = null; };
+  box.addEventListener('pointerup', end); box.addEventListener('pointercancel', end); box.addEventListener('pointerleave', end);
+  // Am Computer: Trackpad-Zoom oder Strg + Mausrad
+  box.addEventListener('wheel', (e) => { if (!e.ctrlKey) return; e.preventDefault(); zoomAt(geo.zoom * (e.deltaY < 0 ? 1.25 : 0.8), e.clientX, e.clientY); }, { passive: false });
   box.addEventListener('click', (e) => { if (moved) { e.stopImmediatePropagation(); moved = false; } }, true);
 }
 // Aufsagen: Land zeigen, Hauptstadt im Kopf sagen, aufdecken, selbst bewerten
