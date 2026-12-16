@@ -23,6 +23,14 @@ const DE_KOMMA = [
   ['Wir spielen Fußball und Basketball.', 'Wir spielen Fußball, und Basketball.', 'Zwischen zwei Wörtern mit „und“ steht kein Komma.'],
   ['Das Buch, das du mir geliehen hast, ist spannend.', 'Das Buch das du mir geliehen hast, ist spannend.', 'Ein Relativsatz wird vorne und hinten mit Komma abgetrennt.'],
   ['Ich weiß nicht, ob er kommt.', 'Ich weiß nicht ob er kommt.', 'Vor „ob“ steht ein Komma (Nebensatz).'],
+  ["Ja, ich komme mit.", "Ja ich komme mit.", "Nach „Ja“ oder „Nein“ am Satzanfang steht ein Komma."],
+  ["Mein Bruder, ein großer Fan, war im Stadion.", "Mein Bruder ein großer Fan, war im Stadion.", "Ein Einschub (Apposition) wird mit Kommas abgetrennt."],
+  ["Sie lachte, denn der Film war lustig.", "Sie lachte denn der Film war lustig.", "Vor „denn“ steht ein Komma."],
+  ["Ich gehe nach Hause, sobald es dunkel wird.", "Ich gehe nach Hause sobald es dunkel wird.", "Vor „sobald“ steht ein Komma (Nebensatz)."],
+  ["Wir fahren nicht ans Meer, sondern in die Berge.", "Wir fahren nicht ans Meer sondern in die Berge.", "Vor „sondern“ steht ein Komma."],
+  ["Weil ich müde war, ging ich früh schlafen.", "Weil ich müde war ging ich früh schlafen.", "Nach einem Nebensatz am Anfang kommt ein Komma."],
+  ["Oh, das ist aber schön!", "Oh das ist aber schön!", "Ein Ausruf am Satzanfang wird mit Komma abgetrennt."],
+  ["Am Montag, dem 3. Mai, haben wir frei.", "Am Montag, dem 3. Mai haben wir frei.", "Ein nachgestelltes Datum wird vorne und hinten abgetrennt."],
 ];
 const DE_WORTARTEN = ['Nomen', 'Verb', 'Adjektiv', 'Artikel', 'Pronomen', 'Präposition', 'Konjunktion', 'Adverb'];
 const DE_WA = [

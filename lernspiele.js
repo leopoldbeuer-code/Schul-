@@ -36,6 +36,13 @@ const DE_GROSS = [
   ['Sie spricht gut Englisch.', 'Sie spricht gut englisch.', 'Sprachen als Nomen (Was spricht sie?) schreibt man groß.'],
   ['Ich habe nichts Neues gehört.', 'Ich habe nichts neues gehört.', 'Nach „nichts“ wird das Adjektiv großgeschrieben.'],
   ['Das Rot der Ampel leuchtet.', 'Das rot der Ampel leuchtet.', 'Mit Artikel wird die Farbe zum Nomen.'],
+  ["Am Morgen gehe ich joggen.", "Am morgen gehe ich joggen.", "Nach „am“ wird „Morgen“ zum Nomen: groß."],
+  ["Heute Abend schauen wir einen Film.", "Heute abend schauen wir einen Film.", "Tageszeiten nach heute, gestern, morgen schreibt man groß."],
+  ["Wir gehen montags zum Training.", "Wir gehen Montags zum Training.", "Wochentage mit -s sind Adverbien: klein."],
+  ["Das Schwimmen macht mir Spaß.", "Das schwimmen macht mir Spaß.", "Mit Artikel wird das Verb zum Nomen: groß."],
+  ["Sie hat etwas Neues gelernt.", "Sie hat etwas neues gelernt.", "Nach „etwas“ wird das Adjektiv zum Nomen: groß."],
+  ["Wir fahren in die Schweiz.", "Wir fahren in die schweiz.", "Namen von Ländern schreibt man groß."],
+  ["Er kam gestern spät nach Hause.", "Er kam Gestern spät nach Hause.", "„gestern“ ist ein Adverb: klein."],
 ];
 const DE_SATZGLIEDER = ['Subjekt', 'Prädikat', 'Akkusativobjekt', 'Dativobjekt', 'Adverbiale Bestimmung'];
 const DE_SATZGLIED = [
@@ -44,12 +51,28 @@ const DE_SATZGLIED = [
   ['Er hilft *seinem Bruder*.', 'Dativobjekt'], ['Tom sucht *seinen Schlüssel*.', 'Akkusativobjekt'], ['Die Kinder spielen *im Garten*.', 'Adverbiale Bestimmung'],
   ['Morgen *schreiben* wir einen Test.', 'Prädikat'], ['Das Paket gehört *dem Nachbarn*.', 'Dativobjekt'], ['Den Kuchen hat *Mama* gebacken.', 'Subjekt'],
   ['Sie bleibt *wegen des Regens* drinnen.', 'Adverbiale Bestimmung'],
+  ["*Meine Schwester* spielt Klavier.", "Subjekt"],
+  ["Tom *schenkt* seiner Mutter Blumen.", "Prädikat"],
+  ["Tom schenkt *seiner Mutter* Blumen.", "Dativobjekt"],
+  ["Tom schenkt seiner Mutter *Blumen*.", "Akkusativobjekt"],
+  ["Wir treffen uns *um drei Uhr*.", "Adverbiale Bestimmung"],
+  ["*Im Sommer* fahren wir ans Meer.", "Adverbiale Bestimmung"],
+  ["Der Lehrer hilft *dem Schüler*.", "Dativobjekt"],
+  ["*Die Katze* schläft auf dem Sofa.", "Subjekt"],
 ];
 const DE_ZEITEN = ['Präsens', 'Präteritum', 'Perfekt', 'Plusquamperfekt', 'Futur I'];
 const DE_ZEIT = [
   ['Ich spiele Fußball.', 'Präsens'], ['Wir gingen ins Kino.', 'Präteritum'], ['Sie hat ein Buch gelesen.', 'Perfekt'], ['Er hatte schon gegessen.', 'Plusquamperfekt'],
   ['Ich werde dich anrufen.', 'Futur I'], ['Du bist nach Hause gelaufen.', 'Perfekt'], ['Der Zug kam zu spät.', 'Präteritum'], ['Wir waren schon gegangen.', 'Plusquamperfekt'],
   ['Morgen wird es regnen.', 'Futur I'], ['Sie lacht laut.', 'Präsens'], ['Ihr dachtet lange nach.', 'Präteritum'], ['Es hat die ganze Nacht geschneit.', 'Perfekt'],
+  ["Morgen werde ich ausschlafen.", "Futur I"],
+  ["Er las ein spannendes Buch.", "Präteritum"],
+  ["Wir sind nach Hause gelaufen.", "Perfekt"],
+  ["Sie hatte den Bus verpasst.", "Plusquamperfekt"],
+  ["Die Kinder spielen im Garten.", "Präsens"],
+  ["Ich habe meine Hausaufgaben gemacht.", "Perfekt"],
+  ["Du wirst das schaffen.", "Futur I"],
+  ["Nachdem wir gegessen hatten, gingen wir spazieren. (erster Teil)", "Plusquamperfekt"],
 ];
 const DE_PASSIV = [
   ['Der Hund beißt den Mann.', 'Der Mann wird von dem Hund gebissen.', ['Der Mann wurde von dem Hund gebissen.', 'Der Hund wird von dem Mann gebissen.']],
@@ -60,6 +83,13 @@ const DE_PASSIV = [
   ['Viele Menschen besuchen das Museum.', 'Das Museum wird von vielen Menschen besucht.', ['Das Museum wurde von vielen Menschen besucht.', 'Das Museum besucht viele Menschen.']],
   ['Der Wind hat den Baum umgeweht.', 'Der Baum ist von dem Wind umgeweht worden.', ['Der Baum wurde von dem Wind umgeweht.', 'Der Baum wird von dem Wind umgeweht.']],
   ['Oma backt einen Kuchen.', 'Ein Kuchen wird von Oma gebacken.', ['Ein Kuchen wurde von Oma gebacken.', 'Ein Kuchen ist von Oma gebacken worden.']],
+  ["Die Lehrerin lobt den Schüler.", "Der Schüler wird von der Lehrerin gelobt.", ["Der Schüler wurde von der Lehrerin gelobt.", "Die Lehrerin wird von dem Schüler gelobt.", "Der Schüler ist gelobt."]],
+  ["Der Bäcker backte das Brot.", "Das Brot wurde von dem Bäcker gebacken.", ["Das Brot wird von dem Bäcker gebacken.", "Das Brot hat der Bäcker gebacken.", "Der Bäcker wurde gebacken."]],
+  ["Die Kinder bemalen die Wand.", "Die Wand wird von den Kindern bemalt.", ["Die Wand wurde von den Kindern bemalt.", "Die Kinder werden bemalt.", "Die Wand ist bemalt worden."]],
+  ["Der Hausmeister hat die Tür repariert.", "Die Tür ist von dem Hausmeister repariert worden.", ["Die Tür wurde von dem Hausmeister repariert.", "Die Tür wird repariert.", "Der Hausmeister ist repariert worden."]],
+  ["Man schließt die Schule um 17 Uhr.", "Die Schule wird um 17 Uhr geschlossen.", ["Die Schule wurde um 17 Uhr geschlossen.", "Man wird die Schule schließen.", "Die Schule schließt um 17 Uhr."]],
+  ["Der Arzt untersuchte das Kind.", "Das Kind wurde von dem Arzt untersucht.", ["Das Kind wird von dem Arzt untersucht.", "Der Arzt wurde untersucht.", "Das Kind hat untersucht."]],
+  ["Die Polizei sucht den Dieb.", "Der Dieb wird von der Polizei gesucht.", ["Der Dieb wurde von der Polizei gesucht.", "Die Polizei wird gesucht.", "Der Dieb sucht die Polizei."]],
 ];
 const DE_REDE = [
   ['Sie sagte: „Ich komme morgen.“', 'Sie sagte „Ich komme morgen.“', 'Vor der wörtlichen Rede steht ein Doppelpunkt.'],
@@ -69,6 +99,13 @@ const DE_REDE = [
   ['Mama rief: „Das Essen ist fertig!“', 'Mama rief, „Das Essen ist fertig!“', 'Vor der wörtlichen Rede: Doppelpunkt, kein Komma.'],
   ['„Pass auf!“, rief der Trainer.', '„Pass auf!“ rief der Trainer.', 'Nach den Anführungszeichen kommt ein Komma, auch nach „!“.'],
   ['Er fragte: „Wie spät ist es?“', 'Er fragte: „Wie spät ist es“?', 'Das Fragezeichen gehört zur wörtlichen Rede, also in die Anführungszeichen.'],
+  ["„Ich komme gleich“, rief Mia.", "„Ich komme gleich“ rief Mia.", "Nach der wörtlichen Rede folgt ein Komma vor dem Begleitsatz."],
+  ["„Kommst du mit?“, fragte Ben.", "„Kommst du mit?“ fragte Ben.", "Auch nach Frage- oder Ausrufezeichen steht ein Komma."],
+  ["Der Lehrer sagte: „Packt eure Sachen ein.“", "Der Lehrer sagte, „Packt eure Sachen ein.“", "Vor der wörtlichen Rede steht ein Doppelpunkt."],
+  ["„Morgen“, sagte Oma, „backen wir Kekse.“", "„Morgen“ sagte Oma „backen wir Kekse.“", "Ein eingeschobener Begleitsatz wird von Kommas eingeschlossen."],
+  ["Lena rief: „Pass auf!“", "Lena rief „Pass auf!“", "Der Doppelpunkt kündigt die wörtliche Rede an."],
+  ["„Das ist toll!“, freute sich Tim.", "„Das ist toll“! freute sich Tim.", "Das Ausrufezeichen gehört in die Anführungszeichen."],
+  ["„Wir gewinnen“, sagte der Trainer.", "„Wir gewinnen.“, sagte der Trainer.", "Der Punkt der wörtlichen Rede entfällt, wenn der Begleitsatz folgt."],
 ];
 const DE_KONJ1 = [
   ['Er sagt: „Ich bin krank.“ → Er sagt, er ___ krank.', 'sei', ['ist', 'wäre', 'war']],
@@ -79,6 +116,14 @@ const DE_KONJ1 = [
   ['Ben meint: „Ich weiß die Antwort.“ → Ben meint, er ___ die Antwort.', 'wisse', ['weiß', 'wusste', 'wissen']],
   ['Sie sagt: „Ich muss gehen.“ → Sie sagt, sie ___ gehen.', 'müsse', ['muss', 'musste', 'müssen']],
   ['Er behauptet: „Ich gehe oft joggen.“ → Er behauptet, er ___ oft joggen.', 'gehe', ['geht', 'ging', 'gegangen']],
+  ["Sie sagt: „Ich habe keine Zeit.“ → Sie sagt, sie ___ keine Zeit.", "habe", ["hat", "hätte", "hatte"]],
+  ["Er sagt: „Ich kann schwimmen.“ → Er sagt, er ___ schwimmen.", "könne", ["kann", "könnte", "konnte"]],
+  ["Der Minister erklärt: „Wir werden helfen.“ → Er erklärt, man ___ helfen.", "werde", ["wird", "würde", "wurde"]],
+  ["Lisa sagt: „Ich will Ärztin werden.“ → Lisa sagt, sie ___ Ärztin werden.", "wolle", ["will", "wollte", "würde"]],
+  ["Tom meint: „Das Spiel ist spannend.“ → Tom meint, das Spiel ___ spannend.", "sei", ["ist", "wäre", "war"]],
+  ["Sie behauptet: „Ich weiß es.“ → Sie behauptet, sie ___ es.", "wisse", ["weiß", "wüsste", "wusste"]],
+  ["Er sagt: „Ich muss los.“ → Er sagt, er ___ los.", "müsse", ["muss", "müsste", "musste"]],
+  ["Die Zeitung schreibt: „Der Täter kommt aus Berlin.“ → Der Täter ___ aus Berlin.", "komme", ["kommt", "käme", "kam"]],
 ];
 const DE_SATZARTEN = ['Relativsatz', 'Konjunktionalsatz', 'indirekter Fragesatz', 'Hauptsatz'];
 const DE_NEBENSATZ = [
@@ -87,6 +132,14 @@ const DE_NEBENSATZ = [
   ['Das Buch, *das ich lese*, ist spannend.', 'Relativsatz'], ['Er fragt, *wann der Bus kommt*.', 'indirekter Fragesatz'],
   ['*Als es dunkel wurde*, gingen wir heim.', 'Konjunktionalsatz'], ['Sie hofft, *dass alles klappt*.', 'Konjunktionalsatz'],
   ['Kennst du die Frau, *die dort steht*?', 'Relativsatz'], ['Ich frage mich, *warum er lacht*.', 'indirekter Fragesatz'], ['Weil es regnet, *bleiben wir drinnen*.', 'Hauptsatz'],
+  ["Ich frage mich, *ob es morgen regnet*.", "indirekter Fragesatz"],
+  ["Sie weiß nicht, *wann der Zug kommt*.", "indirekter Fragesatz"],
+  ["*Obwohl es kalt ist*, gehen wir raus.", "Konjunktionalsatz"],
+  ["Das ist das Haus, *in dem ich wohne*.", "Relativsatz"],
+  ["*Ich lese gern Comics.*", "Hauptsatz"],
+  ["Er lacht, *wenn er sich freut*.", "Konjunktionalsatz"],
+  ["Die Frau, *die dort steht*, ist meine Tante.", "Relativsatz"],
+  ["Weißt du, *wer das gemacht hat*?", "indirekter Fragesatz"],
 ];
 const DE_FREMDW = [
   ['ambivalent', 'zwiespältig', ['eindeutig', 'gleichgültig', 'begeistert']], ['Konsens', 'Übereinstimmung', ['Streit', 'Vorschlag', 'Mehrheit']],
@@ -95,6 +148,9 @@ const DE_FREMDW = [
   ['akzeptieren', 'annehmen', ['ablehnen', 'vergessen', 'übertreiben']], ['Resümee', 'Zusammenfassung', ['Einleitung', 'Frage', 'Gegenargument']],
   ['explizit', 'ausdrücklich', ['angedeutet', 'versteckt', 'ungefähr']], ['relevant', 'bedeutsam', ['unwichtig', 'veraltet', 'geheim']],
   ['ignorieren', 'nicht beachten', ['loben', 'genau prüfen', 'erklären']], ['Hypothese', 'Annahme', ['Tatsache', 'Gesetz', 'Ergebnis']],
+  ["Kompetenz", "Fähigkeit, Können", ["Wettbewerb", "Beschwerde", "Zufall"]],
+  ["tolerant", "duldsam, offen gegenüber anderen", ["streng", "ängstlich", "neugierig"]],
+  ["Dilemma", "Zwangslage zwischen zwei schlechten Möglichkeiten", ["Lösung", "Streit", "Glücksfall"]],
 ].map(([w, a, x]) => [`Was bedeutet „${w}“?`, a, x]);
 const DE_STILE = ['Metapher', 'Vergleich', 'Personifikation', 'Alliteration', 'Anapher', 'rhetorische Frage', 'Hyperbel', 'Ironie'];
 const DE_STIL = [
@@ -102,12 +158,27 @@ const DE_STIL = [
   ['„Milch macht müde Männer munter.“', 'Alliteration'], ['„Ich will lernen. Ich will wachsen. Ich will siegen.“', 'Anapher'], ['„Wer will schon verlieren?“', 'rhetorische Frage'],
   ['„Ich habe dir das schon tausendmal gesagt!“', 'Hyperbel'], ['„Na toll, schon wieder Regen. Super Wetter!“', 'Ironie'], ['„ein Meer von Gefühlen“', 'Metapher'],
   ['„Der Wind flüstert in den Bäumen.“', 'Personifikation'], ['„Seine Augen leuchteten wie Sterne.“', 'Vergleich'], ['„Ich sterbe vor Langeweile.“', 'Hyperbel'], ['„mit Kind und Kegel“', 'Alliteration'],
+  ["„Milch macht müde Männer munter.“", "Alliteration"],
+  ["„Ich habe dir schon tausendmal gesagt …“", "Hyperbel"],
+  ["„Wer will schon Hausaufgaben?“", "rhetorische Frage"],
+  ["„Der Wind flüsterte in den Bäumen.“", "Personifikation"],
+  ["„Er hat ein Herz aus Stein.“", "Metapher"],
+  ["„Super, jetzt regnet es auch noch!“ (bei schlechter Laune)", "Ironie"],
+  ["„Sie ist so stark wie ein Bär.“", "Vergleich"],
 ];
 const DE_KONJ2 = [
   ['Wenn ich Zeit ___, würde ich mitkommen.', 'hätte', ['habe', 'hatte', 'hat']], ['Wenn er reich ___, würde er die Welt bereisen.', 'wäre', ['sei', 'war', 'ist']],
   ['Wenn wir schneller ___, würden wir gewinnen.', 'liefen', ['laufen', 'lief', 'gelaufen']], ['Wenn du mich fragen ___, würde ich dir helfen.', 'würdest', ['wirst', 'wurdest', 'werdest']],
   ['Wenn sie das ___, wäre sie froh.', 'wüsste', ['weiß', 'wusste', 'wisse']], ['Ich ___ dir helfen, wenn ich könnte.', 'würde', ['werde', 'wurde', 'wird']],
   ['Wenn es nicht ___, gingen wir raus.', 'regnete', ['regnet', 'regne', 'geregnet']], ['An deiner Stelle ___ ich früher losgehen.', 'würde', ['werde', 'wurde', 'wird']],
+  ["Wenn ich fliegen ___, würde ich zu dir kommen.", "könnte", ["kann", "konnte", "könne"]],
+  ["Wenn wir mehr Geld ___, würden wir ein Haus kaufen.", "hätten", ["haben", "hatten", "haben würden"]],
+  ["Ich ___ gern ein Eis.", "hätte", ["habe", "hatte", "hat"]],
+  ["Wenn sie hier ___, wäre alles leichter.", "wäre", ["ist", "sei", "war"]],
+  ["Wenn du früher ___, hättest du den Bus erwischt.", "aufgestanden wärst", ["aufgestanden bist", "aufstehst", "aufgestanden warst"]],
+  ["___ du mir bitte helfen?", "Könntest", ["Kannst nicht", "Konntest", "Könnest"]],
+  ["An deiner Stelle ___ ich das nicht tun.", "würde", ["werde", "wurde", "wird"]],
+  ["Wenn er Zeit gehabt ___, wäre er gekommen.", "hätte", ["hat", "hatte", "habe"]],
 ];
 const DE_TEXTSORTEN = ['Inhaltsangabe', 'Erörterung', 'Bericht', 'Kommentar', 'Charakterisierung', 'Interpretation', 'Beschreibung', 'Erzählung'];
 const DE_TEXTSORTE = [
@@ -115,6 +186,14 @@ const DE_TEXTSORTE = [
   ['Informiert sachlich im Präteritum über ein Ereignis (W-Fragen).', 'Bericht'], ['Gibt in der Zeitung eine persönliche Meinung zu einem Thema.', 'Kommentar'],
   ['Stellt Aussehen, Verhalten und Eigenschaften einer Figur dar.', 'Charakterisierung'], ['Deutet einen Text und belegt die Deutung mit Zitaten.', 'Interpretation'],
   ['Stellt einen Gegenstand oder Weg genau und sachlich dar.', 'Beschreibung'], ['Erzählt spannend eine erfundene oder erlebte Geschichte.', 'Erzählung'],
+  ["Beschreibt Eigenschaften, Verhalten und Entwicklung einer Figur.", "Charakterisierung"],
+  ["Informiert sachlich und knapp über ein Ereignis (W-Fragen).", "Bericht"],
+  ["Deutet einen literarischen Text und belegt die Deutung am Text.", "Interpretation"],
+  ["Erzählt ein spannendes Erlebnis mit Höhepunkt.", "Erzählung"],
+  ["Stellt die persönliche Meinung eines Journalisten zu einem Thema dar.", "Kommentar"],
+  ["Gibt genau wieder, wie ein Gegenstand oder Weg aussieht.", "Beschreibung"],
+  ["Wird im Präsens geschrieben und enthält keine eigene Wertung des Inhalts.", "Inhaltsangabe"],
+  ["Endet mit einem begründeten Fazit nach Pro und Kontra.", "Erörterung"],
 ];
 const DE_EPOCHEN = ['Barock', 'Aufklärung', 'Sturm und Drang', 'Klassik', 'Romantik', 'Realismus', 'Naturalismus', 'Expressionismus', 'Nachkriegsliteratur'];
 const DE_EPOCHE = [
@@ -122,6 +201,13 @@ const DE_EPOCHE = [
   ['Goethe: „Iphigenie auf Tauris“ (1787)', 'Klassik'], ['Eichendorff: „Aus dem Leben eines Taugenichts“ (1826)', 'Romantik'], ['Fontane: „Effi Briest“ (1895)', 'Realismus'],
   ['Hauptmann: „Die Weber“ (1892)', 'Naturalismus'], ['Gryphius: „Es ist alles eitel“ (1637)', 'Barock'], ['Heym: „Der Gott der Stadt“ (1910)', 'Expressionismus'],
   ['Novalis: „Hymnen an die Nacht“ (1800)', 'Romantik'], ['Schiller: „Wilhelm Tell“ (1804)', 'Klassik'], ['Borchert: „Draußen vor der Tür“ (1947)', 'Nachkriegsliteratur'],
+  ["Eichendorff: „Mondnacht“ (1837)", "Romantik"],
+  ["Gerhart Hauptmann: „Die Weber“ (1892)", "Naturalismus"],
+  ["Theodor Fontane: „Effi Briest“ (1895)", "Realismus"],
+  ["Andreas Gryphius: „Es ist alles eitel“ (1637)", "Barock"],
+  ["Georg Heym: „Der Gott der Stadt“ (1910)", "Expressionismus"],
+  ["Wolfgang Borchert: „Draußen vor der Tür“ (1947)", "Nachkriegsliteratur"],
+  ["Goethe: „Prometheus“ (1774)", "Sturm und Drang"],
 ];
 const DE_ARGS = ['Faktenargument', 'Autoritätsargument', 'Normatives Argument', 'Analogieargument', 'Erfahrungsargument'];
 const DE_ARG = [
@@ -130,6 +216,14 @@ const DE_ARG = [
   ['„Ich habe selbst gemerkt, dass ich ausgeruht besser lerne.“', 'Erfahrungsargument'], ['„Messungen zeigen, dass Autos mehr CO₂ ausstoßen als Fahrräder.“', 'Faktenargument'],
   ['„Eine Professorin für Medizin warnt vor zu viel Zucker.“', 'Autoritätsargument'], ['„Meine Schwester hat mit Karteikarten super gelernt.“', 'Erfahrungsargument'],
   ['„So wie Sportler trainieren, müssen auch Musiker täglich üben.“', 'Analogieargument'], ['„Niemand darf wegen seiner Herkunft benachteiligt werden.“', 'Normatives Argument'],
+  ["„Ich selbst war nach dem Sport immer konzentrierter.“", "Erfahrungsargument"],
+  ["„Alle Menschen haben ein Recht auf Bildung.“", "Normatives Argument"],
+  ["„Wie ein Auto Benzin braucht, braucht der Körper gesundes Essen.“", "Analogieargument"],
+  ["„Laut Statistik nutzen 95 % der Jugendlichen ein Handy.“", "Faktenargument"],
+  ["„Die Weltgesundheitsorganisation empfiehlt täglich eine Stunde Bewegung.“", "Autoritätsargument"],
+  ["„Jeder sollte fair behandelt werden, das gebietet der Anstand.“", "Normatives Argument"],
+  ["„Meine Klasse hat bei der Projektwoche viel gelernt.“", "Erfahrungsargument"],
+  ["„Eine Nobelpreisträgerin warnt vor dem Klimawandel.“", "Autoritätsargument"],
 ];
 const DE_INFKOMMA = [
   ['Sie hat keine Lust, Hausaufgaben zu machen.', 'Sie hat keine Lust Hausaufgaben zu machen.', 'Hängt die Infinitivgruppe von einem Nomen ab (Lust), steht ein Komma.'],
@@ -139,6 +233,13 @@ const DE_INFKOMMA = [
   ['Ich freue mich darauf, dich zu sehen.', 'Ich freue mich darauf dich zu sehen.', 'Das Verweiswort „darauf“ verlangt ein Komma.'],
   ['Statt zu lernen, spielte er am Handy.', 'Statt zu lernen spielte er am Handy.', 'Bei „statt … zu“ steht immer ein Komma.'],
   ['Der Plan, früher aufzustehen, hat geklappt.', 'Der Plan früher aufzustehen hat geklappt.', 'Die Gruppe hängt vom Nomen „Plan“ ab und wird eingeschlossen.'],
+  ["Er ging, ohne sich zu verabschieden.", "Er ging ohne sich zu verabschieden.", "Nach „ohne … zu“ steht immer ein Komma."],
+  ["Sie lernt, um eine gute Note zu bekommen.", "Sie lernt um eine gute Note zu bekommen.", "Bei „um … zu“ steht immer ein Komma."],
+  ["Statt zu lernen, spielte er.", "Statt zu lernen spielte er.", "Bei „statt … zu“ steht immer ein Komma."],
+  ["Es ist schön, Ferien zu haben.", "Es ist schön Ferien zu haben.", "Weist „es“ auf die Infinitivgruppe hin, steht ein Komma."],
+  ["Er hatte die Idee, ein Fest zu feiern.", "Er hatte die Idee ein Fest zu feiern.", "Hängt die Infinitivgruppe von einem Nomen ab, steht ein Komma."],
+  ["Anstatt zu helfen, schaute sie zu.", "Anstatt zu helfen schaute sie zu.", "Bei „anstatt … zu“ steht immer ein Komma."],
+  ["Wir beschlossen, früher loszufahren.", "Wir beschlossen früher loszufahren.", "Das Komma ist hier erlaubt und empfohlen, um Missverständnisse zu vermeiden."],
 ];
 const DE_STIL2 = [
   ['„Die Kunst ist lang, und kurz ist unser Leben.“', 'Chiasmus', ['Klimax', 'Euphemismus', 'Oxymoron']],
@@ -149,6 +250,14 @@ const DE_STIL2 = [
   ['„Ich weiß, dass ich nichts weiß.“', 'Paradoxon', ['Ellipse', 'Klimax', 'Euphemismus']], ['„Wir sind jung, wir sind stark, wir sind frei.“', 'Parallelismus', ['Chiasmus', 'Oxymoron', 'Euphemismus']],
   ['„Je früher, desto besser.“', 'Ellipse', ['Chiasmus', 'Oxymoron', 'Paradoxon']], ['„freigesetzt“ (für: entlassen)', 'Euphemismus', ['Paradoxon', 'Ellipse', 'Chiasmus']],
   ['„Krieg und Frieden“', 'Antithese', ['Klimax', 'Euphemismus', 'Ellipse']],
+  ["„bittersüß“, „alter Knabe“", "Oxymoron", ["Chiasmus", "Klimax", "Ellipse"]],
+  ["„Er war gut, besser, der Beste.“ (Steigerung)", "Klimax", ["Oxymoron", "Euphemismus", "Antithese"]],
+  ["„entschlafen“ statt „sterben“", "Euphemismus", ["Hyperbel", "Litotes", "Metonymie"]],
+  ["„Je früher, desto besser.“ (Satz ohne Verb)", "Ellipse", ["Anapher", "Parallelismus", "Klimax"]],
+  ["„Das ist nicht schlecht.“ (für „gut“)", "Litotes", ["Ironie", "Euphemismus", "Oxymoron"]],
+  ["„Ganz Berlin feierte.“ (Ort für Menschen)", "Metonymie", ["Metapher", "Personifikation", "Synekdoche"]],
+  ["„Der Tag ist hell, die Nacht ist dunkel.“ (Gegensatz)", "Antithese", ["Chiasmus", "Klimax", "Ellipse"]],
+  ["„Ich kam, ich sah, ich siegte.“ (gleicher Satzbau)", "Parallelismus", ["Chiasmus", "Oxymoron", "Litotes"]],
 ].map(([t, a, w]) => [`Welches Stilmittel ist das? ${t}`, a, w]);
 const DE_AUTOREN = [
   ['Faust', 'Johann Wolfgang von Goethe'], ['Die Räuber', 'Friedrich Schiller'], ['Nathan der Weise', 'Gotthold Ephraim Lessing'], ['Woyzeck', 'Georg Büchner'],
@@ -166,6 +275,10 @@ const DE_METRUM = [
   ['Reimschema abba', 'umarmender Reim', ['Paarreim', 'Kreuzreim', 'Schweifreim']], ['Reimschema aabccb', 'Schweifreim', ['Paarreim', 'Kreuzreim', 'umarmender Reim']],
   ['Gedicht aus 14 Versen: zwei Quartette und zwei Terzette', 'Sonett', ['Ballade', 'Ode', 'Haiku']],
   ['Erzählendes Gedicht mit spannender Handlung, z. B. „Erlkönig“', 'Ballade', ['Sonett', 'Elegie', 'Haiku']],
+  ["Betonung X x (betont, unbetont), z. B. „ˈSon-ne“", "Trochäus", ["Jambus", "Daktylus", "Anapäst"]],
+  ["Betonung X x x, z. B. „ˈKö-ni-ge“", "Daktylus", ["Anapäst", "Jambus", "Trochäus"]],
+  ["Satz läuft über das Versende hinaus in den nächsten Vers", "Enjambement", ["Zäsur", "Kadenz", "Refrain"]],
+  ["Erzählendes Gedicht mit spannender Handlung, z. B. „Der Erlkönig“", "Ballade", ["Sonett", "Elegie", "Ode"]],
 ];
 const DE_EPOCHE2 = [
   ['„Habe Mut, dich deines eigenen Verstandes zu bedienen!“ (Kant)', 'Aufklärung'], ['Gefühl, Genie und Rebellion gegen starre Regeln', 'Sturm und Drang'],
@@ -173,6 +286,14 @@ const DE_EPOCHE2 = [
   ['Vanitas: Alles ist vergänglich – „Memento mori“', 'Barock'], ['Genaue Abbildung der Wirklichkeit, Elend, Dialekt, „Sekundenstil“', 'Naturalismus'],
   ['Großstadt, Kriegsangst, Ich-Zerfall, grelle Bilder', 'Expressionismus'], ['Die bürgerliche Welt wird glaubwürdig, aber „verklärt“ dargestellt', 'Realismus'],
   ['Trümmerliteratur und „Kahlschlag“ nach 1945', 'Nachkriegsliteratur'],
+  ["Sehnsucht, Nacht, Natur, Fernweh und das Wunderbare", "Romantik"],
+  ["Harmonie, Humanität und Orientierung an der Antike", "Klassik"],
+  ["Genaue Darstellung des Elends, Sekundenstil, Dialekt", "Naturalismus"],
+  ["Vergänglichkeit, „Memento mori“, Krieg und Tod", "Barock"],
+  ["Großstadt, Zerfall, Weltkrieg, Schrei-Stil", "Expressionismus"],
+  ["Trümmerliteratur, Kahlschlag, einfache Sprache nach 1945", "Nachkriegsliteratur"],
+  ["Bürgerliches Leben wirklichkeitsnah, aber verklärt dargestellt", "Realismus"],
+  ["Vernunft, Toleranz und Erziehung des Menschen", "Aufklärung"],
 ].map(([t, a]) => [`Welche Epoche passt? ${t}`, a]);
 const DE_KOMMU = [
   ['Schulz von Thun: Jede Nachricht hat Sachinhalt, Selbstoffenbarung, Beziehung und …', 'Appell', ['Ausdruck', 'Darstellung', 'Information']],
@@ -183,6 +304,13 @@ const DE_KOMMU = [
   ['Watzlawick: Jede Kommunikation hat einen Inhalts- und einen …', 'Beziehungsaspekt', ['Appellaspekt', 'Ausdrucksaspekt', 'Sachaspekt']],
   ['Symmetrische Kommunikation heißt …', 'Die Partner sind gleichgestellt', ['Einer ist überlegen', 'Es wird nur geschwiegen', 'Es geht nur um Fakten']],
   ['Komplementäre Kommunikation heißt …', 'Die Partner ergänzen sich (z. B. Lehrer und Schüler)', ['Die Partner sind gleichgestellt', 'Niemand redet', 'Es geht nur um Fakten']],
+  ["Watzlawick: „Man kann nicht nicht …“", "kommunizieren", ["schweigen", "zuhören", "streiten"]],
+  ["Wie heißen nach Schulz von Thun die vier „Ohren“ des Empfängers zusammen?", "Vier-Ohren-Modell", ["Eisbergmodell", "Sender-Empfänger-Modell allein", "Organon-Modell"]],
+  ["Was beschreibt das Eisbergmodell?", "Der größte Teil der Kommunikation liegt unter der Oberfläche (Gefühle)", ["Kommunikation im Winter", "Nur Sachinformationen zählen", "Gespräche unter Wasser"]],
+  ["Was ist symmetrische Kommunikation nach Watzlawick?", "Die Partner sind gleichgestellt", ["Einer ist überlegen", "Niemand spricht", "Nur einer spricht"]],
+  ["Was ist nonverbale Kommunikation?", "Verständigung durch Mimik, Gestik und Körpersprache", ["Telefonieren", "Briefe schreiben", "Laut sprechen"]],
+  ["Welches Modell beschreibt Sender, Nachricht und Empfänger?", "Das Sender-Empfänger-Modell", ["Das Vier-Ohren-Modell", "Das Eisbergmodell", "Das Stufenmodell"]],
+  ["Was ist aktives Zuhören?", "Aufmerksam zuhören und das Gehörte in eigenen Worten wiedergeben", ["Laut dazwischenreden", "Nebenbei aufs Handy schauen", "Schnell das Thema wechseln"]],
 ];
 const DE_ERZAEHL = [
   ['„Ob er das schaffen würde? Morgen war der große Tag.“ (Gedanken, 3. Person, Präteritum)', 'erlebte Rede', ['innerer Monolog', 'direkte Rede', 'auktorialer Erzähler']],
@@ -193,6 +321,13 @@ const DE_ERZAEHL = [
   ['Die Erzählzeit ist kürzer als die erzählte Zeit („Jahre vergingen.“)', 'Zeitraffung', ['Zeitdehnung', 'zeitdeckendes Erzählen', 'Rückblende']],
   ['Die Erzählzeit ist länger als die erzählte Zeit (eine Sekunde auf einer Seite)', 'Zeitdehnung', ['Zeitraffung', 'Vorausdeutung', 'zeitdeckendes Erzählen']],
   ['Ein früheres Ereignis wird nachträglich erzählt.', 'Rückblende', ['Vorausdeutung', 'Zeitraffung', 'Zeitdehnung']],
+  ["Der Erzähler weiß alles, auch Gedanken aller Figuren.", "auktorialer Erzähler", ["personaler Erzähler", "Ich-Erzähler", "neutraler Erzähler"]],
+  ["Erzählt wird aus der Sicht einer Figur in der 3. Person.", "personaler Erzähler", ["auktorialer Erzähler", "Ich-Erzähler", "neutraler Erzähler"]],
+  ["Die Erzählzeit ist kürzer als die erzählte Zeit.", "Zeitraffung", ["Zeitdehnung", "Zeitdeckung", "Rückblende"]],
+  ["„Ich muss hier weg, sofort, keiner darf mich sehen.“ (Gedanken, 1. Person, Präsens)", "innerer Monolog", ["erlebte Rede", "direkte Rede", "indirekte Rede"]],
+  ["Erzählzeit und erzählte Zeit sind etwa gleich lang (z. B. Dialog).", "Zeitdeckung", ["Zeitraffung", "Zeitdehnung", "Rückblende"]],
+  ["Der Erzähler berichtet nur Äußeres, wie eine Kamera.", "neutraler Erzähler", ["auktorialer Erzähler", "personaler Erzähler", "Ich-Erzähler"]],
+  ["Die Erzählzeit ist länger als die erzählte Zeit (z. B. Zeitlupe).", "Zeitdehnung", ["Zeitraffung", "Zeitdeckung", "Vorausdeutung"]],
 ];
 
 /* ================= ENGLISCH ================= */
@@ -209,12 +344,28 @@ const EN_QWORDS = [
   ['___ is your name? – My name is Tom.', 'What'], ['___ do you live? – In Berlin.', 'Where'], ['___ is your birthday? – In May.', 'When'],
   ['___ are you sad? – Because I lost my phone.', 'Why'], ['___ are you? – I\'m fine, thanks.', 'How'], ['___ is that boy? – That\'s my brother.', 'Who'],
   ['___ old are you? – I\'m twelve.', 'How'], ['___ bag is this? – It\'s Anna\'s.', 'Whose'], ['___ much is it? – Five pounds.', 'How'], ['___ time is it? – It\'s three o\'clock.', 'What'],
+  ["___ is your favourite colour? – Blue.", "What"],
+  ["___ is the cinema? – Next to the bank.", "Where"],
+  ["___ does the film start? – At eight.", "When"],
+  ["___ do you go to school? – By bus.", "How"],
+  ["___ is your teacher? – Mrs Smith.", "Who"],
+  ["___ shoes are these? – They're Tom's.", "Whose"],
+  ["___ do you like football? – Because it's fun.", "Why"],
+  ["___ many brothers have you got? – Two.", "How"],
 ];
 const EN_BE = [
   ['I ___ twelve years old.', 'am', ['is', 'are', 'be']], ['She ___ my best friend.', 'is', ['am', 'are', 'be']], ['We ___ in class 5b.', 'are', ['is', 'am', 'be']],
   ['They ___ at home.', 'are', ['is', 'am', 'be']], ['It ___ cold today.', 'is', ['am', 'are', 'be']], ['My parents ___ teachers.', 'are', ['is', 'am', 'be']],
   ['He ___ got a dog.', 'has', ['have', 'is', 'are']], ['I ___ got two sisters.', 'have', ['has', 'am', 'is']], ['Tom ___ got a new bike.', 'has', ['have', 'is', 'are']],
   ['___ you got a pet?', 'Have', ['Has', 'Are', 'Is']],
+  ["You ___ my friend.", "are", ["is", "am", "be"]],
+  ["The cat ___ under the table.", "is", ["are", "am", "be"]],
+  ["___ you hungry?", "Are", ["Is", "Am", "Be"]],
+  ["I ___ not tired.", "am", ["is", "are", "be"]],
+  ["___ she your sister?", "Is", ["Are", "Am", "Be"]],
+  ["The books ___ on the shelf.", "are", ["is", "am", "be"]],
+  ["We ___ got a big garden.", "have", ["has", "are", "is"]],
+  ["She ___ got blue eyes.", "has", ["have", "is", "are"]],
 ];
 const EN_3S = [
   ['He ___ football every day. (play)', 'plays', ['play', 'playing', 'played']], ['She ___ to school by bike. (go)', 'goes', ['go', 'gos', 'going']],
@@ -222,6 +373,14 @@ const EN_3S = [
   ['I ___ pizza. (like)', 'like', ['likes', 'liking', 'liked']], ['Tom always ___ his homework. (do)', 'does', ['do', 'dos', 'doing']],
   ['They ___ in London. (live)', 'live', ['lives', 'living', 'lived']], ['She ___ her teeth twice a day. (brush)', 'brushes', ['brushs', 'brush', 'brushing']],
   ['He ___ a cat. (have)', 'has', ['haves', 'have', 'having']], ['It ___ a lot in autumn. (rain)', 'rains', ['rain', 'raining', 'rainies']],
+  ["My sister ___ in a band. (sing)", "sings", ["sing", "singes", "singing"]],
+  ["He ___ the dishes after dinner. (wash)", "washes", ["washs", "wash", "washing"]],
+  ["The shop ___ at 9 o'clock. (open)", "opens", ["open", "opennes", "opening"]],
+  ["She ___ her friends on Fridays. (meet)", "meets", ["meet", "meetes", "meeting"]],
+  ["My brother ___ computer games. (play)", "plays", ["plaies", "play", "playing"]],
+  ["The bus ___ at the station. (stop)", "stops", ["stop", "stopes", "stoping"]],
+  ["She ___ how to swim. (know)", "knows", ["know", "knowes", "knowing"]],
+  ["He ___ very fast. (fly – im Flugzeug)", "flies", ["flys", "fly", "flyes"]],
 ];
 const EN_PLURAL = [
   ['child', 'children', ['childs', 'childrens', 'childes']], ['mouse', 'mice', ['mouses', 'mices', 'mousen']], ['man', 'men', ['mans', 'mens', 'manes']],
@@ -229,6 +388,14 @@ const EN_PLURAL = [
   ['box', 'boxes', ['boxs', 'boxies', 'boxen']], ['baby', 'babies', ['babys', 'babyes', 'babis']], ['knife', 'knives', ['knifes', 'knifs', 'knivs']],
   ['city', 'cities', ['citys', 'cityes', 'cites']], ['sheep', 'sheep', ['sheeps', 'sheepes', 'shoop']], ['person', 'people', ['peoples', 'persones', 'personen']],
   ['leaf', 'leaves', ['leafs', 'leafes', 'leavs']],
+  ["bus", "buses", ["buss", "busies", "bus"]],
+  ["potato", "potatoes", ["potatos", "potatys", "potato"]],
+  ["fish", "fish", ["fishs", "fishies", "fishen"]],
+  ["wife", "wives", ["wifes", "wifs", "wivs"]],
+  ["goose", "geese", ["gooses", "geeses", "goosen"]],
+  ["toy", "toys", ["toies", "toyes", "toy"]],
+  ["watch", "watches", ["watchs", "watchies", "watch"]],
+  ["family", "families", ["familys", "familyes", "familis"]],
 ].map(([s, p, w]) => [`Plural von „${s}“?`, p, w]);
 const EN_PAST = [
   ['Yesterday I ___ my grandma. (visit)', 'visited', ['visit', 'visits', 'visitted']], ['Last week we ___ to Paris. (go)', 'went', ['goed', 'go', 'gone']],
@@ -236,17 +403,41 @@ const EN_PAST = [
   ['I ___ a strange noise last night. (hear)', 'heard', ['heared', 'hear', 'hears']], ['He ___ his keys yesterday. (lose)', 'lost', ['losed', 'lose', 'loses']],
   ['We ___ pizza last Friday. (eat)', 'ate', ['eated', 'eaten', 'eats']], ['___ you see Tom yesterday?', 'Did', ['Do', 'Does', 'Were']],
   ['She ___ come to the party last week.', 'didn\'t', ['don\'t', 'doesn\'t', 'wasn\'t']],
+  ["I ___ a great film last night. (watch)", "watched", ["watch", "watchd", "watcht"]],
+  ["She ___ her bike to school yesterday. (ride)", "rode", ["rided", "ridden", "rides"]],
+  ["We ___ our homework in the afternoon. (do)", "did", ["done", "doed", "does"]],
+  ["He ___ a new phone last month. (buy)", "bought", ["buyed", "buys", "brought"]],
+  ["They ___ at the beach all day. (stay)", "stayed", ["staied", "stay", "stood"]],
+  ["I ___ my friend at the station. (meet)", "met", ["meeted", "meet", "mett"]],
+  ["___ they win the match?", "Did", ["Do", "Does", "Were"]],
+  ["We ___ like the food. (not)", "didn't", ["don't", "doesn't", "wasn't"]],
 ];
 const EN_PROG = [
   ['Look! The dog ___ in the garden.', 'is running', ['runs', 'run', 'ran']], ['I usually ___ to school by bus.', 'go', ['am going', 'goes', 'going']],
   ['Listen! Somebody ___ the piano.', 'is playing', ['plays', 'play', 'played']], ['She ___ her room every Saturday.', 'cleans', ['is cleaning', 'clean', 'cleaning']],
   ['Be quiet! The baby ___.', 'is sleeping', ['sleeps', 'sleep', 'slept']], ['At the moment they ___ dinner.', 'are eating', ['eat', 'eats', 'ate']],
   ['He never ___ coffee.', 'drinks', ['is drinking', 'drink', 'drinking']], ['Right now I ___ a book.', 'am reading', ['read', 'reads', 'reading']],
+  ["Look! It ___.", "is snowing", ["snows", "snow", "snowed"]],
+  ["We ___ football every Sunday.", "play", ["are playing", "plays", "playing"]],
+  ["What ___ you ___ at the moment?", "are … doing", ["do … do", "does … do", "did … do"]],
+  ["My dad ___ to work every day.", "drives", ["is driving", "drive", "driving"]],
+  ["Shh! I ___ on the phone.", "am talking", ["talk", "talks", "talked"]],
+  ["She often ___ her grandparents.", "visits", ["is visiting", "visit", "visiting"]],
+  ["They ___ TV now.", "are watching", ["watch", "watches", "watched"]],
+  ["Water ___ at 100 degrees.", "boils", ["is boiling", "boil", "boiling"]],
 ];
 const EN_POSS = [
   ['This is Tom. ___ bike is red.', 'His', ['Her', 'Its', 'Their']], ['Anna loves ___ cat.', 'her', ['his', 'its', 'their']], ['We like ___ new teacher.', 'our', ['us', 'we', 'their']],
   ['The dog wags ___ tail.', 'its', ['it\'s', 'his', 'their']], ['My parents sold ___ car.', 'their', ['there', 'they\'re', 'his']], ['Is this ___ pen, Lisa?', 'your', ['you\'re', 'yours', 'you']],
   ['Have you got ___ milk?', 'any', ['some', 'many', 'a']], ['I\'d like ___ water, please.', 'some', ['any', 'many', 'a']], ['There isn\'t ___ bread left.', 'any', ['some', 'many', 'a']],
+  ["We love ___ dog.", "our", ["us", "we", "ours"]],
+  ["They visited ___ grandma.", "their", ["there", "they're", "them"]],
+  ["I forgot ___ keys.", "my", ["me", "mine", "I"]],
+  ["The bird built ___ nest.", "its", ["it's", "his", "their"]],
+  ["Is this bag ___? – Yes, it's mine.", "yours", ["your", "you", "you're"]],
+  ["Can I have ___ apples, please?", "some", ["any", "a", "an"]],
+  ["Are there ___ eggs in the fridge?", "any", ["some", "a", "an"]],
+  ["Ben and ___ sister go to the same school.", "his", ["her", "its", "he"]],
 ];
 const EN_COMP = [
   ['big → Komparativ?', 'bigger', ['more big', 'biger', 'biggest']], ['beautiful → Komparativ?', 'more beautiful', ['beautifuller', 'most beautiful', 'beautifulest']],
@@ -254,12 +445,28 @@ const EN_COMP = [
   ['happy → Komparativ?', 'happier', ['happyer', 'more happy', 'happiest']], ['fast → Superlativ?', 'fastest', ['most fast', 'faster', 'fastes']],
   ['interesting → Superlativ?', 'most interesting', ['interestingest', 'more interesting', 'interestinger']], ['Tom is as tall ___ Ben.', 'as', ['than', 'like', 'then']],
   ['My bag is heavier ___ yours.', 'than', ['then', 'as', 'that']],
+  ["small → Komparativ?", "smaller", ["more small", "smallest", "smaler"]],
+  ["expensive → Superlativ?", "the most expensive", ["the expensivest", "the more expensive", "expensiver"]],
+  ["good → Superlativ?", "the best", ["the goodest", "the better", "the most good"]],
+  ["hot → Komparativ?", "hotter", ["hoter", "more hot", "hottest"]],
+  ["far → Komparativ?", "further/farther", ["farer", "more far", "farest"]],
+  ["bad → Superlativ?", "the worst", ["the baddest", "the worse", "the most bad"]],
+  ["easy → Superlativ?", "the easiest", ["the easyest", "the most easy", "the easier"]],
+  ["This is the ___ day of my life. (happy)", "happiest", ["happyest", "most happy", "happier"]],
 ];
 const EN_PERF = [
   ['I ___ my homework yet. (not finish)', 'haven\'t finished', ['didn\'t finish', 'don\'t finish', 'hasn\'t finished']], ['We ___ to Spain last summer. (go)', 'went', ['have gone', 'have been going', 'go']],
   ['She ___ in Berlin since 2020. (live)', 'has lived', ['lived', 'lives', 'is living']], ['___ you ever ___ sushi? (eat)', 'Have … eaten', ['Did … eat', 'Do … eat', 'Has … eaten']],
   ['Yesterday he ___ his arm. (break)', 'broke', ['has broken', 'breaks', 'has broke']], ['I ___ him two days ago. (see)', 'saw', ['have seen', 'seen', 'see']],
   ['They ___ just ___. (arrive)', 'have … arrived', ['did … arrive', 'has … arrived', 'are … arrived']], ['He ___ here for three years. (work)', 'has worked', ['works', 'worked', 'is working']],
+  ["I ___ never ___ to London. (be)", "have … been", ["did … be", "has … been", "was … been"]],
+  ["She ___ already ___ her room. (clean)", "has … cleaned", ["have … cleaned", "did … clean", "is … cleaned"]],
+  ["We ___ each other since 2019. (know)", "have known", ["know", "knew", "are knowing"]],
+  ["He ___ the film last weekend. (see)", "saw", ["has seen", "have seen", "sees"]],
+  ["___ you ever ___ a horse? (ride)", "Have … ridden", ["Did … ride", "Has … ridden", "Have … rode"]],
+  ["They ___ to the party yet. (not arrive)", "haven't arrived", ["didn't arrive", "hasn't arrived", "don't arrive"]],
+  ["I ___ my phone! I can't find it. (lose)", "have lost", ["lost", "has lost", "lose"]],
+  ["When ___ you ___ your bike? (buy)", "did … buy", ["have … bought", "has … bought", "do … buy"]],
 ];
 const EN_FUT = [
   ['Look at those dark clouds! It ___ rain.', 'is going to', ['will', 'is', 'goes to'], 'Man sieht es schon kommen: going to.'],
@@ -268,12 +475,28 @@ const EN_FUT = [
   ['Next year she ___ be 15.', 'will', ['is going to', 'is', 'be'], 'Sichere Zukunft (Tatsache): will.'],
   ['He has packed his bags. He ___ travel to Italy.', 'is going to', ['will', 'travels', 'is'], 'Plan, schon vorbereitet: going to.'],
   ['It\'s hot in here. – Wait, I ___ open the window.', 'will', ['am going to', 'open', 'going to'], 'Spontane Entscheidung: will.'],
+  ["I think it ___ be sunny tomorrow.", "will", ["is going to", "is", "goes to"], "Vermutung mit „I think“: will."],
+  ["I've decided. I ___ learn Spanish.", "am going to", ["will", "am", "go to"], "Fester Plan: going to."],
+  ["Maybe I ___ call you later.", "will", ["am going to", "am", "calling"], "Spontan und unsicher: will."],
+  ["Watch out! You ___ fall!", "are going to", ["will", "are", "go to"], "Man sieht es kommen: going to."],
+  ["I promise I ___ help you.", "will", ["am going to", "am", "helping"], "Versprechen: will."],
+  ["We ___ visit our aunt next weekend. It's all planned.", "are going to", ["will", "are", "go to"], "Geplant: going to."],
+  ["The train ___ at 7:15 tomorrow. (timetable)", "leaves", ["will leaves", "is leave", "leave"], "Fahrplan: Simple Present."],
+  ["Robots ___ do much of our work in the future.", "will", ["are", "goes to", "is going"], "Vorhersage ohne Anzeichen: will."],
 ];
 const EN_ADV = [
   ['She sings ___. (beautiful)', 'beautifully', ['beautiful', 'beautifuly', 'more beautiful']], ['He runs very ___. (fast)', 'fast', ['fastly', 'faster', 'fastily']],
   ['Tom speaks English very ___. (good)', 'well', ['good', 'goodly', 'best']], ['Drive ___! (careful)', 'carefully', ['careful', 'carefuly', 'care']],
   ['The test was ___ easy. (real)', 'really', ['real', 'realy', 'reallly']], ['She works ___. (hard)', 'hard', ['hardly', 'harder', 'hardy']],
   ['He smiled ___. (happy)', 'happily', ['happy', 'happyly', 'happilly']], ['The music is too ___. (loud)', 'loud', ['loudly', 'louder', 'loudy'], 'Nach „is“ steht ein Adjektiv.'],
+  ["She answered the question ___. (correct)", "correctly", ["correct", "correctlly", "more correct"]],
+  ["He plays the guitar ___. (bad)", "badly", ["bad", "badlly", "worse"]],
+  ["The children played ___. (quiet)", "quietly", ["quiet", "quietlly", "quieter"]],
+  ["She is a ___ driver. (careful)", "careful", ["carefully", "carefuly", "carefulness"]],
+  ["He arrived ___. (late)", "late", ["lately", "later late", "latly"]],
+  ["They worked ___ together. (good)", "well", ["good", "goodly", "better well"]],
+  ["The soup smells ___. (good)", "good", ["well", "goodly", "best"]],
+  ["She speaks ___. (clear)", "clearly", ["clear", "clearlly", "cleary"]],
 ];
 const EN_IF = [
   ['If it rains, we ___ at home.', 'will stay', ['would stay', 'stayed', 'would have stayed'], 'Typ I: if + present, will + Verb.'],
@@ -284,35 +507,83 @@ const EN_IF = [
   ['If we had left earlier, we ___ the bus.', 'wouldn\'t have missed', ['won\'t miss', 'wouldn\'t miss', 'didn\'t miss'], 'Typ III.'],
   ['What would you do if you ___ a million euros?', 'won', ['win', 'will win', 'had won'], 'Typ II: if + simple past.'],
   ['If you heat ice, it ___.', 'melts', ['would melt', 'melted', 'would have melted'], 'Typ 0 (immer wahr): present + present.'],
+  ["If you study, you ___ the test.", "will pass", ["would pass", "passed", "would have passed"], "Typ I: will + Verb."],
+  ["If I had wings, I ___ fly.", "would", ["will", "can", "would have"], "Typ II: would + Verb."],
+  ["If she had seen the sign, she ___.", "would have stopped", ["would stop", "will stop", "stopped"], "Typ III: would have + Partizip."],
+  ["If it ___ tomorrow, we will go swimming.", "is sunny", ["will be sunny", "were sunny", "would be sunny"], "Im if-Satz kein will."],
+  ["If I ___ more time, I would read more.", "had", ["have", "will have", "would have"], "Typ II: if + past."],
+  ["If we ___ the map, we wouldn't have got lost.", "had taken", ["took", "take", "would take"], "Typ III: if + past perfect."],
+  ["You will feel better if you ___ some sleep.", "get", ["will get", "got", "would get"], "Typ I: if + present."],
+  ["If I ___ the president, I would ban homework.", "were", ["am", "will be", "would be"], "Typ II: oft „were“ für alle Personen."],
 ];
 const EN_PASSIVE = [
   ['The house ___ in 1900. (build)', 'was built', ['is built', 'built', 'has build']], ['English ___ all over the world. (speak)', 'is spoken', ['speaks', 'was spoke', 'is speaking']],
   ['The thief ___ by the police yesterday. (catch)', 'was caught', ['is caught', 'caught', 'was catched']], ['The letters ___ every morning. (deliver)', 'are delivered', ['deliver', 'is delivered', 'are deliver']],
   ['The results ___ tomorrow. (publish)', 'will be published', ['will publish', 'are publishing', 'were published']], ['Many photos ___ at the party last night. (take)', 'were taken', ['was taken', 'took', 'were took']],
   ['This song ___ by millions of people. (love)', 'is loved', ['loves', 'is loving', 'are loved']],
+  ["The window ___ by the boy yesterday. (break)", "was broken", ["is broken", "broke", "has broke"]],
+  ["Cars ___ in this factory. (make)", "are made", ["make", "are making", "were make"]],
+  ["The new school ___ next year. (open)", "will be opened", ["will open", "is opened", "was opened"]],
+  ["The homework ___ already ___. (do)", "has … been done", ["has … done", "is … doing", "was … do"]],
+  ["The Mona Lisa ___ by Leonardo da Vinci. (paint)", "was painted", ["painted", "is painting", "has painted"]],
+  ["Rice ___ in many Asian countries. (grow)", "is grown", ["grows", "is growing", "was grow"]],
+  ["The winners ___ tomorrow. (announce)", "will be announced", ["will announce", "are announcing", "were announced"]],
+  ["The bridge ___ at the moment. (repair)", "is being repaired", ["is repairing", "repairs", "was repaired"]],
 ];
 const EN_REL = [
   ['The girl ___ lives next door is nice.', 'who', ['which', 'whose', 'where']], ['The book ___ I read was great.', 'which', ['who', 'whose', 'where']],
   ['That\'s the man ___ car was stolen.', 'whose', ['who', 'which', 'who\'s']], ['I have a friend ___ speaks five languages.', 'who', ['which', 'whose', 'where']],
   ['This is the town ___ I was born.', 'where', ['which', 'who', 'whose']], ['The dog ___ bit me was huge.', 'which', ['who', 'whose', 'where']],
   ['Do you know the boy ___ mother is a doctor?', 'whose', ['who', 'which', 'who\'s']], ['I remember the day ___ we met.', 'when', ['which', 'where', 'who']],
+  ["The man ___ is talking to Mum is our neighbour.", "who", ["which", "whose", "where"]],
+  ["The cake ___ you made is delicious.", "which", ["who", "whose", "where"]],
+  ["This is the restaurant ___ we had dinner.", "where", ["which", "who", "whose"]],
+  ["She is the girl ___ brother plays in a band.", "whose", ["who", "which", "where"]],
+  ["The film ___ we watched was boring.", "that", ["who", "whose", "where"]],
+  ["A teacher is a person ___ teaches.", "who", ["which", "where", "whose"]],
+  ["Summer is the season ___ I like best.", "which", ["who", "whose", "where"]],
+  ["I know a shop ___ you can buy cheap books.", "where", ["which", "who", "whose"]],
 ];
 const EN_REPORT = [
   ['„I am tired.“ → She said that she ___ tired.', 'was', ['is', 'has been', 'will be']], ['„I will come.“ → He said that he ___ come.', 'would', ['will', 'is going', 'came']],
   ['„We have finished.“ → They said that they ___ finished.', 'had', ['have', 'has', 'were']], ['„I like pizza.“ → Tom said that he ___ pizza.', 'liked', ['likes', 'like', 'had like']],
   ['„I can swim.“ → She said that she ___ swim.', 'could', ['can', 'could have', 'was able']], ['„I saw him yesterday.“ → He said he had seen him ___.', 'the day before', ['yesterday', 'tomorrow', 'the next day']],
   ['„Where do you live?“ → She asked me where I ___.', 'lived', ['live', 'do live', 'did live']], ['„Close the door!“ → He told me ___ the door.', 'to close', ['close', 'closing', 'closed']],
+  ["„I am hungry.“ → He said that he ___ hungry.", "was", ["is", "has been", "were"]],
+  ["„We are playing.“ → They said they ___ playing.", "were", ["are", "have been", "was"]],
+  ["„I have lost my key.“ → She said she ___ her key.", "had lost", ["has lost", "lost", "have lost"]],
+  ["„I don't know.“ → He said he ___ know.", "didn't", ["doesn't", "don't", "hasn't"]],
+  ["„Are you ready?“ → She asked me if I ___ ready.", "was", ["am", "were be", "is"]],
+  ["„Don't be late!“ → Mum told me ___ late.", "not to be", ["don't be", "not be", "to not being"]],
+  ["„I will help.“ → She said she ___ help.", "would", ["will", "can", "shall"]],
+  ["„We live here.“ → They said they lived ___.", "there", ["here", "where", "then"]],
 ];
 const EN_GERUND = [
   ['I enjoy ___ books.', 'reading', ['to read', 'read', 'reads']], ['She wants ___ a doctor.', 'to become', ['becoming', 'become', 'became']],
   ['We decided ___ at home.', 'to stay', ['staying', 'stay', 'stayed']], ['He avoids ___ sweets.', 'eating', ['to eat', 'eat', 'ate']],
   ['I\'m looking forward to ___ you.', 'seeing', ['see', 'to see', 'saw']], ['They agreed ___ us.', 'to help', ['helping', 'help', 'helped']],
   ['Do you mind ___ the window?', 'opening', ['to open', 'open', 'opened']], ['She is good at ___.', 'dancing', ['to dance', 'dance', 'danced']],
+  ["I hope ___ you soon.", "to see", ["seeing", "see", "saw"]],
+  ["He finished ___ his room.", "cleaning", ["to clean", "clean", "cleaned"]],
+  ["She is interested in ___ languages.", "learning", ["to learn", "learn", "learned"]],
+  ["We need ___ more water.", "to buy", ["buying", "buy", "bought"]],
+  ["Stop ___ so loud!", "talking", ["to talk", "talk", "talked"]],
+  ["I'd like ___ a new bike.", "to have", ["having", "have", "had"]],
+  ["He suggested ___ to the cinema.", "going", ["to go", "go", "went"]],
+  ["___ is good for your health.", "Swimming", ["To swimming", "Swim", "Swam"]],
 ];
 const EN_PASTPERF = [
   ['When I arrived, the film ___ already ___.', 'had … started', ['has … started', 'was … started', 'did … start']], ['After she ___ her homework, she watched TV.', 'had done', ['has done', 'does', 'was doing']],
   ['By the time we got there, everyone ___.', 'had left', ['has left', 'leaves', 'is leaving']], ['I ___ never ___ snow before I went to Canada.', 'had … seen', ['have … seen', 'did … see', 'was … seeing']],
   ['She ___ the book before she saw the film.', 'had read', ['has read', 'reads', 'was read']], ['He was hungry because he ___ breakfast.', 'hadn\'t eaten', ['hasn\'t eaten', 'doesn\'t eat', 'isn\'t eating']],
+  ["He couldn't pay because he ___ his wallet.", "had lost", ["has lost", "lost", "was losing"]],
+  ["The train ___ when we got to the station.", "had left", ["has left", "leaves", "was leave"]],
+  ["She was nervous because she ___ never ___ on stage before.", "had … been", ["has … been", "was … been", "did … be"]],
+  ["After they ___ dinner, they went for a walk.", "had eaten", ["have eaten", "ate had", "eat"]],
+  ["I recognised him because I ___ him before.", "had met", ["have met", "meet", "was meeting"]],
+  ["By 2010, she ___ three books.", "had written", ["has written", "writes", "is writing"]],
+  ["They were tired because they ___ all day.", "had worked", ["have worked", "work", "are working"]],
+  ["Before he went to bed, he ___ his teeth.", "had brushed", ["has brushed", "brushes", "is brushing"]],
 ];
 const EN_STYLES = ['alliteration', 'metaphor', 'simile', 'personification', 'hyperbole', 'rhetorical question', 'anaphora', 'irony'];
 const EN_STYLE = [
@@ -320,35 +591,83 @@ const EN_STYLE = [
   ['„The wind whispered through the trees.“', 'personification'], ['„I\'ve told you a million times!“', 'hyperbole'], ['„Who doesn\'t want to be happy?“', 'rhetorical question'],
   ['„We shall fight on the beaches, we shall fight on the landing grounds …“', 'anaphora'], ['„What lovely weather!“ (during a storm)', 'irony'],
   ['„Her smile was like sunshine.“', 'simile'], ['„The classroom was a zoo.“', 'metaphor'],
+  ["„Busy as a bee.“", "simile"],
+  ["„The stars danced in the sky.“", "personification"],
+  ["„I'm so hungry I could eat a horse.“", "hyperbole"],
+  ["„Big brown bears bounce.“", "alliteration"],
+  ["„Life is a rollercoaster.“", "metaphor"],
+  ["„Isn't it obvious?“", "rhetorical question"],
+  ["„Every day, every night, every hour, I think of you.“", "anaphora"],
+  ["„Oh great, another Monday!“ (said grumpily)", "irony"],
 ].map(([t, a]) => [`Which stylistic device is this? ${t}`, a]);
 const EN_FALSE = [
   ['become', 'werden', ['bekommen', 'bequem', 'benehmen']], ['gift', 'Geschenk', ['Gift', 'Gabel', 'Geld']], ['chef', 'Koch/Köchin', ['Chef/Chefin', 'Kellner', 'Kunde']],
   ['actual', 'tatsächlich', ['aktuell', 'akut', 'absichtlich']], ['sensible', 'vernünftig', ['sensibel', 'empfindlich', 'sinnlos']], ['brave', 'mutig', ['brav', 'ruhig', 'höflich']],
   ['eventually', 'schließlich', ['eventuell', 'vielleicht', 'ehemals']], ['also', 'auch', ['also', 'deshalb', 'aber']], ['bald', 'kahl', ['bald', 'schnell', 'kalt']],
   ['map', 'Landkarte', ['Mappe', 'Mantel', 'Mappe für Papiere']], ['meaning', 'Bedeutung', ['Meinung', 'Mitte', 'Menge']],
+  ["handy", "praktisch", ["Handy", "Hand", "hart"]],
+  ["note", "Notiz", ["Note (Schulnote)", "Not", "Nudel"]],
+  ["brief", "kurz", ["Brief", "breit", "brav"]],
+  ["fast", "schnell", ["fast (beinahe)", "Fasten", "faul"]],
+  ["kind", "freundlich", ["Kind", "Kino", "kalt"]],
+  ["rock", "Fels", ["Rock (Kleidung)", "Rücken", "Rost"]],
+  ["who", "wer", ["wo", "wie", "was"]],
+  ["will", "werden (Zukunft)", ["wollen", "Wille", "wild"]],
 ].map(([w, a, x]) => [`Falscher Freund! Was bedeutet „${w}“?`, a, x]);
 const EN_LINK = [
   ['It was raining. ___, we went for a walk.', 'However', ['Therefore', 'Because', 'Although']], ['___ it was cold, she didn\'t wear a jacket.', 'Although', ['However', 'Despite', 'Because of']],
   ['He studied hard. ___, he passed the exam.', 'Therefore', ['However', 'Although', 'Despite']], ['___ the rain, the match took place.', 'Despite', ['Although', 'However', 'Because']],
   ['I stayed at home ___ I was ill.', 'because', ['despite', 'however', 'therefore']], ['She likes tea, ___ her brother prefers coffee.', 'whereas', ['therefore', 'despite', 'because']],
   ['___ addition, the plan is cheap.', 'In', ['On', 'At', 'For']], ['___, I would like to sum up my main points.', 'Finally', ['However', 'Despite', 'Although']],
+  ["I like apples ___ bananas.", "and", ["but", "because", "although"]],
+  ["She was tired, ___ she went to bed.", "so", ["because", "although", "however"]],
+  ["___ of the bad weather, the trip was cancelled.", "Because", ["Although", "Despite", "However"]],
+  ["___ he is rich, he isn't happy.", "Although", ["Because", "So", "Therefore"]],
+  ["First, mix the eggs. ___, add the flour.", "Then", ["Although", "Because", "Despite"]],
+  ["___ being ill, she went to school.", "Despite", ["Although", "Because", "However"]],
+  ["___, I think school uniforms are a good idea.", "All in all", ["Despite", "Although", "Because of"]],
+  ["He is good at maths. ___, he is good at science.", "Moreover", ["However", "Although", "Despite"]],
 ];
 const EN_PHRASAL = [
   ['Don\'t ___ up! You can do it.', 'give', ['take', 'look', 'put']], ['Can you ___ after my cat this weekend?', 'look', ['take', 'give', 'turn']],
   ['Please ___ off the light.', 'turn', ['give', 'look', 'take']], ['The plane ___ off at 9 a.m.', 'took', ['gave', 'looked', 'turned']],
   ['We have run ___ of milk.', 'out', ['off', 'up', 'down']], ['Can you ___ me up from the station?', 'pick', ['take', 'look', 'give']],
   ['We need to ___ out a solution.', 'figure', ['give', 'turn', 'look']], ['I get ___ well with my sister.', 'on', ['up', 'out', 'off']],
+  ["Please ___ down. The lesson is starting.", "sit", ["stand", "look", "give"]],
+  ["Can you ___ on the TV?", "turn", ["take", "give", "look"]],
+  ["I need to ___ up early tomorrow.", "get", ["give", "look", "take"]],
+  ["___ up the word in the dictionary.", "Look", ["Give", "Take", "Put"]],
+  ["Please ___ on your jacket, it's cold.", "put", ["take", "give", "look"]],
+  ["The fire alarm ___ off during the lesson.", "went", ["gave", "took", "looked"]],
+  ["I'm ___ for my glasses. Have you seen them?", "looking", ["giving", "taking", "putting"]],
+  ["She ___ up smoking last year.", "gave", ["took", "looked", "put"]],
 ];
 const EN_COLLO = [
   ['to ___ a decision', 'make', ['do', 'say', 'have']], ['to ___ your homework', 'do', ['make', 'take', 'say']], ['to ___ a mistake', 'make', ['do', 'say', 'take']],
   ['to ___ a photo', 'take', ['make', 'do', 'say']], ['to ___ attention', 'pay', ['give', 'make', 'do']], ['to ___ the truth', 'tell', ['say', 'speak', 'talk']],
   ['to ___ an effort', 'make', ['do', 'tell', 'say']], ['to ___ business', 'do', ['make', 'say', 'tell']],
+  ["to ___ a party", "have", ["do", "say", "take"]],
+  ["to ___ the washing-up", "do", ["make", "take", "give"]],
+  ["to ___ a promise", "make", ["do", "say", "take"]],
+  ["to ___ a break", "take", ["do", "make", "say"]],
+  ["to ___ a joke", "tell", ["say", "do", "speak"]],
+  ["to ___ fun", "have", ["make", "do", "take"]],
+  ["to ___ an exam", "take", ["make", "do", "give"]],
+  ["to ___ sorry", "say", ["tell", "make", "do"]],
 ].map(([t, a, w]) => [`Which verb fits? ${t}`, a, w]);
 const EN_PART = [
   ['___ the letter, she started to cry. (read – vorher)', 'Having read', ['Read', 'Being read', 'Had reading']], ['The girl ___ next to me is my cousin. (sit)', 'sitting', ['sat', 'sits', 'who sitting']],
   ['The cars ___ in Japan are very reliable. (make)', 'made', ['making', 'maked', 'having make']], ['___ tired, he went to bed early. (feel)', 'Feeling', ['Felt', 'Feeled', 'Being feel']],
   ['The books ___ on the table are mine. (lie)', 'lying', ['lain', 'laid', 'lies']], ['___ in 1890, the bridge is very old. (build)', 'Built', ['Building', 'Having build', 'Builded']],
   ['Not ___ what to say, she remained silent. (know)', 'knowing', ['known', 'knew', 'to knowing']],
+  ["The boy ___ in the corner is my brother. (stand)", "standing", ["stood", "stands", "stand"]],
+  ["The car ___ last week was very expensive. (buy)", "bought", ["buying", "buys", "buyed"]],
+  ["___ the bus, we ran to the stop. (see)", "Seeing", ["Seen", "Saw", "Having seeing"]],
+  ["___ by the noise, she woke up. (disturb)", "Disturbed", ["Disturbing", "Disturb", "Having disturb"]],
+  ["___ her homework, she went out. (finish – vorher)", "Having finished", ["Finished", "Finishing had", "Being finish"]],
+  ["The language ___ in Brazil is Portuguese. (speak)", "spoken", ["speaking", "spoke", "speaks"]],
+  ["___ the answer, he raised his hand. (know)", "Knowing", ["Known", "Knew", "Having know"]],
+  ["People ___ in big cities often feel stressed. (live)", "living", ["lived", "lives", "live"]],
 ];
 
 /* ================= MATHE (Aufgaben werden jedes Mal neu erzeugt) ================= */
