@@ -506,7 +506,8 @@ function chMolCard() {
       const tplSel = el('select', { class: 'song-sel', onchange: (e) => { const m = CH_MOLS.find((x) => x.name === e.target.value); if (m) b.load(m); chLabSave(); e.target.value = ''; } }, [el('option', { value: '' }, '📋 Vorlage laden …'), ...CH_MOLS.map((m) => el('option', { value: m.name }, `${m.name} (${m.f})`))]);
       const b = chBuilder(chLab, () => chLabSave(), { extraTools: [
         el('button', { class: 'btn small-btn', onclick: () => { const I = b.info(); chSavePng(b.svg(), I.done && I.name ? `${I.name} (${chPretty(I.hill)})` : chPretty(I.hill) || 'Molekül').catch(() => toast?.('Bild konnte nicht gespeichert werden.')); } }, '🖼️ Als Bild'),
-        presentBtn()] });
+        typeof ch3dOpen === 'function' ? el('button', { class: 'btn small-btn', onclick: () => { const I = b.info(); if (!chLab.atoms.length) return; ch3dOpen(chLab.atoms.map((a) => a.s), chLab.bonds.map((x) => [x.a, x.b, x.o]), I.name || chPretty(I.hill), chLab.atoms.map((a) => [(a.x - CH_W / 2) / 50, (a.y - CH_H / 2) / 50, 0])); } }, '🧊 In 3D') : null,
+        presentBtn()].filter(Boolean) });
       chPut(card, head,
         el('p', { class: 'muted small' }, 'Baue beliebige Moleküle: Atom unten antippen, um es hinzuzufügen. Ist ein Atom ausgewählt, wird das neue direkt angehängt. Atome kannst du verschieben. Die App erkennt bekannte Moleküle und rechnet die molare Masse aus. Perfekt für den Unterricht an der Tafel.'),
         el('div', { class: 'row gap wrap' }, tplSel), b.el);
@@ -527,7 +528,7 @@ function chMolCard() {
     }, { extraTools: [el('button', { class: 'btn small-btn', onclick: () => { chm.hint = true; draw(); } }, '💡 Tipp'), presentBtn()] });
     if (chm.solved) {
       const fig = el('div', { class: 'ch-mol-box' }); fig.innerHTML = chMolSvg(mol);
-      chPut(card, head, el('div', { class: 'ch-solved' }, fig, el('p', {}, el('b', {}, `${mol.name} · ${mol.f}`)), el('p', { class: 'muted small' }, mol.info),
+      chPut(card, head, el('div', { class: 'ch-solved' }, fig, el('p', {}, el('b', {}, `${mol.name} · ${mol.f}`)), el('p', { class: 'muted small' }, mol.info), typeof ch3dOpen === 'function' ? el('button', { class: 'btn', onclick: () => ch3dOpen(mol.atoms.map((a) => a[0]), mol.bonds, mol.name, mol.atoms.map((a) => [a[1] * 1.3, a[2] * 1.3, 0])) }, '🧊 In 3D ansehen') : null,
         el('p', { class: `nq-fb ${chm.hint ? '' : 'ok'}` }, chm.hint ? 'Geschafft! (mit Tipp, zählt nicht als Punkt)' : 'Perfekt gebaut! ⭐'),
         el('button', { class: 'btn primary', onclick: () => { if (chm.n >= 10) chm.done = true; else chMolNew(); draw(); } }, chm.n >= 10 ? 'Ergebnis ›' : 'Nächstes Molekül ›')),
         el('div', { class: 'nq-stats' }, el('span', {}, `Molekül ${chm.n}/10`), el('span', {}, `✓ ${chm.right}`), el('span', {}, `🏆 Rekord ${chBest('mol2')}/10`)));
@@ -562,7 +563,7 @@ let chTab = localStorage.getItem('schulplaner.chtab') || 'quiz', chForce = false
     if (intro) intro.after(tabs); else box.prepend(tabs);
     if (chTab !== 'quiz') {
       [...box.children].forEach((c) => { if (c !== intro && c !== tabs) c.hidden = true; });
-      const make = { pse: chPseCard, mol: chMolCard, game: chGameCard }[chTab];
+      const make = { pse: chPseCard, mol: chMolCard, game: chGameCard, ...(typeof CH_EXTRA === 'object' ? CH_EXTRA : {}) }[chTab];
       if (make) box.append(make());
     }
     return res;
