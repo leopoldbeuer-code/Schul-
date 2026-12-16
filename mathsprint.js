@@ -41,6 +41,7 @@ function sprintEnd() {
   sprint.result = { score: r.score, right: r.right, wrong: r.wrong, record, cls: null, clsState: 'none' };
   if (r.score > 0 && typeof earn === 'function') setTimeout(() => earn(Math.min(8, 1 + Math.floor(r.right / 5)), `Kopfrechnen: ${r.score} Punkte`, null), 300);
   if (record && r.score > 0) setTimeout(() => confetti?.(70), 200);
+  if (typeof earnTrophy === 'function') earnTrophy(r.right >= 25 ? 3 : r.right >= 15 ? 2 : r.right >= 8 ? 1 : 0, 'Kopfrechnen');
   if (typeof isAccount === 'function' && isAccount() && state.klasse?.cls?.server) {
     const g = `mathe-${sprint.level}`; sprint.result.clsState = 'loading';
     ClassStore.rpc('submit_game_score', { pgame: g, pscore: Math.min(1000, r.score) })

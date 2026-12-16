@@ -210,6 +210,7 @@ function fqFinish(subj, m) {
   r.result = { record, clsState: 'none', cls: null };
   if (typeof earn === 'function') setTimeout(() => earn(r.score >= 120 ? 6 : r.score >= 80 ? 4 : 2, `${FQ_SUBJECTS[subj].title}: ${r.score} Punkte`, null), 400);
   if (record) setTimeout(() => confetti?.(80), 300);
+  if (typeof earnTrophy === 'function') r.result.trophies = earnTrophy(r.right >= 9 && r.score >= 120 ? 3 : r.right >= 7 ? 2 : r.right >= 5 ? 1 : 0, FQ_SUBJECTS[subj].title);
   if (typeof isAccount === 'function' && isAccount() && state.klasse?.cls?.server) {
     r.result.clsState = 'loading';
     const g = key.slice(0, 20);
@@ -226,6 +227,7 @@ function fqResult(subj, m) {
       el('p', { class: 'muted small' }, `${m.icon} ${m.name} · Runde fertig`),
       el('div', { class: 'geo-res-score' }, String(r.score), el('span', {}, ' Punkte')),
       el('p', {}, `${r.right} von ${FQ_ROUND} richtig`, res.record ? el('b', { class: 'geo-rec' }, ' · Neuer Rekord!') : ''),
+      res.trophies ? el('p', { class: 'fq-troph' }, `+${res.trophies} 🏆 für die Spiele-Ecke`) : el('p', { class: 'muted small' }, 'Ab 5 richtigen Antworten gibt es 🏆 für die Spiele-Ecke.'),
       el('div', { class: 'row gap wrap geo-res-btns' },
         el('button', { class: 'btn primary', onclick: () => { fqs.run = null; renderFach(subj); } }, '↻ Nochmal spielen'),
         el('button', { class: 'btn', onclick: () => { fqs.mode[subj] = null; fqs.run = null; fqSave(); renderFach(subj); } }, 'Andere Spiele'))),

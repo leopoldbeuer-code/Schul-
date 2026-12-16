@@ -229,6 +229,7 @@ function geoFinishRound() {
   const coins = r.score >= 120 ? 6 : r.score >= 80 ? 4 : 2;
   if (typeof earn === 'function') setTimeout(() => earn(coins, `Geografie-Runde: ${r.score} Punkte`, null), 400);
   if (record) setTimeout(() => confetti?.(80), 300);
+  if (typeof earnTrophy === 'function') earnTrophy(r.right >= 9 && r.score >= 120 ? 3 : r.right >= 7 ? 2 : r.right >= 5 ? 1 : 0, 'Geografie');
   // Klassen-Bestenliste (wenn angemeldet und in einer Klasse)
   if (typeof isAccount === 'function' && isAccount() && state.klasse?.cls?.server) {
     const g = `geo-${mode}`;

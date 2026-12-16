@@ -27,7 +27,7 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icons/icon-192.png" type="image/png">
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-  <link rel="stylesheet" href="styles.css?v=2.52">
+  <link rel="stylesheet" href="styles.css?v=2.53">
   <script>
     /* Farbe sofort setzen, damit beim Laden nichts hell aufblitzt */
     try { var s = (JSON.parse(localStorage.getItem('schulplaner.v1')) || {}).settings || {}, t = s.theme || 'auto';
@@ -433,6 +433,9 @@
     <section id="view-bio" class="view" data-title="Biologie" hidden>
       <div id="bio-main"></div>
     </section>
+    <section id="view-spiele" class="view" data-title="Spiele-Ecke" hidden>
+      <div id="spiele-main"></div>
+    </section>
     <section id="view-mathe" class="view" data-title="Mathe" hidden>
       <div id="mathe-main"></div>
     </section>
@@ -574,7 +577,7 @@
         </div>
       </div>
       <p class="center"><button class="btn" id="feedback-btn" type="button">💬 Fehler melden oder Idee schicken</button></p>
-      <p class="muted small center">NextClassmate · Version 2.52 <span class="beta-badge">Beta</span></p>
+      <p class="muted small center">NextClassmate · Version 2.53 <span class="beta-badge">Beta</span></p>
     </section>
   </main>
 
@@ -616,6 +619,7 @@
       <button data-view="bio" title="Biologie"><span class="sm-ic sm-sub" style="--c:#16a34a">🧬</span><span class="sm-t">Biologie<small>Tiere, Körper, Zellen</small></span><i class="sm-new">neu</i></button>
       <button data-view="geo" title="Geografie"><span class="sm-ic sm-sub" style="--c:#0ea5e9">🌍</span><span class="sm-t">Geografie<small>Länder, Hauptstädte, Flüsse</small></span></button>
       <button data-view="music" title="Musik"><span class="sm-ic sm-sub" style="--c:#a855f7">🎵</span><span class="sm-t">Musik<small>Klavier, Noten, Metronom</small></span></button>
+      <button data-view="spiele" title="Spiele-Ecke"><span class="sm-ic sm-sub" style="--c:#f59e0b">🕹️</span><span class="sm-t">Spiele-Ecke<small id="sp-troph-menu">Mit 🏆 spielen</small></span><i class="sm-new">neu</i></button>
       <p class="sm-sec">Mehr</p>
       <button data-view="rewards" title="Belohnungen"><span class="sm-ic">🪙</span><span class="sm-l">Belohnungen</span></button>
       <button data-go="flixshop" title="Flix-Shop"><span class="sm-ic">🦊</span><span class="sm-l">Flix-Shop</span></button>
@@ -1042,18 +1046,19 @@
   <datalist id="subject-options"></datalist>
   <div id="toast" role="status" aria-live="polite"></div>
 
-  <script src="config.js?v=2.52"></script>
-  <script src="app.js?v=2.52"></script>
-  <script src="calc.js?v=2.52"></script>
-  <script src="calc2.js?v=2.52"></script>
-  <script src="music.js?v=2.52"></script>
-  <script src="mathsprint.js?v=2.52"></script>
-  <script src="geo-data.js?v=2.52"></script>
-  <script src="faecher.js?v=2.52"></script>
-  <script src="lernspiele.js?v=2.52"></script>
-  <script src="faecher2.js?v=2.52"></script>
-  <script src="geo-world.js?v=2.52"></script>
-  <script src="geo.js?v=2.52"></script>
-  <script src="mascot.js?v=2.52"></script>
+  <script src="config.js?v=2.53"></script>
+  <script src="app.js?v=2.53"></script>
+  <script src="calc.js?v=2.53"></script>
+  <script src="calc2.js?v=2.53"></script>
+  <script src="music.js?v=2.53"></script>
+  <script src="mathsprint.js?v=2.53"></script>
+  <script src="geo-data.js?v=2.53"></script>
+  <script src="faecher.js?v=2.53"></script>
+  <script src="lernspiele.js?v=2.53"></script>
+  <script src="faecher2.js?v=2.53"></script>
+  <script src="spiele.js?v=2.53"></script>
+  <script src="geo-world.js?v=2.53"></script>
+  <script src="geo.js?v=2.53"></script>
+  <script src="mascot.js?v=2.53"></script>
 </body>
 </html>

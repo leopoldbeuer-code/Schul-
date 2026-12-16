@@ -2620,6 +2620,8 @@ function normalizeRewards(r = {}, settings = {}) {
     rescueAsked: r.rescueAsked || '',
     flixOwned: Array.isArray(r.flixOwned) ? r.flixOwned : [],
     flixWear: r.flixWear && typeof r.flixWear === 'object' ? r.flixWear : {},
+    trophies: Math.max(0, Number(r.trophies) || 0),      // 🏆 aus Lernspielen, für die Spiele-Ecke
+    trophiesTotal: Math.max(0, Number(r.trophiesTotal) || 0),
   };
 }
 

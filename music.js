@@ -426,7 +426,7 @@ function noteQuizCard() {
       nq.right++; nq.streak++;
       if (nq.streak > nq.best) { nq.best = nq.streak; nqSave(); }
       btn.classList.add('ok'); fb.textContent = ['Richtig! 🎉', 'Super! ⭐', 'Genau! 👍', 'Klasse! 🦊'][nq.total % 4] + ` Das ist ${octLabel(nq.cur)}.`; fb.className = 'nq-fb ok';
-      if (nq.streak % 10 === 0 && typeof earn === 'function') earn(3, `${nq.streak} Noten richtig`, null);
+      if (nq.streak % 10 === 0 && typeof earn === 'function') { earn(3, `${nq.streak} Noten richtig`, null); if (typeof earnTrophy === 'function') earnTrophy(1, 'Notenquiz'); }
       buzz?.(8); draw('ok');
       setTimeout(() => { nqNext(); btns.forEach((b) => b.classList.remove('ok', 'bad')); fb.textContent = ''; fb.className = 'nq-fb'; draw(); }, 900);
     } else {
@@ -517,7 +517,7 @@ function triadQuizCard() {
   const answer = (o, btn) => {
     if (tq.locked) return; tq.locked = true; tq.total++;
     const ok = o === tq.cur.ans;
-    if (ok) { tq.right++; tq.streak++; if (tq.streak > tq.best) { tq.best = tq.streak; tqSave(); } if (tq.streak % 10 === 0 && typeof earn === 'function') earn(3, `${tq.streak} Dreiklänge richtig`, null); buzz?.(8); }
+    if (ok) { tq.right++; tq.streak++; if (tq.streak > tq.best) { tq.best = tq.streak; tqSave(); } if (tq.streak % 10 === 0 && typeof earn === 'function') { earn(3, `${tq.streak} Dreiklänge richtig`, null); if (typeof earnTrophy === 'function') earnTrophy(1, 'Dreiklänge'); } buzz?.(8); }
     else { tq.streak = 0; buzz?.([20, 40, 20]); }
     draw(ok ? 'ok' : 'bad');
     $$('.geo-opt', btnBox).forEach((b) => { if (b.textContent === tq.cur.ans) b.classList.add('ok'); else if (b.textContent === o) b.classList.add('bad'); });
