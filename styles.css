@@ -2780,3 +2780,40 @@ button:disabled, .btn:disabled { cursor: not-allowed; opacity: .55; }
 .geo2-prompt { font-size: 1.15rem; font-weight: 800; flex: 1; }
 .geo2-time { font-variant-numeric: tabular-nums; } .geo2-time.low { color: #ff3b30; }
 .geo2-score { color: #34c759; }
+
+/* Biologie 2 */
+#bio-main > [hidden] { display: none !important; }
+.bd-picker { display: flex; gap: 6px; overflow-x: auto; padding: 4px 0 8px; }
+.bd-pick { flex: none; border: 1px solid var(--line); background: var(--card); color: var(--text); border-radius: 999px; padding: 6px 12px; font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; display: flex; gap: 5px; align-items: center; }
+.bd-pick.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+.bd-wrap { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 14px; align-items: start; }
+@media (max-width: 700px) { .bd-wrap { grid-template-columns: 1fr; } }
+.bd-fig { background: var(--bg); border-radius: 16px; padding: 8px; }
+.bd-svg { width: 100%; height: auto; display: block; max-height: 460px; }
+.bd-part { cursor: pointer; transition: opacity .2s, filter .2s; }
+.bd-part:hover { filter: brightness(1.08); }
+.bd-deco { pointer-events: none; }
+.bd-svg.has-sel .bd-part:not(.sel):not(.ok):not(.bad) { opacity: .35; }
+.bd-part.sel { filter: drop-shadow(0 0 3px #ffd54f) drop-shadow(0 0 6px #ffb300); }
+.bd-part.ok { filter: drop-shadow(0 0 3px #34c759) drop-shadow(0 0 7px #34c759); }
+.bd-part.bad { filter: drop-shadow(0 0 3px #ff3b30) drop-shadow(0 0 7px #ff3b30); }
+.bd-label { font-size: 12px; font-weight: 800; text-anchor: middle; fill: #1c1c1e; paint-order: stroke; stroke: #fff; stroke-width: 4px; pointer-events: none; font-family: system-ui, sans-serif; }
+.bd-info { background: var(--bg); border-radius: 14px; padding: 12px; min-height: 70px; }
+.bd-info b { font-size: 1.1rem; } .bd-info p { margin: 6px 0 0; }
+.bd-chips { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 10px; }
+.bd-chip { border: 1px solid var(--line); background: var(--card); color: var(--text); border-radius: 999px; padding: 4px 10px; font: inherit; font-size: 12px; cursor: pointer; }
+.bd-chip.active { background: #ffd54f; border-color: #ffb300; color: #1b1b1f; font-weight: 700; }
+.bio-animal { text-align: center; margin: 8px 0 12px; }
+.bio-emo { font-size: 72px; line-height: 1.1; }
+.bio-chain { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 6px; margin: 12px 0; }
+.bio-slot { width: 78px; height: 78px; border: 2px dashed var(--line); border-radius: 14px; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; }
+.bio-slot.full { border-style: solid; border-color: #34c759; background: color-mix(in srgb, #34c759 10%, var(--card)); }
+.bio-arrow { font-size: 22px; font-weight: 800; color: var(--muted); }
+.bio-emo-s { font-size: 30px; line-height: 1.1; }
+.bio-slot small, .bio-item small { font-size: 11px; font-weight: 600; }
+.bio-pool { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin: 8px 0; }
+.bio-item { width: 86px; height: 80px; border: 1px solid var(--line); background: var(--card); color: var(--text); border-radius: 14px; font: inherit; cursor: pointer; display: flex; flex-direction: column; align-items: center; justify-content: center; box-shadow: 0 3px 0 color-mix(in srgb, var(--text) 10%, transparent); }
+.bio-item:disabled { opacity: .25; }
+.bio-item.shake { animation: nqShake .35s; border-color: #ff5a4f; }
+@media (max-width: 520px) { .bio-slot { width: 62px; height: 66px; } .bio-emo-s { font-size: 24px; } .bio-arrow { font-size: 16px; } }
+@media (prefers-color-scheme: dark) { .bd-fig { background: #f4f1ea; } }
