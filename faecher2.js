@@ -1263,7 +1263,7 @@ const BI = {
   const mk = (list, bank) => list.map(([g, id, icon, name, sub, b]) => ({ g, id, icon, name, sub, make: ((f) => Object.assign(() => { const q = f(); if (q.opts.some((o) => o.length > 34)) q.long = true; return q; }, { pool: f.pool }))(typeof b === 'function' ? b : lsGap(bank[b] || b)) }));
   FQ_SUBJECTS.geschichte = {
     title: 'Geschichte', icon: '🏛️', color: '#b45309', grades: G,
-    intro: 'Von der Steinzeit bis heute, nach Klassenstufe. Pro Runde 10 Fragen, mit Punkten und Bestenliste.',
+    intro: 'Von der Steinzeit bis heute, nach Klassenstufe. Dazu ein Zeitstrahl zum Entdecken, Ereignisse ordnen und Jahreszahlen schätzen.',
     modes: mk([
       [5, 'urzeit', '🦴', 'Steinzeit', 'Jäger, Sammler, Ötzi', 'urzeit'],
       [5, 'aegypten', '🐫', 'Altes Ägypten', 'Pharaonen und Pyramiden', 'aegypten'],
@@ -1293,7 +1293,7 @@ const BI = {
   };
   FQ_SUBJECTS.religion = {
     title: 'Religion & Ethik', icon: '🕊️', color: '#8b5cf6', grades: G,
-    intro: 'Weltreligionen, Bibel, Philosophie und Ethik, nach Klassenstufe. Passt für Religion und für Ethik.',
+    intro: 'Weltreligionen, Bibel, Philosophie und Ethik, nach Klassenstufe. Dazu: Weltreligionen im Vergleich und eine Dilemma-Werkstatt für Ethik.',
     modes: mk([
       [5, 'bibelat', '📕', 'Geschichten der Bibel', 'Noah, Mose, David', 'bibelat'],
       [5, 'feste', '🎉', 'Feste und Symbole', 'Weihnachten, Pessach, Ramadan', 'feste'],
