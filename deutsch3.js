@@ -266,9 +266,327 @@ function d3RedeCard() {
   return card;
 }
 
+/* =====================  ✏️ FEHLERJAGD (Rechtschreibung)  ===================== */
+// [Satz mit *falschem* Wort, richtig, [Ablenker, Ablenker], Regel, Stufe]
+const D3_FJ = [
+  ['Ich hoffe, *das* du morgen kommst.', 'dass', ['daß', 'dahs'], '„dass“ leitet einen Nebensatz ein. Probe: Passt „dieses“ oder „welches“, schreibst du „das“, sonst „dass“.', '8'],
+  ['Das Buch, *dass* ich gerade lese, ist spannend.', 'das', ['daß', 'dahs'], 'Hier ist „das“ ein Relativpronomen: „welches“ passt (das Buch, welches ich lese).', '8'],
+  ['Wir hatten im Urlaub viel *spass*.', 'Spaß', ['Spass', 'Spahs'], 'Nomen schreibt man groß. Nach langem Vokal steht ß.', '5'],
+  ['Nach dem Regen war die Wiese ganz *nas*.', 'nass', ['naß', 'nahs'], 'Kurzer Vokal: danach wird der Konsonant verdoppelt (nass, die Nässe).', '5'],
+  ['Am *abend* schauen wir einen Film.', 'Abend', ['Abendt', 'Abent'], 'Nach „am“ (an dem) steht ein Nomen, also groß: am Abend.', '5'],
+  ['Beim *lesen* vergesse ich die Zeit.', 'Lesen', ['Leesen', 'Lehsen'], 'Nominalisierung: „beim“ (bei dem) macht das Verb zum Nomen, also groß.', '8'],
+  ['Ich wünsche dir alles *gute*.', 'Gute', ['Guhte', 'Gutte'], 'Nach „alles, etwas, nichts, viel“ wird ein Adjektiv zum Nomen und großgeschrieben.', '8'],
+  ['*Seit* ihr schon fertig?', 'Seid', ['Seidt', 'Said'], '„seid“ kommt vom Verb „sein“ (ihr seid). „seit“ ist zeitlich (seit gestern).', '8'],
+  ['Ich warte *seid* einer Stunde.', 'seit', ['seitt', 'seith'], '„seit“ gibt einen Zeitpunkt an: seit einer Stunde. „seid“ gehört zu „sein“.', '8'],
+  ['Meine Katze *schlieft* den ganzen Tag.', 'schläft', ['schleft', 'schläfft'], 'Ableiten: schlafen → sie schläft. Kommt das Wort von „a“, schreibt man „ä“.', '5'],
+  ['Die Kinder waschen sich die *Hende*.', 'Hände', ['Hänte', 'Hännde'], 'Ableiten: die Hand → die Hände.', '5'],
+  ['Mein *Fahrad* hat einen Platten.', 'Fahrrad', ['Farrad', 'Fahrrat'], 'Zusammengesetztes Wort: fahren + Rad. Beide r bleiben.', '5'],
+  ['Unser *Hunt* bellt laut.', 'Hund', ['Hundt', 'Hunnd'], 'Verlängern: die Hunde. Dann hörst du das d.', '5'],
+  ['Im *Walt* wachsen Pilze.', 'Wald', ['Waldt', 'Wahld'], 'Verlängern: die Wälder. Dann hörst du das d.', '5'],
+  ['Wir wandern auf den *Berk*.', 'Berg', ['Bergk', 'Berck'], 'Verlängern: die Berge. Dann hörst du das g.', '5'],
+  ['Die Kuh hat ein *Kalp* bekommen.', 'Kalb', ['Kalbp', 'Kallb'], 'Verlängern: die Kälber. Dann hörst du das b.', '5'],
+  ['Ich fahre mit dem *Zuck* nach Hamburg.', 'Zug', ['Zugk', 'Zuhg'], 'Verlängern: die Züge. Dann hörst du das g.', '5'],
+  ['Mein Bruder *list* jeden Abend ein Buch.', 'liest', ['ließt', 'lihst'], 'lesen → er liest. Der Stamm „lies“ bleibt, dazu kommt die Endung -t.', '5'],
+  ['Der Junge *rent* zum Bus.', 'rennt', ['rehnt', 'rännt'], 'rennen → er rennt. Der Doppelkonsonant aus dem Stamm bleibt.', '5'],
+  ['Die Lehrerin *erklährt* die Aufgabe.', 'erklärt', ['erklert', 'erkläret'], 'Ableiten: klar → erklären. Ein Dehnungs-h gibt es hier nicht.', '5'],
+  ['Ich habe heute *fiel* gelernt.', 'viel', ['vil', 'vihl'], '„viel“ (Menge) schreibt man mit v. „fiel“ kommt von „fallen“.', '5'],
+  ['Sie *fahrt* morgen nach Berlin.', 'fährt', ['fehrt', 'fährtt'], 'fahren → sie fährt. Kommt von „a“, also „ä“.', '5'],
+  ['Die Kinder spielen *Fusball*.', 'Fußball', ['Fussball', 'Fuhsball'], 'Fuß hat einen langen Vokal, deshalb ß: Fuß + Ball.', '5'],
+  ['Ich habe mir den *Fuss* verletzt.', 'Fuß', ['Fuhs', 'Fus'], 'Langer Vokal (u wie in „gut“) → ß.', '5'],
+  ['Ich *weis* die Antwort.', 'weiß', ['weißt', 'weihs'], 'wissen → ich weiß. Nach „ei“, „au“, „eu“ steht ß, wenn man ein scharfes s hört.', '5'],
+  ['Ich *muß* jetzt los.', 'muss', ['mus', 'muhs'], 'Kurzer Vokal → ss. (Das ß nach kurzem Vokal ist alte Rechtschreibung.)', '5'],
+  ['Wir besichtigen ein altes *Schloß*.', 'Schloss', ['Schlos', 'Schlohs'], 'Kurzer Vokal → ss (das Schloss, die Schlösser).', '5'],
+  ['Das Pferd steht im *Stahl*.', 'Stall', ['Stal', 'Stalll'], 'Kurzes a → Doppelkonsonant: der Stall. „Stahl“ ist ein Metall.', '5'],
+  ['Das *essen* steht auf dem Tisch.', 'Essen', ['Esen', 'Eßen'], 'Mit Artikel („das“) wird das Verb zum Nomen, also groß.', '5'],
+  ['Er *hatt* keine Zeit.', 'hat', ['hadt', 'haht'], 'haben → er hat. Nur mit einem t.', '5'],
+  ['Die Ferien sind *entlich* da.', 'endlich', ['ändlich', 'endtlich'], 'Wortfamilie: das Ende → endlich.', '5'],
+  ['Das Echo hallt von den Bergen *wieder*.', 'wider', ['wiedder', 'wihder'], '„wider“ heißt „gegen, zurück“ (widerhallen, widersprechen). „wieder“ heißt „noch einmal“.', '8'],
+  ['Der Käfer ist schon *tod*.', 'tot', ['todt', 'tott'], 'Das Adjektiv „tot“ schreibt man mit t, das Nomen „der Tod“ mit d.', '8'],
+  ['Im Musikunterricht klatschen wir den *Rytmus*.', 'Rhythmus', ['Rhytmus', 'Rythmus'], 'Fremdwort aus dem Griechischen: Rh-y-th-mus.', '8'],
+  ['Morgen gehen wir ins *Teater*.', 'Theater', ['Theatre', 'Thäter'], 'Fremdwort aus dem Griechischen, mit „Th“.', '8'],
+  ['Ich bin sehr *interressiert* an Musik.', 'interessiert', ['intressiert', 'interessirt'], 'Von „Interesse“: nur ein r, dafür ss.', '8'],
+  ['Wir haben heute *garkeine* Hausaufgaben.', 'gar keine', ['gar-keine', 'gaar keine'], '„gar kein“, „gar nicht“ und „gar nichts“ schreibt man immer getrennt.', '8'],
+  ['Ich *wiederhohle* die Vokabeln.', 'wiederhole', ['widerhole', 'wiederhoole'], '„wieder“ = noch einmal; „holen“ hat kein h nach dem o.', '8'],
+  ['Ich komme nicht, ich bin *nähmlich* krank.', 'nämlich', ['nemlich', 'nämmlich'], 'Kommt von „Name“ und hat kein Dehnungs-h.', '8'],
+  ['Hast du *Ihn* gesehen?', 'ihn', ['ien', 'ihhn'], 'Pronomen schreibt man klein. Groß nur die höfliche Anrede (Sie, Ihnen).', '8'],
+  ['Liebe Frau Weber, können *sie* mir helfen?', 'Sie', ['Ihr', 'Ihnen'], 'Höflichkeitsform: „Sie“ und „Ihnen“ schreibt man groß.', '8'],
+  ['Zum Nachtisch gibt es etwas *süßes*.', 'Süßes', ['Süsses', 'Süses'], 'Nach „etwas“ wird das Adjektiv zum Nomen, also groß.', '8'],
+  ['Ich habe *wärend* der Stunde geträumt.', 'während', ['wehrend', 'währent'], '„während“ mit ä und Dehnungs-h, am Ende d.', '8'],
+  ['Das war *eigendlich* ganz leicht.', 'eigentlich', ['eigentlig', 'eigenlich'], '„eigentlich“ mit t: eigen + t + lich.', '8'],
+  ['Wir haben *Morgen* Sport.', 'morgen', ['moorgen', 'morgän'], 'Zeitadverbien (heute, morgen, gestern) schreibt man klein. Aber: am Morgen.', '8'],
+  ['Er kam erst *Abends* nach Hause.', 'abends', ['abents', 'abendts'], 'Zeitadverbien mit -s schreibt man klein: abends, montags, morgens.', '8'],
+];
+const d3f = { lvl: localStorage.getItem('schulplaner.d3.fjlvl') || '5', q: null, tapped: null, picked: null, opts: null, n: 0, right: 0, done: false, seen: [] };
+function d3FjCard() {
+  const card = el('div', { class: 'card nq-card en-card d3-card' });
+  const reset = () => Object.assign(d3f, { q: null, n: 0, right: 0, done: false, seen: [] });
+  const draw = () => {
+    const key = `fj-${d3f.lvl}`;
+    const head = el('div', { class: 'row gap wrap' }, el('h2', { class: 'grow' }, '🔎 Fehlerjagd'),
+      d3Seg([['5', 'Klasse 5 bis 7'], ['8', 'Klasse 8 bis 10']], d3f.lvl, (k) => { d3f.lvl = k; localStorage.setItem('schulplaner.d3.fjlvl', k); reset(); draw(); }));
+    if (d3f.done) return d3Result(card, head, d3f.right, key, 'Fehlerjagd', () => { reset(); draw(); });
+    if (!d3f.q) {
+      const pool = D3_FJ.filter((x) => x[4] === d3f.lvl);
+      d3f.q = d3Pick(`d3:fj${d3f.lvl}`, () => pool[Math.floor(Math.random() * pool.length)], (x) => x[0], d3f.seen);
+      d3f.tapped = null; d3f.picked = null; d3f.opts = [d3f.q[1], ...d3f.q[2]].sort(() => Math.random() - 0.5);
+    }
+    const [s, fix, , why] = d3f.q;
+    const toks = s.split(' ').map((t) => { const m = t.match(/^([^*]*)\*([^*]+)\*(.*)$/); return m ? { pre: m[1], w: m[2], post: m[3], bad: true } : { pre: '', w: t.replace(/[.,!?;:]+$/, ''), post: t.slice(t.replace(/[.,!?;:]+$/, '').length), bad: false }; });
+    const badI = toks.findIndex((t) => t.bad), fb = el('div', { class: 'nq-fb' });
+    const finish = (ok) => {
+      d3f.n++; if (ok) { d3f.right++; buzz?.(8); } else buzz?.([20, 40, 20]); draw();
+      setTimeout(() => { if (!card.isConnected) return; if (d3f.n >= 10) d3f.done = true; else d3f.q = null; draw(); }, ok ? 2600 : 4800);
+    };
+    const row = el('div', { class: 'd3-sent d3-fj' }, toks.map((t, i) => {
+      let cls = '';
+      if (d3f.tapped != null) cls = i === badI ? (d3f.picked ? (d3f.picked === fix && d3f.tapped === badI ? 'ok' : 'fix') : d3f.tapped === badI ? 'sel' : 'miss') : i === d3f.tapped ? 'bad' : '';
+      const word = d3f.picked && i === badI ? fix : t.w;
+      return el('span', { class: 'd3-fjt' }, t.pre, el('button', { class: `d3-w ${cls}`, onclick: () => {
+        if (d3f.tapped != null) return; d3f.tapped = i; buzz?.(i === badI ? 5 : [20, 40, 20]); draw();
+      } }, word, d3f.picked && i === badI ? el('small', {}, `statt „${t.w}“`) : null), t.post);
+    }));
+    let ask = 'Finde das falsch geschriebene Wort und tippe darauf.', body = null;
+    if (d3f.tapped != null && !d3f.picked) {
+      ask = d3f.tapped === badI ? 'Gefunden! 🎯 Wie schreibt man es richtig?' : `Das war es nicht. Der Fehler steckt in „${toks[badI].w}“. Wie schreibt man es richtig?`;
+      body = el('div', { class: 'geo-opts d3-opts' }, d3f.opts.map((o) => el('button', { class: 'geo-opt', onclick: () => { d3f.picked = o; finish(o === fix && d3f.tapped === badI); } }, o)));
+    }
+    if (d3f.picked) {
+      const ok = d3f.picked === fix && d3f.tapped === badI;
+      fb.replaceChildren(el('b', {}, ok ? 'Richtig! ⭐ ' : d3f.picked === fix ? 'Richtig verbessert, aber das Wort hast du nicht gleich gefunden. ' : `Richtig ist „${fix}“. `), why);
+      fb.className = `nq-fb ${ok ? 'ok' : 'bad'}`;
+      ask = ok ? 'Super, Fehler gefunden und verbessert!' : 'So schreibt man es richtig:';
+    }
+    d3Put(card, head,
+      el('p', { class: 'mq-q center' }, ask),
+      el('p', { class: 'muted small center' }, 'In jedem Satz steckt genau ein Rechtschreibfehler.'),
+      row, body,
+      el('details', { class: 'd3-help' }, el('summary', {}, '📖 Die wichtigsten Rechtschreib-Tricks'), el('ul', { class: 'small' },
+        el('li', {}, 'Verlängern: Hund → Hunde, Berg → Berge. So hörst du, ob d oder t, g oder k, b oder p.'),
+        el('li', {}, 'Ableiten: Hand → Hände, schlafen → schläft. So weißt du, ob ä oder e.'),
+        el('li', {}, 'Kurzer Vokal → doppelter Konsonant (Stall, nass). Langer Vokal → einfacher Konsonant oder ß (Fuß, Spaß).'),
+        el('li', {}, 'Großschreibung: Nomen, Nominalisierungen (das Lesen, etwas Gutes) und die Anrede „Sie“.'),
+        el('li', {}, 'das oder dass: Passt „dieses“ oder „welches“, dann „das“.'))),
+      fb, d3Stats(d3f.n - (d3f.picked ? 1 : 0), d3f.right, d3Best(key)));
+  };
+  draw();
+  return card;
+}
+
+/* =====================  🎭 GEDICHT-WERKSTATT  ===================== */
+const D3_REIM = [
+  ['Heinrich Heine, Die Loreley', ['Ich weiß nicht, was soll es bedeuten,', 'Dass ich so traurig bin;', 'Ein Märchen aus alten Zeiten,', 'Das kommt mir nicht aus dem Sinn.'], 'abab'],
+  ['Johann Wolfgang von Goethe, Erlkönig', ['Wer reitet so spät durch Nacht und Wind?', 'Es ist der Vater mit seinem Kind;', 'Er hat den Knaben wohl in dem Arm,', 'Er fasst ihn sicher, er hält ihn warm.'], 'aabb'],
+  ['Eduard Mörike, Er ist’s', ['Frühling lässt sein blaues Band', 'Wieder flattern durch die Lüfte;', 'Süße, wohlbekannte Düfte', 'Streifen ahnungsvoll das Land.'], 'abba'],
+  ['Rainer Maria Rilke, Der Panther', ['Sein Blick ist vom Vorübergehn der Stäbe', 'so müd geworden, dass er nichts mehr hält.', 'Ihm ist, als ob es tausend Stäbe gäbe', 'und hinter tausend Stäben keine Welt.'], 'abab'],
+  ['Theodor Fontane, Herr von Ribbeck', ['Herr von Ribbeck auf Ribbeck im Havelland,', 'Ein Birnbaum in seinem Garten stand,', 'Und kam die goldene Herbsteszeit', 'Und die Birnen leuchteten weit und breit,'], 'aabb'],
+  ['Wilhelm Busch, Max und Moritz', ['Ach, was muss man oft von bösen', 'Kindern hören oder lesen!', 'Wie zum Beispiel hier von diesen,', 'Welche Max und Moritz hießen;'], 'aabb'],
+  ['Johann Wolfgang von Goethe, Der Zauberlehrling', ['Hat der alte Hexenmeister', 'Sich doch einmal wegbegeben!', 'Und nun sollen seine Geister', 'Auch nach meinem Willen leben.'], 'abab'],
+  ['Andreas Gryphius, Es ist alles eitel', ['Du siehst, wohin du siehst, nur Eitelkeit auf Erden.', 'Was dieser heute baut, reißt jener morgen ein;', 'Wo jetzt noch Städte stehn, wird eine Wiese sein,', 'Auf der ein Schäferskind wird spielen mit den Herden.'], 'abba'],
+  ['Joachim Ringelnatz, Die Ameisen', ['In Hamburg lebten zwei Ameisen,', 'Die wollten nach Australien reisen.', 'Bei Altona auf der Chaussee', 'Da taten ihnen die Beine weh,'], 'aabb'],
+  ['Johann Wolfgang von Goethe, Willkommen und Abschied', ['Es schlug mein Herz, geschwind zu Pferde!', 'Es war getan fast eh gedacht.', 'Der Abend wiegte schon die Erde,', 'Und an den Bergen hing die Nacht;'], 'abab'],
+  ['Friedrich Schiller, Das Lied von der Glocke', ['Fest gemauert in der Erden', 'Steht die Form, aus Lehm gebrannt.', 'Heute muss die Glocke werden!', 'Frisch, Gesellen, seid zur Hand!'], 'abab'],
+];
+const D3_RNAME = { aabb: 'Paarreim', abab: 'Kreuzreim', abba: 'umarmender Reim' };
+// Silben mit | getrennt, Betonung als 1/0
+const D3_METRUM = [
+  ['so|müd|ge|wor|den,|dass|er|nichts|mehr|hält.', '0101010101', 'J', 'Rilke, Der Panther'],
+  ['Es|schlug|mein|Herz,|ge|schwind|zu|Pfer|de!', '010101010', 'J', 'Goethe, Willkommen und Abschied'],
+  ['Du|siehst,|wo|hin|du|siehst,|nur|Ei|tel|keit|auf|Er|den.', '0101010101010', 'J', 'Gryphius, Es ist alles eitel'],
+  ['Der|A|bend|wieg|te|schon|die|Er|de,', '010101010', 'J', 'Goethe, Willkommen und Abschied'],
+  ['Früh|ling|lässt|sein|blau|es|Band', '1010101', 'T', 'Mörike, Er ist’s'],
+  ['Wie|der|flat|tern|durch|die|Lüf|te;', '10101010', 'T', 'Mörike, Er ist’s'],
+  ['Ach,|was|muss|man|oft|von|bö|sen', '10101010', 'T', 'Busch, Max und Moritz'],
+  ['Hat|der|al|te|He|xen|meis|ter', '10101010', 'T', 'Goethe, Der Zauberlehrling'],
+  ['Fest|ge|mau|ert|in|der|Er|den', '10101010', 'T', 'Schiller, Die Glocke'],
+  ['Ü|ber|die|Wie|sen|und|Fel|der', '10010010', 'D', 'Übungsvers'],
+  ['Fröh|li|che|Kin|der|im|Gar|ten', '10010010', 'D', 'Übungsvers'],
+  ['Wan|dern|wir|fröh|lich|durch|Wäl|der', '10010010', 'D', 'Übungsvers'],
+  ['Und|es|rauscht|in|der|Nacht|und|es|weht|durch|das|Land.', '001001001001', 'A', 'Übungsvers'],
+  ['Mit|dem|Wind|in|dem|Haar|zu|dem|Meer.', '001001001', 'A', 'Übungsvers'],
+];
+const D3_MNAME = { J: ['Jambus', 'x X (unbetont, betont)'], T: ['Trochäus', 'X x (betont, unbetont)'], D: ['Daktylus', 'X x x'], A: ['Anapäst', 'x x X'] };
+const d3l = { part: localStorage.getItem('schulplaner.d3.lyr') || 'reim', q: null, marks: [], name: null, checked: null, n: 0, right: 0, done: false, seen: [] };
+const d3Norm = (a) => { const m = {}; let c = 0; return a.map((x) => (x ? (m[x] ??= 'abc'[c++]) : '?')).join(''); };
+function d3LyrikCard() {
+  const card = el('div', { class: 'card nq-card en-card d3-card' });
+  const reset = () => Object.assign(d3l, { q: null, n: 0, right: 0, done: false, seen: [] });
+  const draw = () => {
+    const reim = d3l.part === 'reim', key = reim ? 'reim' : 'metrum';
+    const head = el('div', { class: 'row gap wrap' }, el('h2', { class: 'grow' }, '🎭 Gedicht-Werkstatt'),
+      d3Seg([['reim', '🔔 Reimschema'], ['metrum', '🥁 Metrum']], d3l.part, (k) => { d3l.part = k; localStorage.setItem('schulplaner.d3.lyr', k); reset(); draw(); }));
+    if (d3l.done) return d3Result(card, head, d3l.right, key, reim ? 'Reimschema' : 'Metrum', () => { reset(); draw(); });
+    if (!d3l.q || d3l.q.part !== d3l.part) {
+      const pool = reim ? D3_REIM : D3_METRUM;
+      d3l.q = { part: d3l.part, x: d3Pick(`d3:${key}`, () => pool[Math.floor(Math.random() * pool.length)], (x) => x[0], d3l.seen) };
+      d3l.marks = reim ? [null, null, null, null] : d3l.q.x[0].split('|').map(() => 0); d3l.name = null; d3l.checked = null;
+    }
+    const x = d3l.q.x, fb = el('div', { class: 'nq-fb' });
+    const done = d3l.checked;
+    const finish = () => {
+      let ok;
+      if (reim) ok = d3Norm(d3l.marks) === x[2] && d3l.name === x[2];
+      else ok = d3l.name === x[2];
+      d3l.checked = { ok }; d3l.n++; if (ok) { d3l.right++; buzz?.(8); } else buzz?.([20, 40, 20]); draw();
+      setTimeout(() => { if (!card.isConnected) return; if (d3l.n >= 10) d3l.done = true; else d3l.q = null; draw(); }, ok ? 2600 : 5200);
+    };
+    let main;
+    if (reim) {
+      const cols = { a: '#1e88e5', b: '#f57c00', c: '#43a047' };
+      main = el('div', { class: 'd3-poem' }, el('div', { class: 'muted small d3-src' }, x[0]), x[1].map((line, i) => {
+        const want = x[2][i], have = d3l.marks[i];
+        const lastW = line.replace(/[.,;:!?’]+$/, '').split(' ').pop();
+        const pre = line.slice(0, line.lastIndexOf(lastW));
+        return el('div', { class: 'd3-line' }, el('span', { class: 'd3-ltxt' }, pre, el('b', { class: 'd3-rw', style: done || have ? `--wc:${cols[done ? want : d3Norm(d3l.marks)[i]] || 'var(--muted)'}` : '' }, lastW), line.slice(pre.length + lastW.length)),
+          el('span', { class: 'd3-abc' }, ['a', 'b', 'c'].map((l) => el('button', { class: `d3-ab ${have === l ? 'on' : ''} ${done ? (want === l ? 'ok' : have === l ? 'bad' : '') : ''}`, style: `--wc:${cols[l]}`, onclick: () => { if (done) return; d3l.marks[i] = l; buzz?.(3); draw(); } }, l))));
+      }));
+    } else {
+      const syl = x[0].split('|');
+      main = el('div', {}, el('div', { class: 'muted small d3-src center' }, x[3]), el('div', { class: 'd3-sent d3-met' }, syl.map((s, i) => {
+        const want = x[1][i] === '1', has = d3l.marks[i] === 1;
+        return el('button', { class: `d3-syl ${has ? 'on' : ''} ${done ? (want ? 'ok' : has ? 'bad' : '') : ''}`, onclick: () => { if (done) return; d3l.marks[i] = has ? 0 : 1; buzz?.(3); draw(); } },
+          el('span', { class: 'd3-acc' }, done ? (want ? '´' : '◡') : has ? '´' : ''), s);
+      })), done ? el('p', { class: 'center d3-pat' }, x[1].split('').map((c) => (c === '1' ? 'X' : 'x')).join(' ')) : null);
+    }
+    const names = reim ? Object.entries(D3_RNAME) : Object.entries(D3_MNAME).map(([k, v]) => [k, `${v[0]} (${v[1]})`]);
+    const ready = reim ? d3l.marks.every(Boolean) : true;
+    if (done) {
+      const right = reim ? `${D3_RNAME[x[2]]} (${x[2]})` : `${D3_MNAME[x[2]][0]}: ${D3_MNAME[x[2]][1]}`;
+      fb.replaceChildren(el('b', {}, done.ok ? 'Richtig! ⭐ ' : 'Nicht ganz. '), `Lösung: ${right}.`, reim ? '' : ` Betonungen richtig gesetzt: ${x[1].split('').filter((c, i) => (c === '1') === (d3l.marks[i] === 1)).length}/${x[1].length}.`);
+      fb.className = `nq-fb ${done.ok ? 'ok' : 'bad'}`;
+    }
+    d3Put(card, head,
+      el('p', { class: 'mq-q center' }, reim ? 'Welche Zeilen reimen sich? Gib jeder Zeile einen Buchstaben.' : 'Tippe die betonten Silben an. Lies dazu den Vers laut und klopfe mit.'),
+      el('p', { class: 'muted small center' }, reim ? 'Gleiche Reimklänge bekommen den gleichen Buchstaben (a, b …). Danach: Wie heißt das Reimschema?' : 'Danach wählst du das Versmaß. Es zählt das richtige Versmaß, die Betonungen helfen dir dabei.'),
+      main,
+      el('div', { class: 'geo-opts d3-opts' }, names.map(([k, n]) => el('button', { class: `geo-opt ${done ? (k === x[2] ? 'ok' : d3l.name === k ? 'bad' : '') : ''}`, disabled: !ready && !done ? '' : null, onclick: () => { if (done) return; d3l.name = k; finish(); } }, n))),
+      !ready && !done ? el('p', { class: 'muted small center' }, 'Erst alle vier Zeilen markieren.') : null,
+      el('details', { class: 'd3-help' }, el('summary', {}, reim ? '📖 Reimschemata' : '📖 Versmaße'), reim
+        ? el('ul', { class: 'small' }, el('li', {}, 'Paarreim (aabb): zwei Zeilen hintereinander reimen sich.'), el('li', {}, 'Kreuzreim (abab): jede zweite Zeile reimt sich.'), el('li', {}, 'Umarmender Reim (abba): ein Paarreim wird von einem Reim umschlossen.'), el('li', {}, 'Es zählt der Klang, nicht die Schreibung: „Lüfte“ und „Düfte“, „bösen“ und „lesen“ reimen sich.'))
+        : el('ul', { class: 'small' }, el('li', {}, 'Jambus: x X, wie in „Ge|DICHT“. Beginnt unbetont.'), el('li', {}, 'Trochäus: X x, wie in „SON|ne“. Beginnt betont.'), el('li', {}, 'Daktylus: X x x, wie in „KÖ|ni|gin“.'), el('li', {}, 'Anapäst: x x X, wie in „Pa|ra|DIES“.'), el('li', {}, 'Tipp: Sprich das Wort übertrieben falsch betont aus. Klingt es komisch, war die Betonung falsch.'))),
+      fb, d3Stats(d3l.n - (done ? 1 : 0), d3l.right, d3Best(key), reim ? 'Strophe' : 'Vers'));
+  };
+  draw();
+  return card;
+}
+
+/* =====================  ⚖️ ERÖRTERUNG-BAUKASTEN  ===================== */
+// je Thema: Frage, [These, Begründung, Beispiel] pro und contra
+const D3_ER = [
+  { t: 'Handyverbot an Schulen', f: 'Sollte die private Handynutzung an Schulen verboten werden?', pro: [
+    ['Ohne Handy können sich Schüler besser konzentrieren.', 'Benachrichtigungen lenken ab und unterbrechen das Lernen.', 'Wer im Unterricht eine Nachricht bekommt, braucht oft Minuten, um wieder in die Aufgabe zu finden.'],
+    ['Ein Verbot schützt vor Cybermobbing in der Schule.', 'Fotos und Videos können nicht mehr heimlich gemacht und verbreitet werden.', 'Peinliche Bilder aus der Umkleide landen dann nicht in Klassenchats.'],
+    ['In den Pausen reden und spielen die Schüler mehr miteinander.', 'Wer nicht aufs Display schaut, sucht Kontakt zu anderen.', 'An Schulen mit Handyverbot sieht man in der Pause wieder mehr Fußball- und Tischtennisspiele.']], con: [
+    ['Das Handy ist ein nützliches Lernwerkzeug.', 'Man kann damit schnell Informationen nachschlagen oder Lern-Apps nutzen.', 'Im Englischunterricht lässt sich ein unbekanntes Wort sofort im Online-Wörterbuch finden.'],
+    ['Schüler müssen einen verantwortungsvollen Umgang mit dem Handy lernen.', 'Ein Verbot verschiebt das Problem nur in die Freizeit.', 'Wer in der Schule gelernt hat, das Handy bewusst wegzulegen, schafft das auch bei den Hausaufgaben.'],
+    ['Im Notfall sind Schüler erreichbar.', 'Eltern wollen ihr Kind bei Problemen schnell kontaktieren können.', 'Fällt der Bus aus, kann das Kind sofort zu Hause Bescheid sagen.']] },
+  { t: 'Hausaufgaben abschaffen', f: 'Sollten Hausaufgaben abgeschafft werden?', pro: [
+    ['Schüler hätten mehr Freizeit zur Erholung.', 'Nach einem langen Schultag braucht das Gehirn Pausen.', 'Wer bis 16 Uhr Unterricht hat, sitzt mit Hausaufgaben oft bis zum Abend am Schreibtisch.'],
+    ['Hausaufgaben sind ungerecht.', 'Nicht alle Kinder bekommen zu Hause gleich viel Hilfe.', 'Manche Eltern können bei Mathe helfen, andere haben keine Zeit dafür.'],
+    ['Es gäbe weniger Streit in den Familien.', 'Hausaufgaben sind oft ein Anlass für Konflikte zwischen Eltern und Kindern.', 'In vielen Familien wird abends darüber gestritten, ob die Aufgaben schon erledigt sind.']], con: [
+    ['Hausaufgaben festigen das Gelernte.', 'Durch Wiederholung bleibt der Stoff besser im Gedächtnis.', 'Vokabeln, die man zu Hause noch einmal übt, sitzen im Test viel sicherer.'],
+    ['Schüler lernen, selbstständig zu arbeiten.', 'Sie müssen sich ihre Zeit einteilen und ohne Lehrkraft zurechtkommen.', 'Wer sich seine Wochenaufgaben selbst einteilt, hat es später in der Ausbildung leichter.'],
+    ['Lehrkräfte erkennen, wo es noch Probleme gibt.', 'An den Hausaufgaben sehen sie, was die Klasse schon kann.', 'Wenn viele dieselbe Matheaufgabe falsch haben, kann sie am nächsten Tag noch einmal erklärt werden.']] },
+  { t: 'Schuluniform', f: 'Sollte an Schulen eine einheitliche Schulkleidung eingeführt werden?', pro: [
+    ['Schulkleidung verringert Mobbing wegen Kleidung.', 'Wenn alle gleich gekleidet sind, fallen teure Marken nicht mehr auf.', 'Niemand wird mehr ausgelacht, weil er keine Markenschuhe trägt.'],
+    ['Sie stärkt das Gemeinschaftsgefühl.', 'Die gleiche Kleidung zeigt, dass alle zu einer Schule gehören.', 'Bei Sportfesten erkennt man die eigene Schule sofort an den Pullovern.'],
+    ['Der Morgen wird stressfreier.', 'Man muss nicht lange überlegen, was man anzieht.', 'Statt zehn Minuten vor dem Schrank zu stehen, greift man einfach zur Schulkleidung.']], con: [
+    ['Schulkleidung schränkt die persönliche Freiheit ein.', 'Kleidung ist für viele Jugendliche ein Weg, ihre Persönlichkeit zu zeigen.', 'Wer gern bunte Sachen trägt, muss sich dann jeden Tag gleich anziehen.'],
+    ['Schulkleidung kostet zusätzlich Geld.', 'Familien müssen sie kaufen, obwohl schon genug Kleidung im Schrank liegt.', 'Ein Satz mit Pullover, Hose und Shirts kann über hundert Euro kosten.'],
+    ['Mobbing verschwindet dadurch nicht.', 'Wer andere ärgern will, findet andere Gründe.', 'Dann wird eben über Frisuren, Handys oder Schultaschen gelästert.']] },
+  { t: 'Schulbeginn um 9 Uhr', f: 'Sollte die Schule erst um 9 Uhr beginnen?', pro: [
+    ['Jugendliche wären ausgeschlafener.', 'In der Pubertät verschiebt sich der Schlafrhythmus nach hinten.', 'Viele Jugendliche werden abends erst spät müde und sind um 7 Uhr noch kaum wach.'],
+    ['Die Leistungen in den ersten Stunden würden besser.', 'Wer wach ist, kann sich besser konzentrieren.', 'Eine Mathearbeit in der ersten Stunde fällt müden Schülern besonders schwer.'],
+    ['Der Schulweg wäre im Winter sicherer.', 'Um 9 Uhr ist es auch im Winter schon hell.', 'Radfahrer werden im Hellen von Autofahrern viel früher gesehen.']], con: [
+    ['Der Unterricht würde später enden.', 'Die Stunden müssen ja trotzdem stattfinden.', 'Wer bis 16 Uhr Schule hat, hat weniger Zeit für Sport und Hobbys.'],
+    ['Viele Eltern müssen früh zur Arbeit.', 'Jüngere Kinder können nicht allein zu Hause warten.', 'Wenn die Eltern um 7 Uhr losfahren, bleiben Kinder zwei Stunden ohne Betreuung.'],
+    ['Busse und Bahnen müssten umgeplant werden.', 'Die Fahrpläne sind auf den bisherigen Schulbeginn abgestimmt.', 'Auf dem Land fährt oft nur ein einziger Schulbus am Morgen.']] },
+];
+const D3_PART = ['Behauptung (These)', 'Begründung', 'Beispiel'];
+const d3e = { q: null, sel: {}, order: [], picked: null, checked: null, n: 0, right: 0, done: false, view: null };
+function d3ErNew() {
+  const topic = D3_ER[Math.floor(Math.random() * D3_ER.length)];
+  const kind = ['sort', 'order', 'bsp'][d3e.n % 3];
+  if (kind === 'sort') {
+    const pro = fq.mix ? fq.mix(topic.pro.slice()) : topic.pro.slice().sort(() => Math.random() - 0.5), con = topic.con.slice().sort(() => Math.random() - 0.5);
+    const k = 1 + Math.floor(Math.random() * 3);
+    const items = [...pro.slice(0, k).map((a) => [a[0], 'pro']), ...con.slice(0, 4 - k).map((a) => [a[0], 'con'])].sort(() => Math.random() - 0.5);
+    return { kind, topic, items };
+  }
+  const side = Math.random() < 0.5 ? 'pro' : 'con', arg = topic[side][Math.floor(Math.random() * 3)];
+  if (kind === 'order') return { kind, topic, side, arg, shuf: [0, 1, 2].sort(() => Math.random() - 0.5) };
+  const others = [...topic.pro, ...topic.con].filter((a) => a !== arg).sort(() => Math.random() - 0.5).slice(0, 2).map((a) => a[2]);
+  return { kind, topic, side, arg, opts: [arg[2], ...others].sort(() => Math.random() - 0.5) };
+}
+function d3ErCard() {
+  const card = el('div', { class: 'card nq-card en-card d3-card' });
+  const reset = () => Object.assign(d3e, { q: null, n: 0, right: 0, done: false });
+  const draw = () => {
+    const head = el('div', { class: 'row gap wrap' }, el('h2', { class: 'grow' }, '⚖️ Erörterung-Baukasten'),
+      d3Seg([['play', '🎯 Üben'], ['plan', '🧱 Bauplan']], d3e.view ? 'plan' : 'play', (k) => { d3e.view = k === 'plan' ? { t: 0 } : null; draw(); }));
+    if (d3e.view) {
+      const tp = D3_ER[d3e.view.t];
+      const argEl = (a, i, side) => el('div', { class: `d3-arg ${side}` }, el('b', {}, `${i + 1}. ${a[0]}`), el('p', { class: 'small' }, el('span', { class: 'd3-tag' }, 'weil'), a[1]), el('p', { class: 'small' }, el('span', { class: 'd3-tag' }, 'z. B.'), a[2]));
+      return d3Put(card, head,
+        el('div', { class: 'row gap wrap' }, D3_ER.map((x, i) => el('button', { class: `d3-chip ${i === d3e.view.t ? 'active' : ''}`, onclick: () => { d3e.view.t = i; draw(); } }, x.t))),
+        el('p', { class: 'mq-q' }, `❓ ${tp.f}`),
+        el('ol', { class: 'd3-plan small' },
+          el('li', {}, el('b', {}, 'Einleitung: '), 'Anlass nennen (z. B. eine Schlagzeile oder ein Erlebnis) und zur Streitfrage hinführen.'),
+          el('li', {}, el('b', {}, 'Hauptteil, Gegenseite: '), 'Argumente der Seite, die du nicht vertrittst. Vom stärksten zum schwächsten.'),
+          el('li', {}, el('b', {}, 'Überleitung: '), '„Dagegen spricht jedoch …“, „Andererseits muss man bedenken …“'),
+          el('li', {}, el('b', {}, 'Hauptteil, eigene Seite: '), 'Deine Argumente. Vom schwächsten zum stärksten, das beste kommt zuletzt.'),
+          el('li', {}, el('b', {}, 'Schluss: '), 'Fazit, eigene Meinung begründet, eventuell ein Kompromiss oder Ausblick.')),
+        el('div', { class: 'd3-cols' }, el('div', {}, el('h3', {}, '👍 Pro'), tp.pro.map((a, i) => argEl(a, i, 'pro'))), el('div', {}, el('h3', {}, '👎 Contra'), tp.con.map((a, i) => argEl(a, i, 'con')))),
+        el('p', { class: 'muted small' }, 'Gute Verknüpfungen: weil, da, denn, deshalb, außerdem, darüber hinaus, zum Beispiel, beispielsweise, jedoch, allerdings, trotzdem, folglich, abschließend.'));
+    }
+    if (d3e.done) return d3Result(card, head, d3e.right, 'eroert', 'Erörterung', () => { reset(); draw(); });
+    if (!d3e.q) { d3e.q = d3ErNew(); d3e.sel = {}; d3e.order = []; d3e.picked = null; d3e.checked = null; }
+    const q = d3e.q, done = d3e.checked, fb = el('div', { class: 'nq-fb' });
+    const finish = (ok) => {
+      d3e.checked = { ok }; d3e.n++; if (ok) { d3e.right++; buzz?.(8); } else buzz?.([20, 40, 20]); draw();
+      setTimeout(() => { if (!card.isConnected || d3e.view) return; if (d3e.n >= 10) d3e.done = true; else d3e.q = null; draw(); }, ok ? 2400 : 4800);
+    };
+    let ask, main, ctrl = null;
+    if (q.kind === 'sort') {
+      ask = 'Spricht das Argument dafür (Pro) oder dagegen (Contra)?';
+      main = el('div', { class: 'd3-sort' }, q.items.map(([txt, side], i) => el('div', { class: `d3-srow ${done ? (d3e.sel[i] === side ? 'ok' : 'bad') : ''}` }, el('span', { class: 'grow' }, txt),
+        el('span', { class: 'd3-pc' }, [['pro', '👍 Pro'], ['con', '👎 Contra']].map(([k, n]) => el('button', { class: `d3-chip ${d3e.sel[i] === k ? 'active' : ''} ${done && side === k ? 'right' : ''}`, onclick: () => { if (done) return; d3e.sel[i] = k; buzz?.(3); draw(); } }, n))))));
+      const ready = q.items.every((x, i) => d3e.sel[i]);
+      ctrl = el('div', { class: 'row gap wrap en-ctrl' }, el('button', { class: 'btn primary', disabled: !ready || done ? '' : null, onclick: () => finish(q.items.every(([, s], i) => d3e.sel[i] === s)) }, '✓ Prüfen'));
+      if (done) { fb.replaceChildren(el('b', {}, done.ok ? 'Richtig sortiert! ⭐' : 'Nicht ganz.'), ' Pro-Argumente stützen die Frage, Contra-Argumente sprechen dagegen.'); }
+    } else if (q.kind === 'order') {
+      ask = 'Baue das Argument richtig zusammen: Tippe die Teile der Reihe nach an.';
+      const next = D3_PART[d3e.order.length];
+      main = el('div', {},
+        el('div', { class: 'd3-built' }, d3e.order.map((p, i) => el('div', { class: `d3-arg ${q.side} ${done ? (p === i ? 'ok' : 'bad') : ''}` }, el('span', { class: 'd3-tag' }, D3_PART[i]), q.arg[p])),
+          !done && next ? el('div', { class: 'd3-slot muted small' }, `Als Nächstes: ${next}`) : null),
+        el('div', { class: 'd3-sort' }, q.shuf.filter((p) => !d3e.order.includes(p)).map((p) => el('button', { class: 'd3-piece', onclick: () => {
+          if (done) return; d3e.order.push(p); buzz?.(3);
+          if (d3e.order.length === 3) finish(d3e.order.every((x, i) => x === i)); else draw();
+        } }, q.arg[p]))));
+      if (done) fb.replaceChildren(el('b', {}, done.ok ? 'Perfekt aufgebaut! ⭐' : 'Nicht ganz.'), ' Ein Argument besteht aus Behauptung, Begründung (weil …) und Beispiel (zum Beispiel …).');
+    } else {
+      ask = 'Welches Beispiel passt zu diesem Argument?';
+      main = el('div', {}, el('div', { class: `d3-arg ${q.side}` }, el('b', {}, q.arg[0]), el('p', { class: 'small' }, el('span', { class: 'd3-tag' }, 'weil'), q.arg[1])),
+        el('div', { class: 'geo-opts d3-opts' }, q.opts.map((o) => el('button', { class: `geo-opt ${done ? (o === q.arg[2] ? 'ok' : d3e.picked === o ? 'bad' : '') : ''}`, onclick: () => { if (done) return; d3e.picked = o; finish(o === q.arg[2]); } }, o))));
+      if (done) fb.replaceChildren(el('b', {}, done.ok ? 'Passt! ⭐' : 'Nicht ganz.'), ' Ein gutes Beispiel macht genau diese Begründung anschaulich.');
+    }
+    if (done) fb.className = `nq-fb ${done.ok ? 'ok' : 'bad'}`;
+    d3Put(card, head,
+      el('p', { class: 'muted small center' }, `Thema: ${q.topic.f}`),
+      el('p', { class: 'mq-q center' }, ask), main, ctrl, fb,
+      d3Stats(d3e.n - (done ? 1 : 0), d3e.right, d3Best('eroert'), 'Aufgabe'));
+  };
+  draw();
+  return card;
+}
+
 /* --- Bereiche in der Deutsch-Seite --- */
-const D3_TABS = [['quiz', '📚 Quiz'], ['wa', '🏷️ Wortarten'], ['sg', '🧩 Satzglieder'], ['komma', '❟ Kommas'], ['rede', '💬 Ind. Rede']];
+const D3_TABS = [['quiz', '📚 Quiz'], ['gram', '🏷️ Grammatik'], ['recht', '✏️ Rechtschreibung'], ['lyrik', '🎭 Gedichte'], ['eroert', '⚖️ Erörterung']];
+const D3_SUB = { gram: [['wa', '🏷️ Wortarten'], ['sg', '🧩 Satzglieder'], ['rede', '💬 Indirekte Rede']], recht: [['fj', '🔎 Fehlerjagd'], ['komma', '❟ Kommas']] };
+const D3_OLD = { wa: 'gram', sg: 'gram', rede: 'gram', komma: 'recht' };
 let d3Tab = localStorage.getItem('schulplaner.d3tab') || 'quiz', d3Force = false;
+if (D3_OLD[d3Tab]) { localStorage.setItem(`schulplaner.d3sub.${D3_OLD[d3Tab]}`, d3Tab); d3Tab = D3_OLD[d3Tab]; }
+if (!D3_TABS.some(([k]) => k === d3Tab)) d3Tab = 'quiz';
 (() => {
   if (typeof renderFach !== 'function') return;
   const orig = renderFach;
@@ -285,7 +603,11 @@ let d3Tab = localStorage.getItem('schulplaner.d3tab') || 'quiz', d3Force = false
     if (intro) intro.after(tabs); else box.prepend(tabs);
     if (d3Tab !== 'quiz') {
       [...box.children].forEach((c) => { if (c !== intro && c !== tabs) c.hidden = true; });
-      const make = { wa: () => d3WaCard('wa'), sg: () => d3WaCard('sg'), komma: d3KommaCard, rede: d3RedeCard }[d3Tab];
+      const subs = D3_SUB[d3Tab];
+      let sub = subs ? localStorage.getItem(`schulplaner.d3sub.${d3Tab}`) : null;
+      if (subs && !subs.some(([k]) => k === sub)) sub = subs[0][0];
+      if (subs) box.append(el('div', { class: 'd3-sub' }, d3Seg(subs, sub, (k) => { localStorage.setItem(`schulplaner.d3sub.${d3Tab}`, k); d3Force = true; renderFach('deutsch'); })));
+      const make = { wa: () => d3WaCard('wa'), sg: () => d3WaCard('sg'), komma: d3KommaCard, rede: d3RedeCard, fj: d3FjCard, lyrik: d3LyrikCard, eroert: d3ErCard }[sub || d3Tab];
       if (make) box.append(make());
     }
     return res;

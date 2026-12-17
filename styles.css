@@ -3002,7 +3002,7 @@ button.dna-b { cursor: pointer; }
 
 /* --- Mathe 3: Trigonometrie, Funktionen, Zufall --- */
 #mathe-main > [hidden] { display: none !important; }
-.m3-tabs { grid-template-columns: repeat(4, 1fr); }
+.m3-tabs { grid-template-columns: repeat(5, 1fr); }
 .m3-view { background: var(--bg); border: 1px solid var(--line); border-radius: 16px; margin: 8px 0; touch-action: none; user-select: none; -webkit-user-select: none; }
 .m3-svg { display: block; width: 100%; height: auto; }
 .m3-circle { cursor: crosshair; }
@@ -3083,3 +3083,110 @@ button.dna-b { cursor: pointer; }
 .d3-table td.same { background: #ff9f0a22; color: #c77700; }
 .d3-table td.k1 { color: #1f9d45; font-weight: 700; }
 .d3-table td.use b { display: block; color: var(--accent); } .d3-table td.use small { color: var(--muted); font-size: 10.5px; }
+/* Deutsch 3b: Fehlerjagd, Gedichte, Erörterung */
+.d3-sub { display: flex; justify-content: center; margin: 4px 0 10px; }
+.d3-sub .segmented { flex-wrap: wrap; }
+.d3-fjt { display: inline-flex; align-items: flex-end; font-size: 20px; font-weight: 600; }
+.d3-fj .d3-w { padding: 5px 7px; }
+.d3-w.fix { background: color-mix(in srgb, #ff9f0a 22%, var(--card)); border-color: #ff9f0a; }
+.d3-poem { background: var(--bg); border-radius: 16px; padding: 12px 14px; margin: 10px 0; }
+.d3-src { margin-bottom: 6px; font-style: italic; }
+.d3-line { display: flex; align-items: center; gap: 10px; padding: 6px 0; border-bottom: 1px dashed var(--line); }
+.d3-line:last-child { border-bottom: 0; }
+.d3-ltxt { flex: 1; font-size: 17px; line-height: 1.35; }
+.d3-rw { border-bottom: 3px solid var(--wc, transparent); color: var(--wc, inherit); }
+.d3-abc { display: inline-flex; gap: 4px; flex-shrink: 0; }
+.d3-ab { width: 34px; height: 34px; border-radius: 10px; border: 2px solid var(--wc); background: var(--card); color: var(--wc); font: inherit; font-weight: 800; font-size: 16px; cursor: pointer; }
+.d3-ab.on { background: var(--wc); color: #fff; }
+.d3-ab.ok { box-shadow: 0 0 0 3px #34c759; } .d3-ab.bad { box-shadow: 0 0 0 3px #ff5a4f; opacity: .7; }
+.d3-met { gap: 6px 3px; }
+.d3-syl { display: inline-flex; flex-direction: column; align-items: center; min-width: 34px; border: 2px solid var(--line); background: var(--card); color: var(--text); border-radius: 10px; padding: 2px 6px 6px; font: inherit; font-size: 19px; font-weight: 600; cursor: pointer; }
+.d3-acc { height: 18px; font-size: 22px; line-height: 1; color: var(--accent); font-weight: 800; }
+.d3-syl.on { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 18%, var(--card)); }
+.d3-syl.ok { border-color: #34c759; background: color-mix(in srgb, #34c759 20%, var(--card)); }
+.d3-syl.ok .d3-acc { color: #1f9d45; }
+.d3-syl.bad { border-color: #ff5a4f; background: color-mix(in srgb, #ff5a4f 15%, var(--card)); }
+.d3-pat { font-family: ui-monospace, monospace; font-size: 18px; letter-spacing: 2px; color: var(--muted); }
+.d3-chip { border: 1.5px solid var(--line); background: var(--card); color: var(--text); border-radius: 999px; padding: 6px 12px; font: inherit; font-size: 13.5px; font-weight: 600; cursor: pointer; }
+.d3-chip.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+.d3-chip.right { box-shadow: 0 0 0 3px #34c759; }
+.d3-sort { display: flex; flex-direction: column; gap: 8px; margin: 10px 0; }
+.d3-srow { display: flex; align-items: center; gap: 10px; background: var(--bg); border-radius: 12px; padding: 10px 12px; border: 2px solid transparent; font-size: 15px; }
+.d3-srow.ok { border-color: #34c759; } .d3-srow.bad { border-color: #ff5a4f; }
+.d3-pc { display: inline-flex; gap: 6px; flex-shrink: 0; }
+@media (max-width: 560px) { .d3-srow { flex-direction: column; align-items: stretch; } .d3-pc { justify-content: flex-end; } }
+.d3-piece { text-align: left; border: 2px dashed var(--line); background: var(--card); color: var(--text); border-radius: 12px; padding: 10px 12px; font: inherit; font-size: 15px; cursor: pointer; }
+.d3-piece:hover { border-color: var(--accent); }
+.d3-built { display: flex; flex-direction: column; gap: 6px; margin: 8px 0; }
+.d3-slot { border: 2px dashed var(--line); border-radius: 12px; padding: 10px; text-align: center; }
+.d3-arg { border-left: 5px solid var(--wc, var(--accent)); background: var(--bg); border-radius: 10px; padding: 9px 12px; margin: 6px 0; font-size: 15px; }
+.d3-arg.pro { --wc: #257de0; } .d3-arg.con { --wc: #f47230; }
+.d3-arg.ok { box-shadow: 0 0 0 2px #34c759; } .d3-arg.bad { box-shadow: 0 0 0 2px #ff5a4f; }
+.d3-arg p { margin: 4px 0 0; }
+.d3-tag { display: inline-block; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .3px; color: var(--wc, var(--accent)); margin-right: 6px; }
+.d3-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+@media (max-width: 640px) { .d3-cols { grid-template-columns: 1fr; } }
+.d3-plan { padding-left: 20px; } .d3-plan li { margin: 4px 0; }
+.en-tl { overflow: hidden; text-overflow: ellipsis; max-width: 100%; display: inline-block; white-space: nowrap; }
+@media (max-width: 520px) { .d3-tabs .en-tl, .m3-tabs .en-tl { font-size: 9.5px; letter-spacing: -.2px; } .d3-tabs button, .m3-tabs button { padding-left: 2px; padding-right: 2px; } }
+/* Mathe 4: Bruch-Pizza, Waage, Pythagoras, Körper */
+.m4-fr { display: inline-flex; flex-direction: column; align-items: center; vertical-align: middle; font-weight: 700; font-size: 20px; line-height: 1.15; margin: 0 3px; }
+.m4-fr > span { padding: 0 4px; } .m4-fr > span:first-child { border-bottom: 2px solid currentColor; }
+.m4-fr.res, .m4-int.res { color: var(--accent); }
+.m4-int { font-weight: 700; font-size: 20px; }
+.m4-eq { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px; margin: 10px 0; }
+.m4-op { font-size: 22px; font-weight: 700; color: var(--muted); } .m4-op.big { font-size: 32px; color: var(--accent); min-width: 30px; text-align: center; }
+.m4-pies { display: inline-flex; flex-direction: column; align-items: center; gap: 4px; }
+.m4-pies > svg { width: 100%; max-width: 150px; height: auto; }
+.m4-pies { flex-wrap: wrap; }
+.m4-pizrow { display: flex; flex-wrap: wrap; gap: 14px; justify-content: center; margin: 8px 0; }
+.m4-pizrow .m4-pies > svg { max-width: 120px; }
+.m4-pizza { display: block; }
+.m4-plate { fill: var(--bg); stroke: var(--line); stroke-width: 1; }
+.m4-slice { fill: color-mix(in srgb, #e9c48a 25%, var(--card)); stroke: #c08a45; stroke-width: 1.5; }
+.m4-slice.on { fill: #ffcf5c; }
+.m4-sal { fill: #d9534f; }
+.m4-crust { fill: none; stroke: #c98a3e; stroke-width: 5; }
+.m4-plab { font-size: 15px; }
+.m4-lab { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin: 12px 0; }
+.m4-side { display: flex; flex-direction: column; align-items: center; gap: 6px; background: var(--bg); border-radius: 16px; padding: 10px; }
+.m4-side .m4-pies { flex-direction: row; } .m4-side .m4-pies > svg { max-width: 130px; }
+.m4-frctl { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.m4-step { display: flex; align-items: center; gap: 6px; } .m4-step .btn { min-width: 36px; padding: 4px 10px; } .m4-step b { min-width: 24px; text-align: center; font-size: 18px; }
+.m4-check { display: block; text-align: center; margin: 4px 0 8px; font-size: 14px; }
+.m4-in { width: 56px; text-align: center; font: inherit; font-size: 18px; font-weight: 700; padding: 4px; border: 2px solid var(--line); border-radius: 8px; background: var(--card); color: var(--text); }
+.m4-in.wide { width: 120px; }
+.m4-opts .geo-opt { font-size: 16px; text-align: center; justify-content: center; }
+.m4-eqbig { font-size: 24px !important; font-family: ui-monospace, monospace; }
+.m4-wbox svg { width: 100%; max-width: 560px; display: block; margin: 0 auto; cursor: pointer; }
+.m4-stand { fill: color-mix(in srgb, var(--muted) 45%, var(--card)); }
+.m4-beam { stroke: var(--text); stroke-width: 7; stroke-linecap: round; transition: all .3s; }
+.m4-pivot { fill: var(--accent); }
+.m4-rope { stroke: var(--muted); stroke-width: 1.5; }
+.m4-pan { fill: color-mix(in srgb, var(--muted) 30%, var(--card)); stroke: var(--muted); stroke-width: 1.5; }
+.m4-xbox rect { fill: #257de0; stroke: #fff; stroke-width: 1.5; } .m4-xbox text { fill: #fff; font-weight: 800; font-size: 14px; }
+.m4-unit circle { fill: #f47230; stroke: #fff; stroke-width: 1.5; } .m4-unit text { fill: #fff; font-weight: 800; font-size: 13px; }
+.m4-ops .m4-opbtn { min-width: 56px; font-size: 17px; font-weight: 700; }
+.m4-log { font-family: ui-monospace, monospace; font-size: 14px; background: var(--bg); border-radius: 12px; padding: 8px 12px; margin: 8px 0; white-space: pre; overflow-x: auto; color: var(--muted); }
+.m4-log .cur { color: var(--text); font-weight: 700; }
+.m4-pytbox svg { width: 100%; max-width: 420px; display: block; margin: 0 auto; }
+.m4-pytbox.small svg { max-width: 320px; }
+.m4-sq { stroke-width: 2; } .m4-sq.a { fill: #257de033; stroke: #257de0; } .m4-sq.b { fill: #f4723033; stroke: #f47230; } .m4-sq.c { fill: #34c75926; stroke: #1f9d45; }
+.m4-grid { stroke: currentColor; opacity: .18; stroke-width: 1; }
+.m4-sqlab { font-size: 14px; font-weight: 700; fill: var(--text); }
+.m4-tri { fill: var(--card); stroke: var(--text); stroke-width: 2.5; stroke-linejoin: round; }
+.m4-right { fill: none; stroke: var(--text); stroke-width: 1.5; }
+.m4-slab { font-size: 14px; font-weight: 700; fill: var(--accent); }
+.m4-formula { font-size: 26px; font-weight: 800; letter-spacing: 1px; }
+.m4-pyteq span { font-size: 20px; font-weight: 700; } .m4-a { color: #257de0; } .m4-b { color: #f47230; } .m4-c { color: #1f9d45; }
+.m4-koebox { touch-action: none; cursor: grab; background: var(--bg); border-radius: 16px; margin: 8px 0; }
+.m4-koebox svg { width: 100%; max-width: 420px; display: block; margin: 0 auto; }
+.m4-face { stroke: hsl(212 60% 30% / .55); stroke-width: 1; stroke-linejoin: round; } .m4-face.cv { stroke-width: .4; stroke: hsl(212 60% 30% / .18); }
+.m4-shadow { fill: color-mix(in srgb, var(--text) 10%, transparent); }
+.m4-shapes { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; margin: 6px 0; }
+@media (max-width: 560px) { .m4-lab { grid-template-columns: 1fr 1fr; gap: 8px; } .m4-side .m4-pies > svg { max-width: 90px; } .m4-eqbig { font-size: 19px !important; } }
+.m4-pierow { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; }
+.m4-pierow > svg { width: 150px; max-width: 100%; height: auto; }
+.m4-pizrow .m4-pierow > svg { width: 110px; }
+.m4-side .m4-pierow > svg { width: 120px; }
+@media (max-width: 560px) { .m4-side .m4-pierow > svg { width: 80px; } }

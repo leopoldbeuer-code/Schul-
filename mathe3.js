@@ -333,8 +333,11 @@ function zufCard() {
 }
 
 /* --- Bereiche in der Mathe-Seite --- */
-const M3_TABS = [['quiz', '📚 Quiz'], ['trig', '📐 Trigonometrie'], ['fn', '📈 Funktionen'], ['zufall', '🎲 Zufall']];
+const M3_TABS = [['quiz', '📚 Quiz'], ['alg', '⚖️ Rechnen'], ['geo', '📐 Geometrie'], ['fn', '📈 Funktionen'], ['zufall', '🎲 Zufall']];
+const M3_SUB = { alg: [['bruch', '🍕 Bruch-Pizza'], ['waage', '⚖️ Gleichungs-Waage']], geo: [['pyth', '📐 Pythagoras'], ['trig', '📐 Trigonometrie'], ['koerper', '🧊 Körper 3D']] };
 let m3Tab = localStorage.getItem('schulplaner.m3tab') || 'quiz', m3Force = false;
+if (m3Tab === 'trig') { m3Tab = 'geo'; localStorage.setItem('schulplaner.m3sub.geo', 'trig'); }
+if (!M3_TABS.some(([k]) => k === m3Tab)) m3Tab = 'quiz';
 (() => {
   if (typeof renderFach !== 'function') return;
   const orig = renderFach;
@@ -351,7 +354,11 @@ let m3Tab = localStorage.getItem('schulplaner.m3tab') || 'quiz', m3Force = false
     if (intro) intro.after(tabs); else box.prepend(tabs);
     if (m3Tab !== 'quiz') {
       [...box.children].forEach((c) => { if (c !== intro && c !== tabs) c.hidden = true; });
-      const make = { trig: trgCard, fn: fnCard, zufall: zufCard }[m3Tab];
+      const subs = M3_SUB[m3Tab];
+      let sub = subs ? localStorage.getItem(`schulplaner.m3sub.${m3Tab}`) : null;
+      if (subs && !subs.some(([k]) => k === sub)) sub = subs[0][0];
+      if (subs) box.append(el('div', { class: 'd3-sub' }, m3Seg(subs, sub, (k) => { localStorage.setItem(`schulplaner.m3sub.${m3Tab}`, k); m3Force = true; renderFach('mathe'); })));
+      const make = { trig: trgCard, fn: fnCard, zufall: zufCard, bruch: typeof bruCard === 'function' ? bruCard : null, waage: typeof waaCard === 'function' ? waaCard : null, pyth: typeof pytCard === 'function' ? pytCard : null, koerper: typeof koeCard === 'function' ? koeCard : null }[sub || m3Tab];
       if (make) box.append(make());
     }
     return res;
