@@ -33,7 +33,7 @@ function sfx(kind) {
   try {
     spAudio = spAudio || new (window.AudioContext || window.webkitAudioContext)();
     const t = spAudio.currentTime, seq = { tap: [[520, 0.05]], pop: [[700, 0.06]], eat: [[660, 0.05], [990, 0.07]], flap: [[440, 0.04]],
-      win: [[523, 0.1], [659, 0.1], [784, 0.1], [1047, 0.22]], lose: [[392, 0.14], [311, 0.14], [233, 0.3]], point: [[880, 0.06]], perfect: [[784, 0.06], [1175, 0.12]] }[kind] || [[500, 0.05]];
+      win: [[523, 0.1], [659, 0.1], [784, 0.1], [1047, 0.22]], lose: [[392, 0.14], [311, 0.14], [233, 0.3]], point: [[880, 0.06]], fever: [[659, 0.07], [880, 0.07], [1175, 0.07], [1568, 0.18]], perfect: [[784, 0.06], [1175, 0.12]] }[kind] || [[500, 0.05]];
     let at = t;
     for (const [f, d] of seq) {
       const o = spAudio.createOscillator(), g = spAudio.createGain();
@@ -99,7 +99,7 @@ function renderSpiele() {
   const end = g.over ? el('div', { class: 'card sp-over' }, el('b', {}, g.result),
     el('div', { class: 'sp-over-btns' }, el('button', { class: 'btn', onclick: () => { spStop(); renderSpiele(); } }, 'Fertig'),
       el('button', { class: 'btn primary', disabled: spTrophies() < SP_COST, onclick: () => spStart(g.id) }, spTrophies() < SP_COST ? 'Keine 🏆 mehr' : `Nochmal (${SP_COST} 🏆)`))) : null;
-  const board = g.over && (['fly', 'tower', 'snake'].includes(g.id) || (g.id === 'memo' && !g.vs)) && typeof worldBoardCard === 'function' ? worldBoardCard(g, { fly: 'Stifte', tower: 'Bücher', snake: 'Äpfel', memo: 'P.' }[g.id]) : null;
+  const board = g.over && (['fly', 'tower', 'snake'].includes(g.id) || (g.id === 'memo' && !g.vs)) && typeof worldBoardCard === 'function' ? worldBoardCard(g, { fly: 'Punkte', tower: 'Bücher', snake: 'Äpfel', memo: 'P.' }[g.id]) : null;
   box.replaceChildren(top, body, ...(end ? [end] : []), ...(board ? [board] : []));
 }
 
@@ -460,7 +460,7 @@ function snakeView() {
 // Tippen lässt Flix hochflattern. Zwischen den Stiften durchfliegen, nirgends anstoßen.
 const FLY_W = 360, FLY_H = 540;
 function flyNew() {
-  Object.assign(sp.game, { y: FLY_H / 2, vy: 0, pipes: [], t: 0, score: 0, started: false, paused: false, speed: sp.level === 'schwer' ? 2.6 : 2.1, gap: sp.level === 'schwer' ? 150 : 175, clouds: [[40, 80], [220, 150], [300, 60]] });
+  Object.assign(sp.game, { y: FLY_H / 2, vy: 0, pipes: [], t: 0, score: 0, started: false, paused: false, speed: sp.level === 'schwer' ? 2.6 : 2.1, gap: sp.level === 'schwer' ? 150 : 175, clouds: [[40, 80], [220, 150], [300, 60]], combo: 0, fever: 0, passed: 0, pops: [], spark: [] });
   spKeys((e) => { if (e.key === ' ' || e.key === 'ArrowUp') { e.preventDefault(); flyFlap(); } });
 }
 function spKeys(fn) {
@@ -493,8 +493,21 @@ function flyTick() {
   let hit = g.y + r > FLY_H - 30 || g.y - r < 0;
   for (const p of g.pipes) {
     if (flyHitsPencil(fx, g.y, r, p.x, p.top, g.gap)) hit = true;
-    if (!p.passed && p.x + 52 < fx - r) { p.passed = true; g.score++; sfx('point'); if (g.score % 10 === 0) g.speed += 0.2; }
+    if (!p.passed && p.x + 52 < fx - r) {
+      p.passed = true; g.passed = (g.passed || 0) + 1;
+      // Perfekt: mitten durch die Lücke. 3 perfekte in Folge oder alle 10 Stifte: Doppelte Punkte!
+      const perfect = Math.abs(g.y - (p.top + g.gap / 2)) < g.gap * 0.2;
+      g.combo = perfect ? (g.combo || 0) + 1 : 0;
+      if ((perfect && g.combo % 3 === 0) || g.passed % 10 === 0) { g.fever = 420; g.feverN = (g.feverN || 0) + 1; sfx('fever'); buzz?.([15, 30, 15]); flyPop(g, '🔥 DOPPELTE PUNKTE!', 'big'); }
+      const pts = g.fever > 0 ? 2 : 1;
+      g.score += pts; sfx(perfect ? 'perfect' : 'point');
+      flyPop(g, `${perfect ? 'Perfekt! ' : ''}+${pts}`, pts > 1 ? 'gold' : '');
+      if (g.passed % 10 === 0) g.speed += 0.2;
+    }
   }
+  if (g.fever > 0) { g.fever--; if (g.t % 3 === 0) (g.spark ||= []).push({ x: fx - 16, y: g.y + (Math.random() - 0.5) * 20, life: 30, c: ['#fde047', '#fb923c', '#f472b6'][g.t % 3] }); }
+  if (g.spark) { g.spark.forEach((q) => { q.x -= g.speed + 0.6; q.life--; }); g.spark = g.spark.filter((q) => q.life > 0); }
+  if (g.pops) { g.pops.forEach((q) => { q.y -= 0.9; q.life--; }); g.pops = g.pops.filter((q) => q.life > 0); }
   return hit;
 }
 // Genaue Kollision: Stiftkörper (Rechteck) und Spitze (Dreieck), nicht nur ein grober Kasten
@@ -515,6 +528,7 @@ function flyHitsPencil(cx, cy, r, x, top, gap) {
   return rect(0, top - tip) || (top > 0 && tri([x, top - tip], [x + w, top - tip], [x + w / 2, top]))
     || rect(by + tip, FLY_H - 30) || tri([x, by + tip], [x + w, by + tip], [x + w / 2, by]);
 }
+function flyPop(g, text, kind) { (g.pops ||= []).push({ text, kind, x: kind === 'big' ? FLY_W / 2 : 120, y: kind === 'big' ? FLY_H / 2 - 60 : g.y - 30, life: kind === 'big' ? 80 : 45 }); }
 function flyLoop(ts) {
   const g = sp.game; if (!g || g.id !== 'fly' || g.over) return;
   if (currentView !== 'spiele') { g.paused = true; g.lastTs = null; return; }
@@ -522,7 +536,7 @@ function flyLoop(ts) {
   flyDraw();
   if (hit) {
     const rec = g.score > (sp.best.fly || 0); if (rec) { sp.best.fly = g.score; spSave(); }
-    buzz?.([30, 40, 30]); spEnd(rec && g.score ? `🎉 Neuer Rekord: ${g.score} ${g.score === 1 ? 'Stift' : 'Stifte'}!` : `✏️ ${g.score} ${g.score === 1 ? 'Stift' : 'Stifte'} geschafft`, rec && g.score > 0); return;
+    buzz?.([30, 40, 30]); spEnd(rec && g.score ? `🎉 Neuer Rekord: ${g.score} ${g.score === 1 ? 'Punkt' : 'Punkte'}!` : `✏️ ${g.score} ${g.score === 1 ? 'Punkt' : 'Punkte'} (${g.passed || 0} Stifte${g.feverN ? `, ${g.feverN}× Bonus` : ''})`, rec && g.score > 0); return;
   }
   g.raf = requestAnimationFrame(flyLoop);
 }
@@ -536,10 +550,28 @@ function flyDraw() {
   for (const p of g.pipes) { flyPencil(ctx, p.x, 0, p.top, true, p.c); flyPencil(ctx, p.x, p.top + g.gap, FLY_H - 30 - p.top - g.gap, false, p.c + 2); }
   ctx.fillStyle = '#86efac'; ctx.fillRect(0, FLY_H - 30, FLY_W, 30); ctx.fillStyle = '#4ade80';
   for (let x = -((g.t * g.speed) % 24); x < FLY_W; x += 24) ctx.fillRect(x, FLY_H - 30, 12, 6);
+  for (const q of g.spark || []) { ctx.globalAlpha = q.life / 30; ctx.fillStyle = q.c; ctx.beginPath(); ctx.arc(q.x, q.y, 3 + (q.life / 30) * 3, 0, 7); ctx.fill(); }
+  ctx.globalAlpha = 1;
+  if (g.fever > 0) { // goldener Rahmen und Zeitbalken während der Bonus-Phase
+    const blink = g.fever < 90 && Math.floor(g.fever / 8) % 2;
+    ctx.strokeStyle = blink ? 'rgba(251,191,36,.35)' : `rgba(251,191,36,${0.7 + 0.3 * Math.sin(g.t / 5)})`; ctx.lineWidth = 10; ctx.strokeRect(5, 5, FLY_W - 10, FLY_H - 40);
+    ctx.fillStyle = 'rgba(15,23,42,.35)'; ctx.fillRect(FLY_W / 2 - 60, 74, 120, 8); ctx.fillStyle = '#fbbf24'; ctx.fillRect(FLY_W / 2 - 60, 74, 120 * (g.fever / 420), 8);
+    ctx.font = 'bold 15px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.fillStyle = '#fff'; ctx.strokeStyle = 'rgba(15,23,42,.6)'; ctx.lineWidth = 3; ctx.strokeText('🔥 2× PUNKTE', FLY_W / 2, 100); ctx.fillText('🔥 2× PUNKTE', FLY_W / 2, 100);
+  } else if (g.combo) {
+    ctx.font = 'bold 14px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.fillStyle = '#fff'; ctx.strokeStyle = 'rgba(15,23,42,.55)'; ctx.lineWidth = 3;
+    const t = `Perfekt-Serie ${g.combo}/3`; ctx.strokeText(t, FLY_W / 2, 86); ctx.fillText(t, FLY_W / 2, 86);
+  }
   ctx.save(); ctx.translate(90, g.y); ctx.rotate(Math.max(-0.5, Math.min(0.9, g.vy / 12)));
   ctx.font = '36px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('🦊', 0, 2); ctx.restore();
   ctx.fillStyle = '#fff'; ctx.strokeStyle = 'rgba(15,23,42,.55)'; ctx.lineWidth = 5; ctx.font = 'bold 40px system-ui, sans-serif'; ctx.textAlign = 'center';
   ctx.strokeText(String(g.score), FLY_W / 2, 58); ctx.fillText(String(g.score), FLY_W / 2, 58);
+  for (const q of g.pops || []) {
+    const big = q.kind === 'big', a = Math.min(1, q.life / 20), sc = big ? 1 + Math.max(0, (q.life - 60) / 20) * 0.5 : 1;
+    ctx.globalAlpha = a; ctx.font = `900 ${Math.round((big ? 30 : 18) * sc)}px system-ui, sans-serif`; ctx.textAlign = 'center';
+    ctx.lineWidth = big ? 6 : 4; ctx.strokeStyle = 'rgba(15,23,42,.6)'; ctx.fillStyle = big || q.kind === 'gold' ? '#fde047' : '#fff';
+    ctx.strokeText(q.text, q.x, q.y); ctx.fillText(q.text, q.x, q.y);
+  }
+  ctx.globalAlpha = 1;
 }
 // Ein Buntstift als Hindernis (Spitze zeigt zur Lücke)
 function flyPencil(ctx, x, y, h, down, n = 0) {
@@ -562,7 +594,7 @@ function flyView() {
   cv.addEventListener('pointerdown', (e) => { e.preventDefault(); flyFlap(); });
   setTimeout(flyDraw, 0);
   return el('div', { class: 'card sp-play' },
-    el('p', { class: 'muted small sp-hint' }, sp.best.fly ? `Rekord: ${sp.best.fly} Stifte` : 'Wie weit kommst du?'),
+    el('p', { class: 'muted small sp-hint' }, sp.best.fly ? `Rekord: ${sp.best.fly} Punkte · Tipp: 3× genau mittig durch = 🔥 doppelte Punkte` : 'Flieg genau mittig durch die Lücke: 3× perfekt = 🔥 doppelte Punkte!'),
     el('div', { class: 'arcade-wrap' }, cv, g.over ? null : el('div', { class: 'arcade-hint', id: 'fly-hint' }, g.started ? '⏸ Tippen zum Weiterfliegen' : '👆 Tippen zum Fliegen')));
 }
 
