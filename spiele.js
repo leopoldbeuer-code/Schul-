@@ -489,13 +489,31 @@ function flyTick() {
   for (const p of g.pipes) p.x -= g.speed;
   g.pipes = g.pipes.filter((p) => p.x > -70);
   g.clouds.forEach((c) => { c[0] -= g.speed * 0.25; if (c[0] < -60) c[0] = FLY_W + 40; });
-  const fx = 90, r = 17;
+  const fx = 90, r = 15; // Flix als Kreis, etwa so groß wie das sichtbare Fuchsgesicht
   let hit = g.y + r > FLY_H - 30 || g.y - r < 0;
   for (const p of g.pipes) {
-    if (fx + r > p.x && fx - r < p.x + 52 && (g.y - r < p.top || g.y + r > p.top + g.gap)) hit = true;
+    if (flyHitsPencil(fx, g.y, r, p.x, p.top, g.gap)) hit = true;
     if (!p.passed && p.x + 52 < fx - r) { p.passed = true; g.score++; sfx('point'); if (g.score % 10 === 0) g.speed += 0.2; }
   }
   return hit;
+}
+// Genaue Kollision: Stiftkörper (Rechteck) und Spitze (Dreieck), nicht nur ein grober Kasten
+function flyDistSeg(px, py, ax, ay, bx, by) {
+  const dx = bx - ax, dy = by - ay, t = Math.max(0, Math.min(1, ((px - ax) * dx + (py - ay) * dy) / (dx * dx + dy * dy)));
+  return Math.hypot(px - (ax + t * dx), py - (ay + t * dy));
+}
+function flyHitsPencil(cx, cy, r, x, top, gap) {
+  const w = 52, tip = 26;
+  const rect = (y0, y1) => { if (y1 <= y0) return false; const nx = Math.max(x, Math.min(cx, x + w)), ny = Math.max(y0, Math.min(cy, y1)); return Math.hypot(cx - nx, cy - ny) < r; };
+  const tri = (a, b, c) => {
+    const sgn = (p, q, t) => (p[0] - t[0]) * (q[1] - t[1]) - (q[0] - t[0]) * (p[1] - t[1]);
+    const P = [cx, cy], d1 = sgn(P, a, b), d2 = sgn(P, b, c), d3 = sgn(P, c, a);
+    if (!((d1 < 0 || d2 < 0 || d3 < 0) && (d1 > 0 || d2 > 0 || d3 > 0))) return true;
+    return flyDistSeg(cx, cy, ...a, ...b) < r || flyDistSeg(cx, cy, ...b, ...c) < r || flyDistSeg(cx, cy, ...c, ...a) < r;
+  };
+  const by = top + gap;
+  return rect(0, top - tip) || (top > 0 && tri([x, top - tip], [x + w, top - tip], [x + w / 2, top]))
+    || rect(by + tip, FLY_H - 30) || tri([x, by + tip], [x + w, by + tip], [x + w / 2, by]);
 }
 function flyLoop(ts) {
   const g = sp.game; if (!g || g.id !== 'fly' || g.over) return;
