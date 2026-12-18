@@ -585,6 +585,7 @@ function qhPick(id, gen, keyOf, seen) {
 }
 const VOUCHERS = { 'LEOPOLD': 200, 'DANKEWQ5TS': 200 };
 const ADMIN_TROPHY_CODES = ['ADMIN-CB16BF'];
+const TROPHY_VOUCHERS = { 'TROPHY-94CDC1': 500 }; // einmal pro Konto einlösbar
 $('#redeem-btn').addEventListener('click', () => {
   const code = $('#redeem-code').value.trim().toUpperCase();
   // Admin-Code für Trophäen: beliebig oft einlösbar, jedes Mal +50 🏆
@@ -596,6 +597,15 @@ $('#redeem-btn').addEventListener('click', () => {
     toast(`🏆 +${n} Trophäen gutgeschrieben!`);
     $('#redeem-code').value = '';
     return;
+  }
+  if (TROPHY_VOUCHERS[code]) {
+    state.rewards.redeemed = Array.isArray(state.rewards.redeemed) ? state.rewards.redeemed : [];
+    if (state.rewards.redeemed.includes(code)) { toast('Diesen Code hast du schon eingelöst'); buzz([30, 40, 30]); return; }
+    const n = TROPHY_VOUCHERS[code]; state.rewards.redeemed.push(code);
+    state.rewards.trophies = (Number(state.rewards.trophies) || 0) + n;
+    state.rewards.trophiesTotal = (Number(state.rewards.trophiesTotal) || 0) + n;
+    save(); if (typeof spBadge === 'function') spBadge(); confetti(80);
+    toast(`🏆 +${n} Trophäen gutgeschrieben!`); $('#redeem-code').value = ''; return;
   }
   const coins = VOUCHERS[code];
   if (!coins) { toast('Dieser Code ist ungültig'); buzz([30, 40, 30]); return; }
