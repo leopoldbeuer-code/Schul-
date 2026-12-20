@@ -2,7 +2,11 @@
    Bezahlt wird mit Trophäen (🏆), die es nur in den Lernspielen gibt. */
 'use strict';
 
-const SP_COST = 1; // 🏆 pro Runde
+const SP_COST = 1; // 🏆 pro Runde (Standard)
+// Jedes Spiel kostet unterschiedlich viel: Klassiker günstig, Action-Spiele teurer
+const SP_PRICE = { ttt: 1, memo: 1, four: 1, snake: 2, tower: 2, fly: 3, brick: 3 };
+const spCost = (id) => SP_PRICE[id] || SP_COST;
+const spLack = (id) => `Dir ${spCost(id) - spTrophies() === 1 ? 'fehlt 1 🏆' : `fehlen ${spCost(id) - spTrophies()} 🏆`}`;
 
 // Trophäen verdienen (aus Lernspielen aufgerufen). Gibt die Anzahl zurück.
 function earnTrophy(n, reason) {
@@ -19,6 +23,7 @@ const spTrophies = () => Number(state?.rewards?.trophies) || 0;
 function spBadge() { const b = document.getElementById('sp-troph-menu'); if (b) b.textContent = `${spTrophies()} 🏆`; }
 
 const SP_GAMES = [
+  { id: 'brick', icon: '🧱', name: 'Kreide-Knaller', sub: 'Zerschlag die Steine, sammle Power-ups, Level für Level', c1: '#34d399', c2: '#0f766e', isNew: true },
   { id: 'fly', icon: '🦊', name: 'Flix fliegt', sub: 'Tippen zum Fliegen, zwischen den Stiften durch', c1: '#38bdf8', c2: '#6366f1', isNew: true },
   { id: 'tower', icon: '📚', name: 'Bücherturm', sub: 'Stapel die Bücher so hoch du kannst', c1: '#fb923c', c2: '#e11d48', isNew: true },
   { id: 'snake', icon: '🐍', name: 'Schlange', sub: 'Sammle Äpfel, stoß nirgends an', c1: '#4ade80', c2: '#059669' },
@@ -50,11 +55,11 @@ const sp = (() => { let s = {}; try { s = JSON.parse(localStorage.getItem('schul
 function spSave() { localStorage.setItem('schulplaner.spiele', JSON.stringify({ best: sp.best, wins: sp.wins, level: sp.level, sound: sp.sound })); }
 
 function spStart(id) {
-  if (spTrophies() < SP_COST) { toast('Dir fehlt 1 🏆. Spiel eine Runde in den Lernspielen!'); buzz?.([30, 40, 30]); return; }
-  state.rewards.trophies -= SP_COST; save(); spBadge();
+  if (spTrophies() < spCost(id)) { toast(`${spLack(id)}. Spiel eine Runde in den Lernspielen!`); buzz?.([30, 40, 30]); return; }
+  state.rewards.trophies -= spCost(id); save(); spBadge();
   spStop();
   sp.game = { id, over: false };
-  ({ ttt: tttNew, memo: memoNew, four: fourNew, snake: snakeNew, fly: flyNew, tower: towerNew })[id]();
+  ({ ttt: tttNew, memo: memoNew, four: fourNew, snake: snakeNew, fly: flyNew, tower: towerNew, brick: brickNew })[id]();
   renderSpiele();
 }
 function spStop() { if (sp.game?.raf) cancelAnimationFrame(sp.game.raf); if (sp.game?.timer) clearInterval(sp.game.timer); if (sp.game?.cleanup) sp.game.cleanup(); sp.game = null; }
@@ -64,7 +69,7 @@ function spEnd(text, win) {
   if (g.timer) clearInterval(g.timer);
   if (g.raf) cancelAnimationFrame(g.raf);
   if (win) { sp.wins[g.id] = (sp.wins[g.id] || 0) + 1; spSave(); confetti?.(80); buzz?.(12); sfx('win'); } else sfx('lose');
-  if ((['fly', 'tower', 'snake'].includes(g.id) || (g.id === 'memo' && !g.vs)) && typeof worldBoard === 'function') worldBoard(g.id === 'memo' ? `arcade-memo-${g.cards.length}` : `arcade-${g.id}`, g.score || 0, g, () => { if (sp.game === g) renderSpiele(); });
+  if ((['fly', 'tower', 'snake', 'brick'].includes(g.id) || (g.id === 'memo' && !g.vs)) && typeof worldBoard === 'function') worldBoard(g.id === 'memo' ? `arcade-memo-${g.cards.length}` : `arcade-${g.id}`, g.score || 0, g, () => { if (sp.game === g) renderSpiele(); });
   renderSpiele();
 }
 
@@ -84,7 +89,7 @@ function renderSpiele() {
     const cards = SP_GAMES.map((x) => el('button', { class: 'gc-card', style: `--c1:${x.c1};--c2:${x.c2}`, onclick: () => { if (['memo', 'ttt', 'four'].includes(x.id)) { sp.setup = x.id; renderSpiele(); } else spStart(x.id); } },
       x.isNew ? el('i', { class: 'sp-new' }, 'neu') : null,
       el('span', { class: 'sp-ico' }, x.icon), el('b', {}, x.name), el('span', { class: 'sp-sub' }, x.sub),
-      el('span', { class: 'sp-cost' }, `${SP_COST} 🏆`, sp.wins[x.id] ? ` · ${sp.wins[x.id]}× gewonnen` : (x.id === 'memo' ? sp.best.memo2 : sp.best[x.id]) ? ` · Rekord ${x.id === 'memo' ? sp.best.memo2 : sp.best[x.id]}` : '')));
+      el('span', { class: 'sp-cost' }, `${spCost(x.id)} 🏆`, sp.wins[x.id] ? ` · ${sp.wins[x.id]}× gewonnen` : (x.id === 'memo' ? sp.best.memo2 : sp.best[x.id]) ? ` · Rekord ${x.id === 'memo' ? sp.best.memo2 : sp.best[x.id]}` : '')));
     const lvl = el('div', { class: 'segmented sp-level' }, ['leicht', 'schwer'].map((l) => el('button', { class: sp.level === l ? 'active' : '', onclick: () => { sp.level = l; spSave(); renderSpiele(); } }, l === 'leicht' ? '🙂 Flix leicht' : '😈 Flix schwer')));
     const empty = spTrophies() < SP_COST ? el('div', { class: 'card sp-empty' }, el('b', {}, 'Noch keine 🏆?'), el('p', { class: 'muted small' }, 'Spiel eine Runde Mathe, Deutsch, Englisch, Geschichte, Bio, Religion oder Geografie. Mit 5 oder mehr richtigen Antworten bekommst du Trophäen.'),
       el('button', { class: 'btn primary', onclick: () => showView('mathe') }, 'Zu den Lernspielen')) : null;
@@ -94,12 +99,12 @@ function renderSpiele() {
   }
   const info = SP_GAMES.find((x) => x.id === g.id);
   const top = el('div', { class: 'geo-head' }, el('button', { class: 'btn small-btn', onclick: () => { spStop(); renderSpiele(); } }, '‹ Alle Spiele'), el('b', { class: 'grow' }, `${info.icon} ${info.name}`), el('span', { class: 'geo-stats' }, `${spTrophies()} 🏆`));
-  const body = ({ ttt: tttView, memo: memoView, four: fourView, snake: snakeView, fly: flyView, tower: towerView })[g.id]();
+  const body = ({ ttt: tttView, memo: memoView, four: fourView, snake: snakeView, fly: flyView, tower: towerView, brick: brickView })[g.id]();
   if (g.say && ['ttt', 'four'].includes(g.id)) body.prepend(el('div', { class: 'sp-say' }, el('span', {}, '🦊'), el('b', {}, g.say)));
   const end = g.over ? el('div', { class: 'card sp-over' }, el('b', {}, g.result),
     el('div', { class: 'sp-over-btns' }, el('button', { class: 'btn', onclick: () => { spStop(); renderSpiele(); } }, 'Fertig'),
-      el('button', { class: 'btn primary', disabled: spTrophies() < SP_COST, onclick: () => spStart(g.id) }, spTrophies() < SP_COST ? 'Keine 🏆 mehr' : `Nochmal (${SP_COST} 🏆)`))) : null;
-  const board = g.over && (['fly', 'tower', 'snake'].includes(g.id) || (g.id === 'memo' && !g.vs)) && typeof worldBoardCard === 'function' ? worldBoardCard(g, { fly: 'Punkte', tower: 'Bücher', snake: 'Äpfel', memo: 'P.' }[g.id]) : null;
+      el('button', { class: 'btn primary', disabled: spTrophies() < spCost(g.id), onclick: () => spStart(g.id) }, spTrophies() < spCost(g.id) ? spLack(g.id) : `Nochmal (${spCost(g.id)} 🏆)`))) : null;
+  const board = g.over && (['fly', 'tower', 'snake', 'brick'].includes(g.id) || (g.id === 'memo' && !g.vs)) && typeof worldBoardCard === 'function' ? worldBoardCard(g, { fly: 'Punkte', tower: 'Bücher', snake: 'Äpfel', memo: 'P.' }[g.id]) : null;
   box.replaceChildren(top, body, ...(end ? [end] : []), ...(board ? [board] : []));
 }
 
@@ -758,3 +763,158 @@ function trophyStartBonus() {
   earnTrophy(5 + Math.min(30, n), 'Startbonus');
 }
 setTimeout(trophyStartBonus, 2500);
+
+/* ---------- 🧱 Kreide-Knaller (Ausbrecher mit Power-ups) ---------- */
+const BR_W = 360, BR_H = 540, BR_COLS = 8, BR_BW = 42, BR_BH = 16, BR_PY = 500;
+const BR_COL = ['#f43f5e', '#fb923c', '#facc15', '#4ade80', '#38bdf8', '#a78bfa', '#f472b6'];
+function brickNew() {
+  Object.assign(sp.game, { score: 0, lives: 3, level: 1, px: BR_W / 2, pw: 72, balls: [], bricks: [], drops: [], pops: [], parts: [], combo: 0, wide: 0, fire: 0, started: false, paused: false, shake: 0 });
+  brickLevel();
+  spKeys((e) => { const g = sp.game; if (e.key === 'ArrowLeft') g.keyDir = -1; else if (e.key === 'ArrowRight') g.keyDir = 1; else if (e.key === ' ') { e.preventDefault(); brickLaunch(); } });
+  const up = (e) => { if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') sp.game && (sp.game.keyDir = 0); };
+  document.addEventListener('keyup', up); const old = sp.game.cleanup; sp.game.cleanup = () => { document.removeEventListener('keyup', up); old?.(); };
+}
+function brickLevel() {
+  const g = sp.game, L = g.level, rows = Math.min(4 + L, 9);
+  g.bricks = [];
+  for (let r = 0; r < rows; r++) for (let c = 0; c < BR_COLS; c++) {
+    const pat = [() => true, () => (r + c) % 2 === 0 || r < 2, () => Math.abs(c - 3.5) <= r * 0.6 + 0.5, () => c !== 3 && c !== 4 || r % 2 === 0, () => r % 3 !== 2][(L - 1) % 5];
+    if (!pat()) continue;
+    const hp = L >= 2 && r < Math.min(L - 1, 3) ? 2 : 1;
+    g.bricks.push({ x: 4 + c * (BR_BW + 2), y: 70 + r * (BR_BH + 3), hp, max: hp, c: BR_COL[r % BR_COL.length], steel: L >= 4 && r === rows - 1 && c % 3 === 1 });
+  }
+  g.balls = [{ x: g.px, y: BR_PY - 8, vx: 0, vy: 0, stuck: true }];
+  g.drops = [];
+}
+function brickSpeed() { return Math.min(4.6 + sp.game.level * 0.35 + (sp.level === 'schwer' ? 0.8 : 0), 8); }
+function brickLaunch() {
+  const g = sp.game; if (!g || g.over) return;
+  if (!g.started || g.paused) { g.started = true; g.paused = false; g.lastTs = null; document.getElementById('brick-hint')?.remove(); brickLoop(); }
+  for (const b of g.balls) if (b.stuck) { const s = brickSpeed(), a = -Math.PI / 2 + (Math.random() - 0.5) * 0.6; b.vx = Math.cos(a) * s; b.vy = Math.sin(a) * s; b.stuck = false; sfx('tap'); }
+}
+function brickPop(x, y, txt, col) { sp.game.pops.push({ x, y, txt, t: 0, col: col || '#fde047' }); }
+function brickTick() {
+  const g = sp.game;
+  if (g.keyDir) g.px += g.keyDir * 7;
+  const pw = g.wide > 0 ? 112 : g.pw; g.px = Math.max(pw / 2, Math.min(BR_W - pw / 2, g.px));
+  if (g.wide > 0) g.wide--; if (g.fire > 0) g.fire--; if (g.shake > 0) g.shake--;
+  for (const b of g.balls) {
+    if (b.stuck) { b.x = g.px; b.y = BR_PY - 8; continue; }
+    const steps = 2;
+    for (let s = 0; s < steps; s++) {
+      b.x += b.vx / steps; b.y += b.vy / steps;
+      if (b.x < 6) { b.x = 6; b.vx = Math.abs(b.vx); } if (b.x > BR_W - 6) { b.x = BR_W - 6; b.vx = -Math.abs(b.vx); }
+      if (b.y < 6) { b.y = 6; b.vy = Math.abs(b.vy); }
+      // Schläger: Abprallwinkel hängt davon ab, wo der Ball trifft
+      if (b.vy > 0 && b.y >= BR_PY - 6 && b.y <= BR_PY + 8 && Math.abs(b.x - g.px) <= pw / 2 + 6) {
+        const off = (b.x - g.px) / (pw / 2), a = -Math.PI / 2 + off * 1.05, sp2 = brickSpeed();
+        b.vx = Math.cos(a) * sp2; b.vy = Math.sin(a) * sp2; b.y = BR_PY - 7; sfx('pop');
+        if (g.combo >= 5) brickPop(g.px, BR_PY - 20, `Combo ${g.combo}!`, '#f472b6');
+        g.combo = 0;
+      }
+      for (const k of g.bricks) {
+        if (k.hp <= 0 || b.x < k.x - 6 || b.x > k.x + BR_BW + 6 || b.y < k.y - 6 || b.y > k.y + BR_BH + 6) continue;
+        if (!(g.fire > 0 && !k.steel)) { // abprallen an der kürzeren Seite
+          const dx = Math.min(Math.abs(b.x - k.x), Math.abs(b.x - k.x - BR_BW)), dy = Math.min(Math.abs(b.y - k.y), Math.abs(b.y - k.y - BR_BH));
+          if (dx < dy) b.vx = -b.vx; else b.vy = -b.vy;
+        }
+        if (k.steel) { sfx('tap'); break; }
+        k.hp = g.fire > 0 ? 0 : k.hp - 1;
+        if (k.hp <= 0) {
+          g.combo++; const mult = g.combo >= 12 ? 4 : g.combo >= 8 ? 3 : g.combo >= 4 ? 2 : 1, pts = 10 * k.max * mult;
+          g.score += pts; brickPop(k.x + BR_BW / 2, k.y, `+${pts}${mult > 1 ? ` ×${mult}` : ''}`);
+          for (let i = 0; i < 8; i++) g.parts.push({ x: k.x + BR_BW / 2, y: k.y + BR_BH / 2, vx: (Math.random() - 0.5) * 5, vy: (Math.random() - 0.8) * 4, t: 0, c: k.c });
+          sfx(g.combo >= 8 ? 'perfect' : 'point'); buzz?.(4);
+          if (g.combo === 8 || g.combo === 12) { sfx('fever'); g.shake = 10; }
+          if (Math.random() < 0.16) g.drops.push({ x: k.x + BR_BW / 2, y: k.y, k: fq.pick(['wide', 'multi', 'fire', 'multi', 'wide', 'life']) });
+        } else sfx('tap');
+        if (!(g.fire > 0)) break;
+      }
+    }
+  }
+  // Power-ups fallen runter
+  for (const d of g.drops) {
+    d.y += 2.4;
+    if (d.y >= BR_PY - 8 && d.y <= BR_PY + 10 && Math.abs(d.x - g.px) <= pw / 2 + 10) {
+      d.got = true; sfx('fever'); buzz?.([8, 20, 8]);
+      if (d.k === 'wide') { g.wide = 600; brickPop(g.px, BR_PY - 30, 'Breiter Schläger!', '#38bdf8'); }
+      if (d.k === 'fire') { g.fire = 420; brickPop(g.px, BR_PY - 30, '🔥 Feuerball!', '#fb923c'); }
+      if (d.k === 'life') { g.lives = Math.min(5, g.lives + 1); brickPop(g.px, BR_PY - 30, '+1 ❤️', '#f43f5e'); }
+      if (d.k === 'multi') { const src = g.balls.find((b) => !b.stuck) || g.balls[0]; for (const a of [-0.5, 0.5]) { const s = brickSpeed(); g.balls.push({ x: src.x, y: src.y, vx: Math.cos(-Math.PI / 2 + a) * s, vy: Math.sin(-Math.PI / 2 + a) * s }); } brickPop(g.px, BR_PY - 30, '3 Bälle!', '#a78bfa'); }
+    }
+  }
+  g.drops = g.drops.filter((d) => !d.got && d.y < BR_H);
+  for (const p of g.parts) { p.x += p.vx; p.y += p.vy; p.vy += 0.2; p.t++; }
+  g.parts = g.parts.filter((p) => p.t < 30);
+  g.balls = g.balls.filter((b) => b.y < BR_H + 10);
+  if (!g.balls.length) {
+    g.lives--; g.combo = 0; g.wide = 0; g.fire = 0; sfx('lose'); buzz?.([30, 40, 30]); g.shake = 14;
+    if (g.lives <= 0) {
+      const rec = g.score > (sp.best.brick || 0); if (rec) { sp.best.brick = g.score; spSave(); }
+      spEnd(rec && g.score ? `🎉 Neuer Rekord: ${g.score} Punkte (Level ${g.level})!` : `🧱 ${g.score} Punkte · Level ${g.level}`, rec && g.score > 0); return true;
+    }
+    g.balls = [{ x: g.px, y: BR_PY - 8, vx: 0, vy: 0, stuck: true }];
+  }
+  if (!g.bricks.some((k) => k.hp > 0 && !k.steel)) {
+    const bonus = 100 * g.level + 50 * g.lives; g.score += bonus; g.level++; sfx('win'); confetti?.(60);
+    brickPop(BR_W / 2, BR_H / 2, `Level geschafft! +${bonus}`, '#4ade80'); brickLevel();
+  }
+  return false;
+}
+function brickLoop(ts) {
+  const g = sp.game; if (!g || g.id !== 'brick' || g.over) return;
+  if (currentView !== 'spiele') { g.paused = true; g.lastTs = null; return; }
+  if (spAdvance(g, ts, brickTick)) return;
+  brickDraw();
+  if (!g.over) g.raf = requestAnimationFrame(brickLoop);
+}
+function brickDraw() {
+  const g = sp.game, cv = document.getElementById('brick-cv'); if (!cv || !g || g.id !== 'brick') return;
+  const ctx = cv.getContext('2d'), pw = g.wide > 0 ? 112 : g.pw;
+  ctx.save(); if (g.shake > 0) ctx.translate((Math.random() - 0.5) * g.shake * 0.6, (Math.random() - 0.5) * g.shake * 0.6);
+  // Tafel
+  ctx.fillStyle = '#1f3a2e'; ctx.fillRect(-10, -10, BR_W + 20, BR_H + 20);
+  ctx.strokeStyle = 'rgba(255,255,255,.05)'; for (let i = 0; i < 12; i++) { ctx.beginPath(); ctx.moveTo(0, i * 47 + 10); ctx.lineTo(BR_W, i * 47 + 30); ctx.stroke(); }
+  for (const k of g.bricks) {
+    if (k.hp <= 0) continue;
+    ctx.fillStyle = k.steel ? '#94a3b8' : k.c; ctx.globalAlpha = k.hp < k.max ? 0.55 : 1;
+    ctx.beginPath(); if (ctx.roundRect) ctx.roundRect(k.x, k.y, BR_BW, BR_BH, 4); else ctx.rect(k.x, k.y, BR_BW, BR_BH); ctx.fill();
+    ctx.globalAlpha = 1; ctx.fillStyle = 'rgba(255,255,255,.35)'; ctx.fillRect(k.x + 3, k.y + 2, BR_BW - 6, 3);
+    if (k.steel) { ctx.fillStyle = '#475569'; ctx.fillRect(k.x + 6, k.y + 7, BR_BW - 12, 2); }
+  }
+  for (const p of g.parts) { ctx.globalAlpha = 1 - p.t / 30; ctx.fillStyle = p.c; ctx.fillRect(p.x, p.y, 4, 4); }
+  ctx.globalAlpha = 1;
+  ctx.font = '20px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  for (const d of g.drops) ctx.fillText({ wide: '↔️', multi: '⚾', fire: '🔥', life: '❤️' }[d.k], d.x, d.y);
+  // Schläger (ein Lineal)
+  const grd = ctx.createLinearGradient(0, BR_PY, 0, BR_PY + 12); grd.addColorStop(0, g.wide > 0 ? '#7dd3fc' : '#fde68a'); grd.addColorStop(1, g.wide > 0 ? '#0284c7' : '#d97706');
+  ctx.fillStyle = grd; ctx.beginPath(); if (ctx.roundRect) ctx.roundRect(g.px - pw / 2, BR_PY, pw, 12, 6); else ctx.rect(g.px - pw / 2, BR_PY, pw, 12); ctx.fill();
+  ctx.fillStyle = 'rgba(0,0,0,.35)'; for (let x = g.px - pw / 2 + 6; x < g.px + pw / 2 - 4; x += 8) ctx.fillRect(x, BR_PY + 1, 1, 4);
+  for (const b of g.balls) {
+    if (g.fire > 0 || g.combo >= 8) { ctx.fillStyle = g.fire > 0 ? 'rgba(251,146,60,.35)' : 'rgba(250,204,21,.35)'; ctx.beginPath(); ctx.arc(b.x - b.vx * 1.5, b.y - b.vy * 1.5, 9, 0, 7); ctx.fill(); }
+    ctx.fillStyle = g.fire > 0 ? '#fb923c' : '#fff'; ctx.beginPath(); ctx.arc(b.x, b.y, 6, 0, 7); ctx.fill();
+  }
+  g.pops = g.pops.filter((p) => p.t < 45);
+  ctx.font = 'bold 17px system-ui, sans-serif'; ctx.lineWidth = 3;
+  for (const p of g.pops) { p.t++; const px = Math.max(60, Math.min(BR_W - 60, p.x)), py = p.y - p.t * 0.8; ctx.globalAlpha = 1 - p.t / 46; ctx.strokeStyle = '#000'; ctx.strokeText(p.txt, px, py); ctx.fillStyle = p.col; ctx.fillText(p.txt, px, py); }
+  ctx.globalAlpha = 1;
+  // Anzeige
+  ctx.font = 'bold 22px system-ui, sans-serif'; ctx.fillStyle = '#fff'; ctx.textAlign = 'left'; ctx.fillText(String(g.score), 12, 30);
+  ctx.textAlign = 'center'; ctx.font = 'bold 14px system-ui, sans-serif'; ctx.fillText(`Level ${g.level}`, BR_W / 2, 30);
+  ctx.textAlign = 'right'; ctx.fillText('❤️'.repeat(Math.max(0, g.lives)), BR_W - 10, 30);
+  if (g.combo >= 4) { ctx.textAlign = 'center'; ctx.fillStyle = g.combo >= 8 ? '#facc15' : '#fda4af'; ctx.font = 'bold 15px system-ui, sans-serif'; ctx.fillText(`🔥 Combo ${g.combo} · ×${g.combo >= 12 ? 4 : g.combo >= 8 ? 3 : 2}`, BR_W / 2, 52); }
+  if (g.combo >= 8 || g.fire > 0) { ctx.strokeStyle = g.fire > 0 ? '#fb923c' : '#facc15'; ctx.lineWidth = 5; ctx.strokeRect(2, 2, BR_W - 4, BR_H - 4); }
+  ctx.restore();
+}
+function brickView() {
+  const g = sp.game;
+  const cv = el('canvas', { id: 'brick-cv', width: BR_W, height: BR_H, class: 'arcade-cv' });
+  const move = (e) => { const r = cv.getBoundingClientRect(); if (sp.game === g) g.px = (e.clientX - r.left) * BR_W / r.width; };
+  cv.addEventListener('pointermove', move);
+  cv.addEventListener('pointerdown', (e) => { e.preventDefault(); move(e); brickLaunch(); });
+  cv.style.touchAction = 'none';
+  setTimeout(brickDraw, 0);
+  return el('div', { class: 'card sp-play' },
+    el('p', { class: 'muted small sp-hint' }, sp.best.brick ? `Rekord: ${sp.best.brick} Punkte` : 'Zerschlag alle Kreide-Steine! Fang ↔️ ⚾ 🔥 ❤️ auf.'),
+    el('div', { class: 'arcade-wrap' }, cv, g.over ? null : el('div', { class: 'arcade-hint', id: 'brick-hint' }, g.started ? '⏸ Tippen zum Weitermachen' : '👆 Finger bewegt das Lineal, tippen zum Abschießen')));
+}
