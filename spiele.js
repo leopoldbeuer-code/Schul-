@@ -391,7 +391,7 @@ function fourView() {
 const SN = 16;
 function snakeNew() {
   const g = sp.game;
-  Object.assign(g, { snake: [[8, 8], [7, 8], [6, 8]], dir: [1, 0], next: [1, 0], apple: null, score: 0, started: false, speed: sp.level === 'schwer' ? 95 : 150 });
+  Object.assign(g, { snake: [[8, 8], [7, 8], [6, 8]], dir: [1, 0], next: [1, 0], apple: null, score: 0, apples: 0, steps: 0, lastEat: 0, combo: 0, fever: 0, gold: null, pops: [], started: false, speed: sp.level === 'schwer' ? 95 : 150 });
   snakeApple();
   const key = (e) => {
     const m = { ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0], w: [0, -1], s: [0, 1], a: [-1, 0], d: [1, 0] }[e.key];
@@ -415,12 +415,22 @@ function snakeStep() {
   const h = [g.snake[0][0] + g.dir[0], g.snake[0][1] + g.dir[1]];
   if (h[0] < 0 || h[1] < 0 || h[0] >= SN || h[1] >= SN || g.snake.some((s) => s[0] === h[0] && s[1] === h[1])) {
     const rec = g.score > (sp.best.snake || 0); if (rec) { sp.best.snake = g.score; spSave(); }
-    buzz?.([30, 40, 30]); spEnd(`${rec && g.score ? '🎉 Neuer Rekord: ' : '🍎 Äpfel: '}${g.score}`, rec && g.score > 0); return;
+    buzz?.([30, 40, 30]); spEnd(`${rec && g.score ? '🎉 Neuer Rekord: ' : '🐍 '}${g.score} Punkte (${g.apples} Äpfel${g.goldN ? `, ${g.goldN}× Goldapfel` : ''})`, rec && g.score > 0); return;
   }
-  g.snake.unshift(h);
+  g.snake.unshift(h); g.steps++;
+  if (g.fever > 0) g.fever--;
+  if (g.gold && --g.gold.life <= 0) g.gold = null;
+  const mult = () => (g.combo >= 5 ? 3 : g.combo >= 3 ? 2 : 1) * (g.fever > 0 ? 2 : 1);
+  if (g.gold && h[0] === g.gold.x && h[1] === g.gold.y) { // Goldapfel: Bonuszeit mit doppelten Punkten
+    g.fever = 60; g.goldN = (g.goldN || 0) + 1; const pts = 3 * mult(); g.score += pts; sfx('fever'); buzz?.([10, 30, 10]);
+    g.pops.push({ x: h[0], y: h[1], t: 0, txt: `+${pts} 🌟 2×!` }); g.burst = { x: h[0], y: h[1], t: 0 }; g.gold = null;
+  }
   if (h[0] === g.apple[0] && h[1] === g.apple[1]) {
-    g.score++; buzz?.(5); sfx('eat'); g.burst = { x: g.apple[0], y: g.apple[1], t: 0 }; snakeApple();
-    if (g.score % 4 === 0 && g.speed > 60) { g.speed -= 10; clearInterval(g.timer); g.timer = setInterval(snakeStep, g.speed); } // wird schneller
+    g.combo = g.steps - g.lastEat <= 22 ? g.combo + 1 : 1; g.lastEat = g.steps; g.apples++;
+    const pts = mult(); g.score += pts; buzz?.(5); sfx(g.combo >= 3 ? 'point' : 'eat'); g.burst = { x: g.apple[0], y: g.apple[1], t: 0 };
+    g.pops.push({ x: h[0], y: h[1], t: 0, txt: `+${pts}${g.combo >= 3 ? ` Combo ${g.combo}` : ''}` }); snakeApple();
+    if (!g.gold && Math.random() < 1 / 6) { let p; do { p = [Math.floor(Math.random() * SN), Math.floor(Math.random() * SN)]; } while (g.snake.some((q) => q[0] === p[0] && q[1] === p[1]) || (p[0] === g.apple[0] && p[1] === g.apple[1])); g.gold = { x: p[0], y: p[1], life: 40 }; }
+    if (g.apples % 4 === 0 && g.speed > 60) { g.speed -= 10; clearInterval(g.timer); g.timer = setInterval(snakeStep, g.speed); } // wird schneller
   } else g.snake.pop();
   snakeDraw();
 }
@@ -430,12 +440,20 @@ function snakeDraw() {
   for (let y = 0; y < SN; y++) for (let x = 0; x < SN; x++) { ctx.fillStyle = (x + y) % 2 ? (dark ? '#1f2a1f' : '#dff5e1') : (dark ? '#243324' : '#e9fbe9'); ctx.fillRect(x * n, y * n, n, n); }
   ctx.font = `${n * 0.85}px sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
   ctx.fillText('🍎', g.apple[0] * n + n / 2, g.apple[1] * n + n / 2 + 1);
+  if (g.gold && (g.gold.life > 10 || g.gold.life % 2)) { ctx.save(); ctx.shadowColor = '#facc15'; ctx.shadowBlur = 14; ctx.fillText('🌟', g.gold.x * n + n / 2, g.gold.y * n + n / 2 + 1); ctx.restore(); }
   if (g.burst && g.burst.t < 8) { g.burst.t++; ctx.fillStyle = '#facc15'; for (let k = 0; k < 8; k++) { const a = k * Math.PI / 4, d = g.burst.t * n * 0.18; ctx.beginPath(); ctx.arc(g.burst.x * n + n / 2 + Math.cos(a) * d, g.burst.y * n + n / 2 + Math.sin(a) * d, n * 0.12, 0, 7); ctx.fill(); } }
   g.snake.forEach((s, i) => { ctx.fillStyle = i ? `hsl(${142 - Math.min(i, 30)} 70% ${45 + (i % 2) * 6}%)` : '#15803d'; ctx.beginPath(); if (ctx.roundRect) ctx.roundRect(s[0] * n + 1, s[1] * n + 1, n - 2, n - 2, n / 3); else ctx.rect(s[0] * n + 1, s[1] * n + 1, n - 2, n - 2); ctx.fill(); });
   const h = g.snake[0], ex = g.dir[1] !== 0 ? 0.22 : 0, ey = g.dir[0] !== 0 ? 0.22 : 0;
   for (const s of [-1, 1]) { const cx = (h[0] + 0.5 + ex * s + g.dir[0] * 0.15) * n, cy = (h[1] + 0.5 + ey * s + g.dir[1] * 0.15) * n;
     ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(cx, cy, n * 0.16, 0, 7); ctx.fill(); ctx.fillStyle = '#111'; ctx.beginPath(); ctx.arc(cx + g.dir[0] * n * 0.05, cy + g.dir[1] * n * 0.05, n * 0.08, 0, 7); ctx.fill(); }
-  const sc = document.getElementById('snake-score'); if (sc) sc.textContent = `🍎 ${g.score}${sp.best.snake ? ` · Rekord ${sp.best.snake}` : ''}`;
+  g.pops = g.pops.filter((p) => p.t < 10);
+  ctx.font = `bold ${n * 0.7}px system-ui, sans-serif`; ctx.lineWidth = 3;
+  for (const p of g.pops) { p.t++; const px = Math.min(Math.max(p.x * n + n / 2, n * 2.5), cv.width - n * 2.5), py = p.y * n - p.t * n * 0.12; ctx.globalAlpha = 1 - p.t / 11; ctx.strokeStyle = '#000'; ctx.strokeText(p.txt, px, py); ctx.fillStyle = '#fde047'; ctx.fillText(p.txt, px, py); }
+  ctx.globalAlpha = 1;
+  if (g.fever > 0) { ctx.strokeStyle = g.fever % 4 < 2 ? '#facc15' : '#f59e0b'; ctx.lineWidth = 8; ctx.strokeRect(4, 4, cv.width - 8, cv.height - 8);
+    ctx.fillStyle = '#facc15'; ctx.fillRect(8, cv.height - 14, (cv.width - 16) * g.fever / 60, 6); }
+  const m = (g.combo >= 5 ? 3 : g.combo >= 3 ? 2 : 1) * (g.fever > 0 ? 2 : 1), fresh = g.steps - g.lastEat <= 22;
+  const sc = document.getElementById('snake-score'); if (sc) sc.textContent = `⭐ ${g.score} Punkte · 🍎 ${g.apples || 0}${m > 1 && (fresh || g.fever > 0) ? ` · 🔥 ${m}×` : ''}${sp.best.snake ? ` · Rekord ${sp.best.snake}` : ''}`;
 }
 function snakeView() {
   const g = sp.game;
@@ -604,7 +622,7 @@ const TW_W = 360, TW_H = 540, TW_BH = 26;
 const TW_COLS = ['#ef4444', '#f97316', '#eab308', '#22c55e', '#06b6d4', '#3b82f6', '#8b5cf6', '#ec4899'];
 function towerNew() {
   const w = 200;
-  Object.assign(sp.game, { stack: [{ x: (TW_W - w) / 2, w, c: '#64748b' }], cur: null, dir: 1, speed: sp.level === 'schwer' ? 3.4 : 2.6, score: 0, perfect: 0, falling: [], cam: 0, started: false });
+  Object.assign(sp.game, { stack: [{ x: (TW_W - w) / 2, w, c: '#64748b' }], cur: null, dir: 1, speed: sp.level === 'schwer' ? 3.4 : 2.6, score: 0, perfect: 0, bonus: 0, pops: [], falling: [], cam: 0, started: false });
   towerNext();
   spKeys((e) => { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); towerDrop(); } });
 }
@@ -620,21 +638,26 @@ function towerDrop() {
   const top = g.stack[g.stack.length - 1], c = g.cur;
   let left = Math.max(c.x, top.x), right = Math.min(c.x + c.w, top.x + top.w);
   if (right - left <= 0) { g.falling.push({ ...c, y: g.stack.length, vy: 0 }); g.cur = null; towerFinish(); return; }
-  if (Math.abs(c.x - top.x) < 5) { left = top.x; right = top.x + top.w; g.perfect++; sfx('perfect'); buzz?.(8); g.flash = 10; } // perfekt getroffen
+  if (Math.abs(c.x - top.x) < 5) { // perfekt getroffen
+    left = top.x; right = top.x + top.w; g.perfect++; sfx(g.perfect >= 3 ? 'fever' : 'perfect'); buzz?.(8); g.flash = 10;
+    const b = g.perfect >= 3 ? g.perfect - 1 : 0; g.bonus += b;
+    if (g.perfect >= 3 && right - left < 200) { const add = Math.min(10, 200 - (right - left)); left = Math.max(0, left - add / 2); right = Math.min(TW_W, right + add / 2); } // Buch wächst wieder
+    g.pops.push({ t: 0, txt: b ? `PERFEKT! +${1 + b}` : 'Perfekt!', y: g.stack.length });
+  }
   else {
     g.perfect = 0; sfx('pop');
     if (c.x < top.x) g.falling.push({ x: c.x, w: top.x - c.x, c: c.c, y: g.stack.length, vy: 0 });
     else g.falling.push({ x: right, w: c.x + c.w - right, c: c.c, y: g.stack.length, vy: 0 });
   }
   g.stack.push({ x: left, w: right - left, c: c.c });
-  g.score = g.stack.length - 1;
-  if (g.score % 5 === 0) g.speed += 0.35;
+  g.score = g.stack.length - 1 + g.bonus;
+  if ((g.stack.length - 1) % 5 === 0) g.speed += 0.35;
   towerNext();
 }
 function towerFinish() {
   const g = sp.game;
   const rec = g.score > (sp.best.tower || 0); if (rec) { sp.best.tower = g.score; spSave(); }
-  setTimeout(() => { if (sp.game === g) spEnd(rec && g.score ? `🎉 Neuer Rekord: ${g.score} ${g.score === 1 ? 'Buch' : 'Bücher'}!` : `📚 ${g.score} ${g.score === 1 ? 'Buch' : 'Bücher'} gestapelt`, rec && g.score > 0); }, 700);
+  setTimeout(() => { if (sp.game === g) spEnd(rec && g.score ? `🎉 Neuer Rekord: ${g.score} Punkte!` : `📚 ${g.score} Punkte (${g.stack.length - 1} Bücher${g.bonus ? `, +${g.bonus} Perfekt-Bonus` : ''})`, rec && g.score > 0); }, 700);
 }
 function towerTick() {
   const g = sp.game;
@@ -670,7 +693,12 @@ function towerDraw() {
   if (g.cur && !g.over) book(g.cur, yOf(g.stack.length));
   if (g.flash > 0) { g.flash--; ctx.fillStyle = `rgba(255,255,255,${g.flash / 30})`; ctx.fillRect(0, 0, TW_W, TW_H); }
   ctx.fillStyle = '#fff'; ctx.font = 'bold 40px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.fillText(String(g.score), TW_W / 2, 58);
-  if (g.perfect >= 2) { ctx.font = 'bold 16px system-ui, sans-serif'; ctx.fillStyle = '#fde047'; ctx.fillText(`Perfekt ×${g.perfect}!`, TW_W / 2, 84); }
+  if (g.perfect >= 2) { ctx.font = 'bold 16px system-ui, sans-serif'; ctx.fillStyle = '#fde047'; ctx.fillText(`Perfekt ×${g.perfect}!${g.perfect >= 3 ? ' 🔥' : ''}`, TW_W / 2, 84); }
+  if (g.perfect >= 3) { ctx.strokeStyle = (g.flash || 0) % 4 < 2 ? '#facc15' : '#f59e0b'; ctx.lineWidth = 6; ctx.strokeRect(3, 3, TW_W - 6, TW_H - 6); }
+  g.pops = (g.pops || []).filter((p) => p.t < 40);
+  ctx.font = 'bold 22px system-ui, sans-serif'; ctx.lineWidth = 4;
+  for (const p of g.pops) { p.t++; const py = yOf(p.y) - TW_BH - 6 - p.t; ctx.globalAlpha = 1 - p.t / 42; ctx.strokeStyle = '#1e1b4b'; ctx.strokeText(p.txt, TW_W / 2, py); ctx.fillStyle = '#fde047'; ctx.fillText(p.txt, TW_W / 2, py); }
+  ctx.globalAlpha = 1;
 }
 function towerView() {
   const g = sp.game;
