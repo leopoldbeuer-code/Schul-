@@ -33,11 +33,11 @@ function sfx(kind) {
   try {
     spAudio = spAudio || new (window.AudioContext || window.webkitAudioContext)();
     const t = spAudio.currentTime, seq = { tap: [[520, 0.05]], pop: [[700, 0.06]], eat: [[660, 0.05], [990, 0.07]], flap: [[440, 0.04]],
-      win: [[523, 0.1], [659, 0.1], [784, 0.1], [1047, 0.22]], lose: [[392, 0.14], [311, 0.14], [233, 0.3]], point: [[880, 0.06]], fever: [[659, 0.07], [880, 0.07], [1175, 0.07], [1568, 0.18]], perfect: [[784, 0.06], [1175, 0.12]] }[kind] || [[500, 0.05]];
+      win: [[523, 0.1], [659, 0.1], [784, 0.1], [1047, 0.22]], lose: [[392, 0.14], [311, 0.14], [233, 0.3]], point: [[880, 0.06]], fever: [[659, 0.07], [880, 0.07], [1175, 0.07], [1568, 0.18]], perfect: [[784, 0.06], [1175, 0.12]], nope: [[330, 0.08], [262, 0.12]], combo: [[784, 0.05], [988, 0.05], [1319, 0.1]] }[kind] || [[500, 0.05]];
     let at = t;
     for (const [f, d] of seq) {
       const o = spAudio.createOscillator(), g = spAudio.createGain();
-      o.type = kind === 'lose' ? 'triangle' : 'sine'; o.frequency.value = f;
+      o.type = kind === 'lose' || kind === 'nope' ? 'triangle' : 'sine'; o.frequency.value = f;
       g.gain.setValueAtTime(0.0001, at); g.gain.exponentialRampToValueAtTime(0.18, at + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, at + d);
       o.connect(g).connect(spAudio.destination); o.start(at); o.stop(at + d + 0.02); at += d * 0.9;
     }

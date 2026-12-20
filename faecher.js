@@ -149,8 +149,8 @@ const FQ_SUBJECTS = {
 };
 
 const FQ_ROUND = 10;
-const fqs = (() => { let s = {}; try { s = JSON.parse(localStorage.getItem('schulplaner.faecher')) || {}; } catch (e) { s = {}; } return { mode: s.mode || {}, scores: s.scores || {}, grade: s.grade || {}, run: null }; })();
-function fqSave() { localStorage.setItem('schulplaner.faecher', JSON.stringify({ mode: fqs.mode, scores: fqs.scores, grade: fqs.grade })); }
+const fqs = (() => { let s = {}; try { s = JSON.parse(localStorage.getItem('schulplaner.faecher')) || {}; } catch (e) { s = {}; } return { mode: s.mode || {}, scores: s.scores || {}, grade: s.grade || {}, plays: s.plays || {}, filt: {}, run: null }; })();
+function fqSave() { localStorage.setItem('schulplaner.faecher', JSON.stringify({ mode: fqs.mode, scores: fqs.scores, grade: fqs.grade, plays: fqs.plays })); }
 
 function renderFach(subj) {
   const S = FQ_SUBJECTS[subj], box = $(`#${subj}-main`);
@@ -165,25 +165,39 @@ function renderFach(subj) {
   }
   const m = S.modes.find((x) => x.id === modeId);
   if (!m) { fqs.mode[subj] = null; fqs.run = null; fqSave(); renderFach(subj); return; } // altes, nicht mehr vorhandenes Spiel
-  if (!fqs.run || fqs.run.subj !== subj || fqs.run.mode !== modeId) fqs.run = { subj, mode: modeId, n: 0, score: 0, right: 0, streak: 0, q: null, locked: false, result: null, seen: [], total: Math.min(FQ_ROUND, m.make.pool || FQ_ROUND) };
+  if (!fqs.run || fqs.run.subj !== subj || fqs.run.mode !== modeId) fqs.run = { subj, mode: modeId, n: 0, score: 0, right: 0, streak: 0, best: 0, missed: [], q: null, locked: false, result: null, seen: [], total: Math.min(FQ_ROUND, m.make.pool || FQ_ROUND) };
   const r = fqs.run;
   const back = () => { fqs.mode[subj] = null; fqs.run = null; fqSave(); renderFach(subj); };
   const head = el('div', { class: 'geo-head' }, el('button', { class: 'btn small-btn', onclick: back }, '‹ Alle Spiele'), el('b', { class: 'grow' }, `${m.icon} ${m.name}`),
-    el('span', { class: 'geo-stats' }, el('span', { class: 'geo-pts' }, `⭐ ${r.score}`), el('span', { class: 'muted' }, ` · Frage ${Math.min(r.n + 1, r.total)}/${r.total} · 🔥 ${r.streak}`)));
+    el('span', { class: 'geo-stats' }, el('span', { class: 'geo-pts' }, `⭐ ${r.score}`), el('span', { class: 'muted' }, ` · Frage ${Math.min(r.n + 1, r.total)}/${r.total}`),
+      r.streak >= 2 ? el('span', { class: `fq-combo ${r.streak >= 5 ? 'hot' : ''}` }, `🔥 ${r.streak}er-Serie${fqMult(r.streak) > 1 ? ` · ×${fqMult(r.streak)}` : ''}`) : null),
+    el('div', { class: 'fq-prog' }, el('i', { style: `width:${Math.round(100 * r.n / (r.total || 1))}%` })));
   if (r.result) { box.replaceChildren(head, fqResult(subj, m)); return; }
   if (!r.q) {
     // Jede Frage nur einmal pro Runde
-    let got; try { got = qhPick(`fq:${subj}:${modeId}`, m.make, (x) => `${x.text}|${x.ans}`, r.seen); } catch (e) { const q = m.make(); got = { q, key: `${q.text}|${q.ans}` }; } // nie am Gedächtnis scheitern
-    if (!got) { r.total = r.n; fqFinish(subj, m); renderFach(subj); return; } // keine neuen Fragen mehr
-    r.seen.push(got.key); r.q = got.q; r.t0 = Date.now();
+    if (r.queue) { // Fehler-Training: genau die Fragen von vorhin
+      if (!r.queue.length) { r.total = r.n; fqFinish(subj, m); renderFach(subj); return; }
+      r.q = r.queue.shift(); r.t0 = Date.now();
+    }
+    let got; if (!r.q) try { got = qhPick(`fq:${subj}:${modeId}`, m.make, (x) => `${x.text}|${x.ans}`, r.seen); } catch (e) { const q = m.make(); got = { q, key: `${q.text}|${q.ans}` }; } // nie am Gedächtnis scheitern
+    if (!r.q && !got) { r.total = r.n; fqFinish(subj, m); renderFach(subj); return; } // keine neuen Fragen mehr
+    if (!r.q) { r.seen.push(got.key); r.q = got.q; r.t0 = Date.now(); }
   }
   const q = r.q, fb = el('div', { class: 'geo-fb' });
   const opts = el('div', { class: `geo-opts ${q.long || q.opts.length === 2 ? 'one-col' : ''}` }, q.opts.map((o) => el('button', { class: 'geo-opt', onclick: (e) => {
     if (r.locked) return; r.locked = true;
     const ok = o === q.ans; let pts = 0;
-    if (ok) { r.right++; r.streak++; pts = 10 + Math.max(0, 5 - Math.floor((Date.now() - r.t0) / 2000)) + (r.streak >= 3 ? 2 : 0); buzz?.(8); } else { r.streak = 0; buzz?.([20, 40, 20]); }
+    const fast = Date.now() - r.t0 < 4000, btn = e.currentTarget;
+    if (ok) {
+      r.right++; r.streak++; r.best = Math.max(r.best || 0, r.streak);
+      pts = Math.round((10 + Math.max(0, 5 - Math.floor((Date.now() - r.t0) / 2000))) * fqMult(r.streak)); buzz?.(8);
+      const milestone = r.streak === 3 || r.streak === 5 || r.streak % 10 === 0;
+      if (typeof sfx === 'function') sfx(milestone ? 'combo' : 'point');
+      if (milestone && typeof confetti === 'function') confetti(r.streak >= 5 ? 50 : 24);
+      fqPop(btn, `+${pts}${fast ? ' ⚡' : ''}${milestone ? ` · ${r.streak}er-Serie!` : ''}`);
+    } else { if (r.streak >= 3) fqPop(btn, `Serie weg (${r.streak})`, true); r.streak = 0; buzz?.([20, 40, 20]); if (typeof sfx === 'function') sfx('nope'); (r.missed = r.missed || []).push(q); }
     r.n++; r.score += pts;
-    e.currentTarget.classList.add(ok ? 'ok' : 'bad');
+    btn.classList.add(ok ? 'ok' : 'bad');
     if (!ok) $$('.geo-opt', opts).find((b) => b.textContent === q.ans)?.classList.add('ok');
     fb.textContent = ok ? `Richtig! +${pts} ⭐ ${q.info}` : `Leider nicht. ${q.info}`;
     fb.className = `geo-fb ${ok ? 'ok' : 'bad'}`;
@@ -200,32 +214,54 @@ function fqModeList(subj, S) {
   const grades = S.grades || [];
   let cur = fqs.grade[subj] ?? 'alle';
   if (cur !== 'alle' && !grades.some((g) => String(g) === String(cur))) cur = 'alle';
+  const bestOf = (m) => (fqs.scores[`${subj}-${m.id}`] || [])[0];
+  const stars = (sc) => (sc >= 150 ? 3 : sc >= 100 ? 2 : 1);
   const card = (m) => {
-    const best = (fqs.scores[`${subj}-${m.id}`] || [])[0];
-    return el('button', { class: 'card geo-mode', onclick: () => { fqs.mode[subj] = m.id; fqs.run = null; fqSave(); renderFach(subj); } },
-      el('span', { class: 'geo-mi' }, m.icon), el('b', {}, m.name), el('span', { class: 'muted small' }, m.sub), best ? el('span', { class: 'geo-best' }, `🏆 ${best.score}`) : null);
+    const best = bestOf(m), key = `${subj}-${m.id}`, n = fqs.plays[key] || (best ? (fqs.scores[key] || []).length : 0);
+    return el('button', { class: `card geo-mode ${best ? 'fq-done' : ''}`, onclick: () => { fqs.mode[subj] = m.id; fqs.run = null; fqSave(); renderFach(subj); } },
+      el('span', { class: 'geo-mi' }, m.icon), el('b', {}, m.name), el('span', { class: 'muted small' }, m.sub),
+      best ? el('span', { class: 'fq-badge done' }, '✓') : el('span', { class: 'fq-badge new' }, 'Neu'),
+      best ? el('span', { class: 'fq-mstat' }, el('span', { class: 'fq-stars' }, '★'.repeat(stars(best.score)) + '☆'.repeat(3 - stars(best.score))), el('b', {}, ` ${best.score} P.`), el('span', { class: 'muted' }, ` · ${n}× gespielt`))
+        : el('span', { class: 'fq-mstat muted' }, 'Noch nicht gespielt'));
   };
-  if (!grades.length) return [el('div', { class: 'geo-modes' }, S.modes.map(card))];
+  // Überblick: wie viele Quizze schon gemacht, mit welchen Punkten
+  const done = S.modes.filter(bestOf), sum = done.reduce((a, m) => a + bestOf(m).score, 0);
+  const filt = fqs.filt[subj] || 'alle', keep = (m) => filt === 'alle' || (filt === 'offen' ? !bestOf(m) : !!bestOf(m));
+  const over = el('div', { class: 'card fq-over' },
+    el('div', { class: 'fq-over-top' }, el('b', {}, `📊 ${done.length} von ${S.modes.length} Quizzen gemacht`), el('span', { class: 'fq-over-sum' }, `⭐ ${sum} Punkte`)),
+    el('div', { class: 'fq-prog' }, el('i', { style: `width:${Math.round(100 * done.length / (S.modes.length || 1))}%` })),
+    done.length ? el('p', { class: 'muted small' }, `Dein bestes Quiz: ${(() => { const b = [...done].sort((x, y) => bestOf(y).score - bestOf(x).score)[0]; return `${b.icon} ${b.name} (${bestOf(b).score} P.)`; })()}`) : el('p', { class: 'muted small' }, 'Spiel dein erstes Quiz, dann siehst du hier deinen Fortschritt.'),
+    el('div', { class: 'fq-filt' }, [['alle', 'Alle'], ['offen', `Noch offen (${S.modes.length - done.length})`], ['gemacht', `Gemacht (${done.length})`]].map(([k, t]) =>
+      el('button', { class: filt === k ? 'active' : '', onclick: () => { fqs.filt[subj] = k; renderFach(subj); } }, t))));
+  if (!grades.length) return [over, el('div', { class: 'geo-modes' }, S.modes.filter(keep).map(card))];
   const chips = el('div', { class: 'fq-grades', role: 'tablist', 'aria-label': 'Klassenstufe' }, ['alle', ...grades].map((g) => el('button', {
     class: String(g) === String(cur) ? 'active' : '', role: 'tab', 'aria-selected': String(g) === String(cur) ? 'true' : 'false',
     onclick: () => { fqs.grade[subj] = g; fqSave(); renderFach(subj); },
   }, g === 'alle' ? 'Alle' : g === 'basics' ? '⭐ Basics' : `${g}.`)));
   const show = cur === 'alle' ? grades : [cur];
-  return [el('p', { class: 'fq-grade-hint muted small' }, 'Deine Klassenstufe:'), chips, ...show.flatMap((g) => {
-    const ms = S.modes.filter((m) => String(m.g) === String(g));
+  return [over, el('p', { class: 'fq-grade-hint muted small' }, 'Deine Klassenstufe:'), chips, ...show.flatMap((g) => {
+    const ms = S.modes.filter((m) => String(m.g) === String(g) && keep(m));
     return ms.length ? [el('h2', { class: 'geo-grp' }, fqGradeName(g)), el('div', { class: 'geo-modes' }, ms.map(card))] : [];
   })];
 }
+// Serien-Multiplikator: ab 3 richtig in Folge ×1,5, ab 5 ×2, ab 8 ×3
+const fqMult = (s) => (s >= 8 ? 3 : s >= 5 ? 2 : s >= 3 ? 1.5 : 1);
+function fqPop(btn, txt, bad) {
+  const b = btn.getBoundingClientRect(), p = el('div', { class: `fq-pop ${bad ? 'bad' : ''}` }, txt);
+  p.style.left = `${b.left + b.width / 2}px`; p.style.top = `${b.top}px`;
+  document.body.append(p); setTimeout(() => p.remove(), 1200);
+}
 function fqFinish(subj, m) {
   const r = fqs.run, key = `${subj}-${m.id}`;
+  if (!r.queue && r.right === r.total && r.total >= 5) { r.score += 30; r.perfectRound = true; } // alles richtig: Bonus
   const list = (fqs.scores[key] = fqs.scores[key] || []);
-  const record = !list.length || r.score > list[0].score;
-  list.push({ score: r.score, right: r.right, date: todayIso() }); list.sort((a, b) => b.score - a.score); list.splice(5); fqSave();
+  const record = !r.queue && (!list.length || r.score > list[0].score);
+  if (!r.queue) { fqs.plays[key] = (fqs.plays[key] || 0) + 1; list.push({ score: r.score, right: r.right, date: todayIso() }); list.sort((a, b) => b.score - a.score); list.splice(5); fqSave(); }
   r.result = { record, clsState: 'none', cls: null };
   if (typeof earn === 'function') setTimeout(() => earn(r.score >= 120 ? 6 : r.score >= 80 ? 4 : 2, `${FQ_SUBJECTS[subj].title}: ${r.score} Punkte`, null), 400);
   if (record) setTimeout(() => confetti?.(80), 300);
   if (typeof earnTrophy === 'function') r.result.trophies = earnTrophy(r.right >= 9 && r.score >= 120 ? 3 : r.right >= 7 ? 2 : r.right >= 5 ? 1 : 0, FQ_SUBJECTS[subj].title);
-  if (typeof worldBoard === 'function') worldBoard(key, r.score, r.result, () => { if (currentView === subj && fqs.run?.result) renderFach(subj); });
+  if (!r.queue && typeof worldBoard === 'function') worldBoard(key, r.score, r.result, () => { if (currentView === subj && fqs.run?.result) renderFach(subj); });
 }
 function fqResult(subj, m) {
   const r = fqs.run, res = r.result, list = fqs.scores[`${subj}-${m.id}`] || [];
@@ -235,12 +271,20 @@ function fqResult(subj, m) {
       el('p', { class: 'muted small' }, `${m.icon} ${m.name} · Runde fertig`),
       el('div', { class: 'geo-res-score' }, String(r.score), el('span', {}, ' Punkte')),
       el('p', {}, `${r.right} von ${r.total || FQ_ROUND} richtig`, res.record ? el('b', { class: 'geo-rec' }, ' · Neuer Rekord!') : ''),
+      r.perfectRound ? el('p', { class: 'fq-perfect' }, '💯 Alles richtig! +30 Bonus') : null,
+      (r.best || 0) >= 3 ? el('p', { class: 'muted small' }, `🔥 Längste Serie: ${r.best} richtig hintereinander`) : null,
       res.trophies ? el('p', { class: 'fq-troph' }, `+${res.trophies} 🏆 für die Spiele-Ecke`) : el('p', { class: 'muted small' }, 'Ab 5 richtigen Antworten gibt es 🏆 für die Spiele-Ecke.'),
       el('div', { class: 'row gap wrap geo-res-btns' },
-        el('button', { class: 'btn primary', onclick: () => { fqs.run = null; renderFach(subj); } }, '↻ Nochmal spielen'),
+        (r.missed || []).length ? el('button', { class: 'btn primary', onclick: () => {
+          const miss = r.missed.map((q) => ({ ...q, opts: [...q.opts].sort(() => Math.random() - 0.5) }));
+          fqs.run = { subj, mode: m.id, n: 0, score: 0, right: 0, streak: 0, best: 0, missed: [], q: null, locked: false, result: null, seen: [], queue: miss, total: miss.length }; renderFach(subj);
+        } }, `🎯 Meine ${r.missed.length} Fehler üben`) : null,
+        el('button', { class: `btn ${(r.missed || []).length ? '' : 'primary'}`, onclick: () => { fqs.run = null; renderFach(subj); } }, '↻ Nochmal spielen'),
         el('button', { class: 'btn', onclick: () => { fqs.mode[subj] = null; fqs.run = null; fqSave(); renderFach(subj); } }, 'Andere Spiele'))),
+    (r.missed || []).length ? el('div', { class: 'card fq-review' }, el('h2', {}, '📝 Das merkst du dir'),
+      ...r.missed.map((q) => el('div', { class: 'fq-rv' }, el('p', { class: 'small' }, q.pre ? `${q.pre} ` : '', el('b', {}, String(q.text).replace(/\*/g, ''))), el('p', { class: 'small' }, '✅ ', el('b', {}, q.ans), q.info ? el('span', { class: 'muted' }, ` · ${q.info}`) : null)))) : null,
     el('div', { class: 'card' }, el('h2', {}, '⭐ Deine Bestenliste'), rank(list, (x) => x.score === r.score && x.date === todayIso())),
-    worldBoardCard(res));
+    r.queue ? null : worldBoardCard(res));
 }
 // in die App einhängen
 (() => {

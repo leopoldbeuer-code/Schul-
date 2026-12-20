@@ -3279,3 +3279,31 @@ button.dna-b { cursor: pointer; }
 @media (max-width: 560px) { .po-row { grid-template-columns: 22px 1fr 58px; } .po-row .b3-range { grid-column: 1 / -1; order: 5; } .po-seat { grid-column: 2 / -1; } }
 .po-dem { fill: none; stroke: #257de0; stroke-width: 3; } .po-sup { fill: none; stroke: #f47230; stroke-width: 3; }
 .po-l { font-size: 13px; font-weight: 700; } .po-l.dem { fill: #257de0; } .po-l.sup { fill: #f47230; }
+/* Quiz: Serien, Fortschritt, Punkte-Pops, Fehler-Training */
+.fq-combo { margin-left: 8px; padding: 2px 9px; border-radius: 999px; background: #fff3d6; color: #b45309; font-size: 13px; font-weight: 800; animation: fqBump .35s; }
+.fq-combo.hot { background: linear-gradient(90deg, #f97316, #facc15); color: #fff; box-shadow: 0 0 12px #facc1588; }
+.fq-prog { flex-basis: 100%; height: 6px; border-radius: 99px; background: color-mix(in srgb, var(--text) 10%, transparent); overflow: hidden; }
+.fq-prog i { display: block; height: 100%; background: linear-gradient(90deg, #22c55e, #84cc16); border-radius: 99px; transition: width .4s; }
+.fq-pop { position: fixed; z-index: 9999; transform: translate(-50%, -100%); pointer-events: none; font-weight: 900; font-size: 20px; color: #f59e0b; text-shadow: 0 2px 0 #fff, 0 0 8px #fff; white-space: nowrap; animation: fqPop 1.2s ease-out forwards; }
+.fq-pop.bad { color: #ef4444; font-size: 16px; }
+.fq-perfect { font-weight: 900; color: #16a34a; font-size: 18px; }
+.fq-rv { padding: 8px 0; border-top: 1px solid var(--line); }
+.fq-rv p { margin: 2px 0; }
+@keyframes fqPop { 0% { opacity: 0; transform: translate(-50%, -60%) scale(.6); } 15% { opacity: 1; transform: translate(-50%, -110%) scale(1.15); } 100% { opacity: 0; transform: translate(-50%, -260%) scale(1); } }
+@keyframes fqBump { 0% { transform: scale(.7); } 60% { transform: scale(1.15); } 100% { transform: scale(1); } }
+@media (prefers-reduced-motion: reduce) { .fq-pop, .fq-combo { animation: none; } }
+.geo-opt.ok { animation: fqBump .35s; }
+/* Quiz-Überblick: gemacht / offen, Punkte */
+.fq-over { display: flex; flex-direction: column; gap: 8px; }
+.fq-over-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+.fq-over-sum { font-weight: 900; color: #d97706; }
+.fq-over p { margin: 0; }
+.fq-filt { display: flex; gap: 6px; flex-wrap: wrap; }
+.fq-filt button { border: 1px solid var(--line); background: var(--card); color: var(--text); border-radius: 999px; padding: 5px 12px; font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; }
+.fq-filt button.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+.fq-badge { position: absolute; top: 10px; right: 10px; font-size: 11px; font-weight: 900; border-radius: 999px; padding: 2px 8px; }
+.fq-badge.done { background: #22c55e; color: #fff; }
+.fq-badge.new { background: color-mix(in srgb, var(--accent) 15%, transparent); color: var(--accent); }
+.fq-mstat { font-size: 12px; margin-top: 2px; }
+.fq-stars { color: #f59e0b; letter-spacing: 1px; }
+.geo-mode.fq-done { box-shadow: inset 0 0 0 2px #22c55e55; }
