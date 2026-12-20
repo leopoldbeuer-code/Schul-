@@ -3228,3 +3228,24 @@ button.dna-b { cursor: pointer; }
 .eth-res { background: color-mix(in srgb, var(--ec) 10%, var(--bg)); border-radius: 14px; padding: 10px 14px; border-left: 5px solid var(--ec); }
 .eth-res p { margin: 4px 0; }
 #geschichte-main > [hidden], #religion-main > [hidden] { display: none !important; }
+/* Physik */
+#physik-main > [hidden] { display: none !important; }
+.ph-fig svg, .ph-svg { width: 100%; max-width: 600px; display: block; margin: 8px auto; background: var(--bg); border-radius: 16px; }
+.ph-wire { stroke: var(--text); stroke-width: 3; fill: none; stroke-linecap: round; }
+.ph-node { fill: var(--text); }
+.ph-bulb { stroke: var(--text); stroke-width: 2.5; }
+.ph-lab { font-size: 12px; font-weight: 700; fill: var(--text); }
+.ph-e { fill: #257de0; }
+.ph-sw { cursor: pointer; }
+.ph-ground { fill: color-mix(in srgb, #4ade80 35%, var(--bg)); }
+.ph-path { fill: none; stroke: var(--accent); stroke-width: 2.5; stroke-dasharray: 6 5; }
+.ph-old { fill: none; stroke: var(--muted); stroke-width: 1.5; }
+.ph-cannon { stroke: var(--text); stroke-width: 8; stroke-linecap: round; }
+.ph-axis { stroke: var(--muted); stroke-width: 1; stroke-dasharray: 4 4; }
+.ph-lens { fill: color-mix(in srgb, #38bdf8 25%, transparent); stroke: #0ea5e9; stroke-width: 2; }
+.ph-obj { stroke: #1f9d45; stroke-width: 4; } .ph-objh { fill: #1f9d45; }
+.ph-img { stroke: #f47230; stroke-width: 4; } .ph-img.virt { stroke-dasharray: 5 4; } .ph-imgdot { fill: #f47230; }
+.ph-ray { fill: none; stroke: #eab308; stroke-width: 2; } .ph-ray.r2 { stroke: #ef4444; } .ph-ray.r3 { stroke: #8b5cf6; } .ph-ray.dash { stroke-dasharray: 4 4; stroke: var(--muted); }
+.ph-legend { list-style: none; padding: 0; display: flex; flex-wrap: wrap; gap: 6px 14px; }
+.ph-legend li::before { content: ''; display: inline-block; width: 18px; height: 3px; margin-right: 6px; vertical-align: middle; background: #eab308; }
+.ph-legend li.r2::before { background: #ef4444; } .ph-legend li.r3::before { background: #8b5cf6; }
