@@ -114,6 +114,7 @@ function save() {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
     if (typeof updateBadge === 'function') updateBadge();
     try { markDirty(); } catch (e) { /* Sync-Code noch nicht geladen */ }
+    if (window.widgetDirty) window.widgetDirty();
   } catch (e) {
     toast('Speichern fehlgeschlagen');
   }
@@ -1244,6 +1245,7 @@ function renderSettings() {
   renderNotifyInfo();
   renderPatternPicker();
   renderBackupInfo();
+  if (typeof renderWidgetCard === 'function') renderWidgetCard();
   $('#p-name').value = state.profile?.name || '';
   $('#p-school').value = state.profile?.school || '';
   $('#p-grade-label').textContent = fillGradeSelect($('#p-grade'), state.profile?.school, state.profile?.grade, '–').label;
