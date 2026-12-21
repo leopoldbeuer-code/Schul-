@@ -32,7 +32,7 @@ const FLIX_SVG = `<svg viewBox="0 0 120 120" aria-hidden="true">
     <radialGradient id="fxGlow" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#fde047" stop-opacity=".9"/><stop offset="1" stop-color="#fde047" stop-opacity="0"/></radialGradient>
   </defs>
   <ellipse class="fx-shadow" cx="60" cy="117" rx="30" ry="3.5"/>
-  <g class="fx-all"><g class="fx-tailw"><g class="fx-tail">
+  <g class="fx-all"><g class="fx-gear fx-gear-back"></g><g class="fx-tailw"><g class="fx-tail">
     <path fill="url(#fxTail)" d="M76 106 Q100 110 104 86 Q106 70 96 60 Q92 78 78 94 Z"><animate attributeName="d" dur="2.4s" repeatCount="indefinite" calcMode="spline" keySplines=".45 0 .55 1;.45 0 .55 1" values="M76 106 Q100 110 104 86 Q106 70 96 60 Q92 78 78 94 Z;M76 106 Q106 104 110 80 Q110 62 101 55 Q99 76 78 94 Z;M76 106 Q100 110 104 86 Q106 70 96 60 Q92 78 78 94 Z"/></path>
     <path fill="url(#fxFur)" d="M104 86 Q106 70 96 60 Q94 70 97 78 Q100 83 104 86 Z"><animate attributeName="d" dur="2.4s" repeatCount="indefinite" calcMode="spline" keySplines=".45 0 .55 1;.45 0 .55 1" values="M104 86 Q106 70 96 60 Q94 70 97 78 Q100 83 104 86 Z;M110 80 Q110 62 101 55 Q100 66 102 73 Q106 77 110 80 Z;M104 86 Q106 70 96 60 Q94 70 97 78 Q100 83 104 86 Z"/></path>
   </g></g>
@@ -72,6 +72,7 @@ const FLIX_SVG = `<svg viewBox="0 0 120 120" aria-hidden="true">
   <g class="fx-gear fx-gear-neck"></g>
   <g class="fx-arm fx-arm-l"><path fill="#c2410c" d="M46 83 Q39 91 40 101 Q44 105 48 101 Q48 93 51 87 Z"/><circle cx="43.5" cy="102" r="4.8" fill="#3b1406"/></g>
   <g class="fx-arm fx-arm-r"><path fill="#c2410c" d="M74 83 Q81 91 80 101 Q76 105 72 101 Q72 93 69 87 Z"/><circle cx="76.5" cy="102" r="4.8" fill="#3b1406"/></g>
+  <g class="fx-gear fx-gear-hand"></g>
   </g>
   <g class="fx-props">
     <g class="fx-prop fx-bulb"><circle cx="100" cy="20" r="13" fill="url(#fxGlow)"/><path fill="#fde047" stroke="#ca8a04" stroke-width="1" d="M100 11 a7 7 0 0 1 4 12.7 v2.3 h-8 v-2.3 A7 7 0 0 1 100 11 z"/><rect x="96.5" y="26.5" width="7" height="3" rx="1" fill="#94a3b8"/><path d="M98 17 q2-3 4 0" stroke="#fff" stroke-width="1.2" fill="none" opacity=".8"/></g>
@@ -98,7 +99,7 @@ const FLIX_GEAR = [
   { id: 'schal', slot: 'neck', name: 'Schal', price: 50, svg: '<path fill="#16a34a" d="M39 77 Q60 90 81 77 L83 85 Q60 98 37 85 Z"/><path fill="#15803d" d="M65 87 L69 106 L77 104 L74 86 Z"/><path d="M45 82 l3 5 M55 85 l2 5 M66 85 l-1 5" stroke="#bbf7d0" stroke-width="2"/>' },
   { id: 'medaille', slot: 'neck', name: 'Goldmedaille', price: 100, svg: '<path d="M49 79 L60 96 L71 79" fill="none" stroke="#2563eb" stroke-width="3.2" stroke-linejoin="round"/><circle cx="60" cy="99" r="6.5" fill="#facc15" stroke="#ca8a04"/><text x="60" y="102" font-size="7.5" text-anchor="middle" fill="#92400e" font-weight="700" font-family="system-ui">1</text>' },
 ];
-const FLIX_SLOTS = { head: 'Kopf', eyes: 'Augen', neck: 'Hals' };
+const FLIX_SLOTS = { head: 'Kopf', eyes: 'Augen', neck: 'Hals', back: 'Rücken', hand: 'In der Hand' };
 function flixEl() {
   let w = $('#flix');
   if (w) return w;
@@ -369,7 +370,7 @@ function flixShopCard() {
     el('h3', { class: 'mini' }, FLIX_SLOTS[slot]),
     el('div', { class: 'fs-grid' }, FLIX_GEAR.filter((x) => x.slot === slot).map((it) => {
       const owned = r.flixOwned.includes(it.id), worn = r.flixWear[slot] === it.id, trying = flixShopTry?.id === it.id;
-      const ico = el('span', { class: 'fs-ico' }); ico.innerHTML = `<svg viewBox="${slot === 'neck' ? '30 70 60 40' : slot === 'eyes' ? '30 35 60 30' : '14 -2 92 42'}">${it.svg}</svg>`;
+      const ico = el('span', { class: 'fs-ico' }); ico.innerHTML = `<svg viewBox="${slot === 'neck' ? '30 70 60 40' : slot === 'eyes' ? '30 35 60 30' : slot === 'back' ? '8 66 104 52' : slot === 'hand' ? '62 70 44 44' : '14 -2 92 42'}">${it.svg}</svg>`;
       return el('button', { class: `fs-item ${worn ? 'worn' : ''} ${trying ? 'trying' : ''}`, 'aria-pressed': worn ? 'true' : 'false', onclick: () => {
         if (owned) { flixShopTry = null; r.flixWear[slot] = worn ? null : it.id; save(); flixRedress(); buzz?.(6); renderFlixShop(); return; }
         flixShopTry = trying ? null : { slot, id: it.id }; renderFlixShop();

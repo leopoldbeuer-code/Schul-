@@ -27,7 +27,7 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icons/icon-192.png" type="image/png">
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-  <link rel="stylesheet" href="styles.css?v=2.92">
+  <link rel="stylesheet" href="styles.css?v=2.93">
   <script>
     /* Farbe sofort setzen, damit beim Laden nichts hell aufblitzt */
     try { var s = (JSON.parse(localStorage.getItem('schulplaner.v1')) || {}).settings || {}, t = s.theme || 'auto';
@@ -601,7 +601,7 @@
         </div>
       </div>
       <p class="center"><button class="btn" id="feedback-btn" type="button">💬 Fehler melden oder Idee schicken</button></p>
-      <p class="muted small center">NextClassmate · Version 2.92 <span class="beta-badge">Beta</span></p>
+      <p class="muted small center">NextClassmate · Version 2.93 <span class="beta-badge">Beta</span></p>
     </section>
   </main>
 
@@ -634,25 +634,31 @@
       <button data-view="font" title="Meine Schrift"><span class="sm-ic">✍️</span><span class="sm-t">Meine Schrift<small>Texte in deiner Handschrift</small></span></button>
       <button data-go="rechner" title="Rechner"><span class="sm-ic">🧮</span><span class="sm-t">Rechner<small>Gleichungen, Graphen &amp; mehr</small></span></button>
       <button data-go="english" title="Vokabeltraining"><span class="sm-ic">🗂️</span><span class="sm-t">Vokabeltraining<small>Karteikarten, auch per Foto</small></span></button>
-      <p class="sm-sec">🎮 Lernspiele</p>
+      <p class="sm-sec">🎮 Lernen &amp; Spielen</p>
+      <button data-view="tages" title="Tages-Challenge"><span class="sm-ic sm-sub" style="--c:#f59e0b">🎯</span><span class="sm-t">Tages-Challenge<small>10 Fragen, ×2 🏆</small></span><i class="sm-new">neu</i></button>
+      <button data-view="spiele" title="Spiele-Ecke"><span class="sm-ic sm-sub" style="--c:#f59e0b">🕹️</span><span class="sm-t">Spiele-Ecke<small id="sp-troph-menu">Mit 🏆 spielen</small></span><i class="sm-new">neu</i></button>
+      <p class="sm-sec sm-sub-sec">🔢 Mathe &amp; Deutsch</p>
       <button data-view="mathe" title="Mathe"><span class="sm-ic sm-sub" style="--c:#3b82f6">➗</span><span class="sm-t">Mathe<small>Brüche bis Integrale</small></span></button>
       <button data-view="deutsch" title="Deutsch"><span class="sm-ic sm-sub" style="--c:#ef4444">📖</span><span class="sm-t">Deutsch<small>Grammatik bis Literatur</small></span></button>
+      <p class="sm-sec sm-sub-sec">🗣️ Sprachen</p>
       <button data-view="englisch" title="Englisch"><span class="sm-ic sm-sub" style="--c:#10b981">🇬🇧</span><span class="sm-t">Englisch<small>Basics bis Abi</small></span></button>
-      <button data-view="geschichte" title="Geschichte"><span class="sm-ic sm-sub" style="--c:#b45309">🏛️</span><span class="sm-t">Geschichte<small>Steinzeit bis heute</small></span><i class="sm-new">neu</i></button>
-      <button data-view="religion" title="Religion &amp; Ethik"><span class="sm-ic sm-sub" style="--c:#8b5cf6">🕊️</span><span class="sm-t">Religion &amp; Ethik<small>Weltreligionen, Philosophie</small></span><i class="sm-new">neu</i></button>
-      <button data-view="physik" title="Physik"><span class="sm-ic sm-sub" style="--c:#0891b2">⚛️</span><span class="sm-t">Physik<small>Strom, Wurf, Linsen</small></span><i class="sm-new">neu</i></button>
-      <button data-view="informatik" title="Informatik"><span class="sm-ic sm-sub" style="--c:#4f46e5">💻</span><span class="sm-t">Informatik<small>Binär, Logik, Algorithmen</small></span><i class="sm-new">neu</i></button>
-      <button data-view="politik" title="Politik &amp; Wirtschaft"><span class="sm-ic sm-sub" style="--c:#0d9488">🗳️</span><span class="sm-t">Politik &amp; Wirtschaft<small>Demokratie, Markt, EU</small></span><i class="sm-new">neu</i></button>
       <button data-view="franzoesisch" title="Französisch"><span class="sm-ic sm-sub" style="--c:#2563eb">🇫🇷</span><span class="sm-t">Französisch<small>Wörter, Verben, Sätze</small></span><i class="sm-new">neu</i></button>
       <button data-view="spanisch" title="Spanisch"><span class="sm-ic sm-sub" style="--c:#dc2626">🇪🇸</span><span class="sm-t">Spanisch<small>ser, estar, Sätze</small></span><i class="sm-new">neu</i></button>
       <button data-view="latein" title="Latein"><span class="sm-ic sm-sub" style="--c:#a16207">🏺</span><span class="sm-t">Latein<small>Vokabeln, Formen, Rom</small></span><i class="sm-new">neu</i></button>
-      <button data-view="kunst" title="Kunst"><span class="sm-ic sm-sub" style="--c:#db2777">🎨</span><span class="sm-t">Kunst<small>Farben, Künstler, Epochen</small></span><i class="sm-new">neu</i></button>
-      <button data-view="sport" title="Sport"><span class="sm-ic sm-sub" style="--c:#ea580c">⚽</span><span class="sm-t">Sport<small>Regeln, Training, Abläufe</small></span><i class="sm-new">neu</i></button>
+      <p class="sm-sec sm-sub-sec">🔬 Naturwissenschaften</p>
       <button data-view="bio" title="Biologie"><span class="sm-ic sm-sub" style="--c:#16a34a">🧬</span><span class="sm-t">Biologie<small>Tiere, Körper, Zellen</small></span><i class="sm-new">neu</i></button>
       <button data-view="chemie" title="Chemie"><span class="sm-ic sm-sub" style="--c:#f97316">⚗️</span><span class="sm-t">Chemie<small>Periodensystem, Moleküle</small></span><i class="sm-new">neu</i></button>
+      <button data-view="physik" title="Physik"><span class="sm-ic sm-sub" style="--c:#0891b2">⚛️</span><span class="sm-t">Physik<small>Strom, Wurf, Linsen</small></span><i class="sm-new">neu</i></button>
+      <button data-view="informatik" title="Informatik"><span class="sm-ic sm-sub" style="--c:#4f46e5">💻</span><span class="sm-t">Informatik<small>Binär, Logik, Algorithmen</small></span><i class="sm-new">neu</i></button>
+      <p class="sm-sec sm-sub-sec">🌍 Gesellschaft</p>
+      <button data-view="geschichte" title="Geschichte"><span class="sm-ic sm-sub" style="--c:#b45309">🏛️</span><span class="sm-t">Geschichte<small>Steinzeit bis heute</small></span><i class="sm-new">neu</i></button>
       <button data-view="geo" title="Geografie"><span class="sm-ic sm-sub" style="--c:#0ea5e9">🌍</span><span class="sm-t">Geografie<small>Länder, Hauptstädte, Flüsse</small></span></button>
+      <button data-view="politik" title="Politik &amp; Wirtschaft"><span class="sm-ic sm-sub" style="--c:#0d9488">🗳️</span><span class="sm-t">Politik &amp; Wirtschaft<small>Demokratie, Markt, EU</small></span><i class="sm-new">neu</i></button>
+      <button data-view="religion" title="Religion &amp; Ethik"><span class="sm-ic sm-sub" style="--c:#8b5cf6">🕊️</span><span class="sm-t">Religion &amp; Ethik<small>Weltreligionen, Philosophie</small></span><i class="sm-new">neu</i></button>
+      <p class="sm-sec sm-sub-sec">🎨 Kreativ &amp; Sport</p>
       <button data-view="music" title="Musik"><span class="sm-ic sm-sub" style="--c:#a855f7">🎵</span><span class="sm-t">Musik<small>Klavier, Noten, Metronom</small></span></button>
-      <button data-view="spiele" title="Spiele-Ecke"><span class="sm-ic sm-sub" style="--c:#f59e0b">🕹️</span><span class="sm-t">Spiele-Ecke<small id="sp-troph-menu">Mit 🏆 spielen</small></span><i class="sm-new">neu</i></button>
+      <button data-view="kunst" title="Kunst"><span class="sm-ic sm-sub" style="--c:#db2777">🎨</span><span class="sm-t">Kunst<small>Farben, Künstler, Epochen</small></span><i class="sm-new">neu</i></button>
+      <button data-view="sport" title="Sport"><span class="sm-ic sm-sub" style="--c:#ea580c">⚽</span><span class="sm-t">Sport<small>Regeln, Training, Abläufe</small></span><i class="sm-new">neu</i></button>
       <p class="sm-sec">Mehr</p>
       <button data-view="rewards" title="Belohnungen"><span class="sm-ic">🪙</span><span class="sm-l">Belohnungen</span></button>
       <button data-go="flixshop" title="Flix-Shop"><span class="sm-ic">🦊</span><span class="sm-l">Flix-Shop</span></button>
@@ -1080,36 +1086,38 @@
   <datalist id="subject-options"></datalist>
   <div id="toast" role="status" aria-live="polite"></div>
 
-  <script src="config.js?v=2.92"></script>
-  <script src="app.js?v=2.92"></script>
-  <script src="calc.js?v=2.92"></script>
-  <script src="calc2.js?v=2.92"></script>
-  <script src="music.js?v=2.92"></script>
-  <script src="music2.js?v=2.92"></script>
-  <script src="mathsprint.js?v=2.92"></script>
-  <script src="geo-data.js?v=2.92"></script>
-  <script src="faecher.js?v=2.92"></script>
-  <script src="lernspiele.js?v=2.92"></script>
-  <script src="faecher2.js?v=2.92"></script>
-  <script src="englisch2.js?v=2.92"></script>
-  <script src="chemie.js?v=2.92"></script>
-  <script src="chemie2.js?v=2.92"></script>
-  <script src="bio2.js?v=2.92"></script>
-  <script src="bio3.js?v=2.92"></script>
-  <script src="mathe3.js?v=2.92"></script>
-  <script src="mathe4.js?v=2.92"></script>
-  <script src="deutsch3.js?v=2.92"></script>
-  <script src="faecher3.js?v=2.92"></script>
-  <script src="physik.js?v=2.92"></script>
-  <script src="faecher4.js?v=2.92"></script>
-  <script src="faecher5.js?v=2.92"></script>
-  <script src="faecher6.js?v=2.92"></script>
-  <script src="spiele.js?v=2.92"></script>
-  <script src="geo-world.js?v=2.92"></script>
-  <script src="geo.js?v=2.92"></script>
-  <script src="geo2.js?v=2.92"></script>
-  <script src="mascot.js?v=2.92"></script>
-  <script src="tages.js?v=2.92"></script>
-  <script src="retention.js?v=2.92"></script>
+  <script src="config.js?v=2.93"></script>
+  <script src="app.js?v=2.93"></script>
+  <script src="calc.js?v=2.93"></script>
+  <script src="calc2.js?v=2.93"></script>
+  <script src="music.js?v=2.93"></script>
+  <script src="music2.js?v=2.93"></script>
+  <script src="mathsprint.js?v=2.93"></script>
+  <script src="geo-data.js?v=2.93"></script>
+  <script src="faecher.js?v=2.93"></script>
+  <script src="lernspiele.js?v=2.93"></script>
+  <script src="faecher2.js?v=2.93"></script>
+  <script src="englisch2.js?v=2.93"></script>
+  <script src="chemie.js?v=2.93"></script>
+  <script src="chemie2.js?v=2.93"></script>
+  <script src="bio2.js?v=2.93"></script>
+  <script src="bio3.js?v=2.93"></script>
+  <script src="mathe3.js?v=2.93"></script>
+  <script src="mathe4.js?v=2.93"></script>
+  <script src="deutsch3.js?v=2.93"></script>
+  <script src="faecher3.js?v=2.93"></script>
+  <script src="physik.js?v=2.93"></script>
+  <script src="faecher4.js?v=2.93"></script>
+  <script src="faecher5.js?v=2.93"></script>
+  <script src="faecher6.js?v=2.93"></script>
+  <script src="faecher7.js?v=2.93"></script>
+  <script src="spiele.js?v=2.93"></script>
+  <script src="geo-world.js?v=2.93"></script>
+  <script src="geo.js?v=2.93"></script>
+  <script src="geo2.js?v=2.93"></script>
+  <script src="mascot.js?v=2.93"></script>
+  <script src="flix2.js?v=2.93"></script>
+  <script src="tages.js?v=2.93"></script>
+  <script src="retention.js?v=2.93"></script>
 </body>
 </html>
