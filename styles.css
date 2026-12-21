@@ -3347,3 +3347,54 @@ button.dna-b { cursor: pointer; }
 .mus-cell.on { background: #a855f7; }
 .mus-cell.now { outline: 2px solid #f59e0b; }
 @media (prefers-reduced-motion: reduce) { .mus-pad.hit { animation: none; } }
+/* ---------- Dranbleiben: Ladebildschirm, Onboarding, Bewertungs-Sheet, leere Seiten ---------- */
+.nc-boot { position: fixed; inset: 0; z-index: 100000; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; background: var(--bg, #f5f3ff); color: var(--muted, #6b7280); font: 600 15px system-ui, -apple-system, sans-serif; transition: opacity .35s ease; }
+.nc-boot img { border-radius: 22px; box-shadow: 0 8px 24px #0002; animation: ncBreath 1.6s ease-in-out infinite; }
+.nc-boot.done { opacity: 0; pointer-events: none; }
+.nc-spin { width: 26px; height: 26px; border-radius: 50%; border: 3px solid color-mix(in srgb, currentColor 25%, transparent); border-top-color: var(--accent, #6366f1); animation: ncSpin .8s linear infinite; }
+@keyframes ncSpin { to { transform: rotate(360deg); } }
+@keyframes ncBreath { 50% { transform: scale(1.05); } }
+.nc-onb { margin: 4px 0 14px; }
+.nc-track { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; border-radius: 20px; -webkit-overflow-scrolling: touch; }
+.nc-track::-webkit-scrollbar { display: none; }
+.nc-slide { flex: 0 0 100%; scroll-snap-align: center; box-sizing: border-box; padding: 18px 18px 16px; color: #fff; background: linear-gradient(140deg, var(--c), color-mix(in srgb, var(--c) 55%, #000)); text-align: left; display: flex; flex-direction: column; gap: 4px; min-height: 150px; }
+.nc-slide-ic { font-size: 38px; line-height: 1; margin-bottom: 4px; }
+.nc-slide b { font-size: 19px; }
+.nc-slide p { margin: 0; font-size: 15px; opacity: .95; line-height: 1.35; }
+.nc-dots { display: flex; justify-content: center; gap: 6px; margin: 10px 0 12px; }
+.nc-dots button { width: 8px; height: 8px; padding: 0; border: 0; border-radius: 99px; background: color-mix(in srgb, currentColor 25%, transparent); cursor: pointer; transition: width .25s ease, background .25s; }
+.nc-dots button.on { width: 22px; background: var(--accent, #6366f1); }
+.nc-dots button::before { content: ''; position: absolute; inset: -12px; } /* größere Tippfläche */
+.nc-dots button { position: relative; }
+.nc-try { width: 100%; }
+.nc-or { text-align: center; font-size: 13px; opacity: .7; margin: 12px 0 2px; }
+.nc-sheet { border: 0; padding: 0; width: min(440px, 100%); max-width: 100%; margin: auto auto 0; border-radius: 26px 26px 0 0; background: var(--card, #fff); color: var(--text); box-shadow: 0 -8px 40px #0003; }
+.nc-sheet[open] { animation: ncUp .32s cubic-bezier(.2, .9, .3, 1); }
+.nc-sheet::backdrop { background: #0006; animation: ncFade .25s ease; }
+@media (min-width: 700px) { .nc-sheet { margin: auto; border-radius: 26px; } }
+@keyframes ncUp { from { transform: translateY(40px); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes ncFade { from { opacity: 0; } }
+.nc-sheet-in { padding: 10px 22px calc(22px + env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: 10px; text-align: center; }
+.nc-sheet-in h2 { margin: 0; }
+.nc-sheet-in p { margin: 0; }
+.nc-grab { width: 38px; height: 5px; border-radius: 99px; background: color-mix(in srgb, var(--text) 20%, transparent); margin: 0 auto 6px; }
+.nc-big { font-size: 46px; }
+.nc-moods { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 6px 0; }
+.nc-mood { border: 1px solid var(--line); background: var(--bg, #f8fafc); color: var(--text); border-radius: 18px; padding: 12px 4px; font: inherit; display: flex; flex-direction: column; align-items: center; gap: 4px; cursor: pointer; min-height: 44px; transition: transform .12s ease; }
+.nc-mood span { font-size: 34px; }
+.nc-mood small { font-weight: 700; }
+.nc-mood:active, .nc-try:active, .nc-sheet .btn:active { transform: scale(.96); }
+.nc-later { background: none !important; border: 0 !important; color: var(--muted) !important; }
+.nc-ta { width: 100%; box-sizing: border-box; font: inherit; font-size: 16px; border: 1px solid var(--line); border-radius: 14px; padding: 10px; background: var(--bg, #fff); color: var(--text); resize: vertical; }
+.nc-check { display: flex; gap: 8px; align-items: flex-start; text-align: left; font-size: 13px; }
+.nc-empty { display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center; padding: 22px 14px; }
+.nc-empty p { margin: 0; max-width: 340px; }
+.nc-empty-ic { font-size: 40px; }
+.nc-example { position: relative; width: 100%; max-width: 360px; margin: 8px 0; padding: 22px 12px 10px; border: 1.5px dashed var(--line); border-radius: 14px; opacity: .75; text-align: left; }
+.nc-ex-tag { position: absolute; top: -9px; left: 12px; background: var(--card, #fff); padding: 0 6px; font-size: 11px; font-weight: 800; color: var(--muted); }
+.nc-ex-row { padding: 6px 0; font-size: 14px; border-bottom: 1px solid var(--line); }
+.nc-ex-row:last-child { border-bottom: 0; }
+@media (prefers-reduced-motion: reduce) { .nc-boot img, .nc-spin, .nc-sheet[open], .nc-sheet::backdrop { animation: none; } .nc-dots button { transition: none; } }
+/* Anmelde-Blatt: scrollt, wenn das Onboarding mehr Platz braucht (nichts wird oben abgeschnitten) */
+.login-sheet { max-height: 100%; min-height: 0; flex-shrink: 1; overflow-y: auto; overscroll-behavior: contain; }
+@media (max-height: 760px) { .nc-slide { min-height: 120px; padding: 14px 16px; } .nc-slide-ic { font-size: 30px; } .nc-slide b { font-size: 17px; } .nc-slide p { font-size: 14px; } }

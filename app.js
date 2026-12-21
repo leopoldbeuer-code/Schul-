@@ -1167,8 +1167,9 @@ function renderHomework() {
   if (homeworkFilter === 'week') { renderHeftWeek(box); return; }
   const list = state.homework.filter((h) => (homeworkFilter === 'done' ? h.done : !h.done));
   if (!list.length) {
-    box.replaceChildren(el('div', { class: 'empty-state' },
-      homeworkFilter === 'open' ? 'Keine offenen Hausaufgaben. Tippe auf ＋, um eine einzutragen.' : 'Noch nichts erledigt.'));
+    box.replaceChildren(homeworkFilter === 'open' && typeof ncEmpty === 'function'
+      ? ncEmpty('✅', state.homework.length ? 'Alles erledigt!' : 'Noch keine Hausaufgaben', state.homework.length ? 'Stark! Neue Aufgaben trägst du mit ＋ ein.' : 'Trag deine erste Aufgabe ein. Ich erinnere dich, bevor sie fällig ist.', state.homework.length ? [] : ['📐 Mathe · S. 42 Nr. 3 a–c · bis morgen', '🇬🇧 Englisch · Vokabeln Unit 4 · bis Freitag'], '＋ Hausaufgabe eintragen')
+      : el('div', { class: 'empty-state' }, homeworkFilter === 'open' ? 'Keine offenen Hausaufgaben. Tippe auf ＋, um eine einzutragen.' : 'Noch nichts erledigt.'));
     return;
   }
   if (homeworkFilter === 'done') {
@@ -1214,7 +1215,7 @@ function renderEvents() {
   const upcoming = state.events.filter((e) => e.date >= today).sort((a, b) => a.date.localeCompare(b.date));
   const past = state.events.filter((e) => e.date < today).sort((a, b) => b.date.localeCompare(a.date));
   if (!upcoming.length && !past.length) {
-    box.replaceChildren(el('div', { class: 'empty-state' }, 'Noch keine Termine. Tippe auf ＋, um z. B. eine Klassenarbeit einzutragen.'));
+    box.replaceChildren(typeof ncEmpty === 'function' ? ncEmpty('📆', 'Noch keine Termine', 'Trag Tests und Klassenarbeiten ein. Dann siehst du immer, wie viele Tage noch bleiben.', ['📝 Mathe-Klassenarbeit · Do, 15. Jan · noch 9 Tage', '🎤 Referat Bio · Mo, 19. Jan'], '＋ Termin eintragen') : el('div', { class: 'empty-state' }, 'Noch keine Termine. Tippe auf ＋, um z. B. eine Klassenarbeit einzutragen.'));
     return;
   }
   const parts = [];
@@ -6709,6 +6710,7 @@ const NA_KEY = 'schulplaner.notifyAsk';
 function naState() { try { return JSON.parse(localStorage.getItem(NA_KEY)) || {}; } catch (e) { return {}; } }
 function maybeAskNotify() {
   if (!isStandalone() || !notifySupported() || Notification.permission !== 'default') return;
+  if (!localStorage.getItem('schulplaner.firstwin')) return; // erst nach dem ersten Erfolg fragen
   const st = naState();
   if (st.never || (st.next && Date.now() < st.next)) return;
   if (document.body.classList.contains('logged-out') || !$('#tutorial').hidden || document.querySelector('dialog[open]')) { setTimeout(maybeAskNotify, 20000); return; }
