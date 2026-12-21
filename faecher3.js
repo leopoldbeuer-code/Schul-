@@ -16,19 +16,21 @@ function f3Result(card, head, right, key, label, again) {
     el('button', { class: 'btn primary', onclick: again }, '↻ Nochmal')));
 }
 // Bereiche (Tabs) in eine Fach-Seite einbauen
+const F3_REG = {}; // weitere Bereiche können später ergänzt werden (F3_REG[fach].TABS / .make)
 function f3Tabs(subj, TABS, cls, make) {
   if (typeof renderFach !== 'function') return;
+  F3_REG[subj] = { TABS, make };
   const st = { tab: localStorage.getItem(`schulplaner.f3tab.${subj}`) || 'quiz', force: false };
-  if (!TABS.some(([k]) => k === st.tab)) st.tab = 'quiz';
   const orig = renderFach;
   renderFach = function (s, ...a) {
+    if (s === subj && !TABS.some(([k]) => k === st.tab)) st.tab = 'quiz';
     if (s === subj && !st.force && st.tab !== 'quiz' && !fqs.mode[subj] && $(`#${subj}-main .f3-card`)) return;
     if (s === subj) st.force = false;
     const res = orig.call(this, s, ...a);
     if (s !== subj || fqs.mode[subj]) return res;
     const box = $(`#${subj}-main`); if (!box) return res;
     const intro = box.querySelector('.geo-intro');
-    const tabs = el('div', { class: `segmented mus-tabs en-tabs f3-tabs ${cls}`, role: 'tablist', style: `grid-template-columns: repeat(${TABS.length}, 1fr)` }, TABS.map(([k, n]) => el('button', { role: 'tab', class: st.tab === k ? 'active' : '', 'aria-selected': st.tab === k ? 'true' : 'false', onclick: () => {
+    const tabs = el('div', { class: `segmented mus-tabs en-tabs f3-tabs ${cls}`, role: 'tablist', style: `grid-template-columns: repeat(${TABS.length > 5 ? Math.ceil(TABS.length / 2) : TABS.length}, 1fr)` }, TABS.map(([k, n]) => el('button', { role: 'tab', class: st.tab === k ? 'active' : '', 'aria-selected': st.tab === k ? 'true' : 'false', onclick: () => {
       if (st.tab === k) return; st.tab = k; localStorage.setItem(`schulplaner.f3tab.${subj}`, k); st.force = true; renderFach(subj);
     } }, el('span', { class: 'en-ti' }, n.split(' ')[0]), el('span', { class: 'en-tl' }, n.split(' ').slice(1).join(' ')))));
     if (intro) intro.after(tabs); else box.prepend(tabs);

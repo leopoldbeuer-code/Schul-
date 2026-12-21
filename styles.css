@@ -3307,3 +3307,43 @@ button.dna-b { cursor: pointer; }
 .fq-mstat { font-size: 12px; margin-top: 2px; }
 .fq-stars { color: #f59e0b; letter-spacing: 1px; }
 .geo-mode.fq-done { box-shadow: inset 0 0 0 2px #22c55e55; }
+#franzoesisch-main > [hidden], #spanisch-main > [hidden], #latein-main > [hidden], #kunst-main > [hidden], #sport-main > [hidden] { display: none !important; }
+/* Labore: Zuordnen, Reihenfolge, Farbmischer */
+.f5-item { font-size: 22px; font-weight: 900; text-align: center; padding: 18px 10px; margin: 8px 0; border-radius: 16px; background: color-mix(in srgb, var(--accent) 10%, transparent); }
+.f5-item.small { font-size: 17px; }
+.f5-buckets { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+.f5-buckets.many { grid-template-columns: repeat(3, 1fr); }
+.f5-buckets .geo-opt { font-size: 15px; }
+.f5-seq { margin: 6px 0 10px; padding-left: 26px; min-height: 10px; }
+.f5-seq li { padding: 6px 10px; margin: 4px 0; border-radius: 10px; background: #dcfce7; color: #166534; font-weight: 700; animation: fqBump .3s; }
+.f5-steps { display: flex; flex-wrap: wrap; gap: 8px; }
+.f5-step { font-size: 15px; padding: 8px 12px; }
+.f5-step.bad { background: #ff5a4f !important; color: #fff !important; animation: nqShake .35s; }
+.f5-swatches { display: flex; justify-content: center; gap: 10px; margin-top: 8px; }
+.f5-sw { width: 56px; height: 56px; border-radius: 50%; box-shadow: 0 2px 8px #0003; }
+.f5-mix { display: flex; justify-content: center; gap: 24px; text-align: center; margin: 10px 0; }
+.f5-big { width: 110px; height: 110px; border-radius: 22px; box-shadow: 0 4px 14px #0003; margin-bottom: 4px; }
+.f5-meter { height: 10px; border-radius: 99px; background: color-mix(in srgb, var(--text) 10%, transparent); overflow: hidden; margin: 8px 0 4px; }
+.f5-meter i { display: block; height: 100%; transition: width .2s; }
+@media (max-width: 420px) { .f5-buckets.many { grid-template-columns: repeat(2, 1fr); } }
+/* Musik: Instrumente und Schlagzeug */
+.mus-instr { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin: 8px 0; }
+.mus-instr button { display: flex; flex-direction: column; align-items: center; gap: 2px; border: 1px solid var(--line); background: var(--card); color: var(--text); border-radius: 12px; padding: 6px 2px; font: inherit; cursor: pointer; transition: transform .12s; }
+.mus-instr button span { font-size: 22px; }
+.mus-instr button small { font-size: 11px; font-weight: 700; }
+.mus-instr button.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+.mus-instr button:active, .mus-pad:active { transform: scale(.94); }
+.mus-pads { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin: 8px 0 12px; }
+.mus-pad { aspect-ratio: 1; border: 0; border-radius: 16px; background: linear-gradient(145deg, #6366f1, #a855f7); color: #fff; font: inherit; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; cursor: pointer; box-shadow: 0 4px 0 #4338ca; touch-action: manipulation; }
+.mus-pad span { font-size: 26px; }
+.mus-pad small { font-size: 11px; font-weight: 800; }
+.mus-pad.hit { animation: musHit .18s; }
+@keyframes musHit { 0% { transform: scale(.9); filter: brightness(1.5); } 100% { transform: scale(1); filter: none; } }
+.mus-seq { overflow-x: auto; margin-bottom: 10px; }
+.mus-row { display: grid; grid-template-columns: 58px repeat(16, minmax(11px, 1fr)); gap: 2px; margin: 3px 0; align-items: center; }
+.mus-rl { font-size: 11px; font-weight: 800; }
+.mus-cell { height: 24px; border: 0; border-radius: 5px; background: color-mix(in srgb, var(--text) 10%, transparent); cursor: pointer; padding: 0; }
+.mus-cell.beat { background: color-mix(in srgb, var(--text) 18%, transparent); }
+.mus-cell.on { background: #a855f7; }
+.mus-cell.now { outline: 2px solid #f59e0b; }
+@media (prefers-reduced-motion: reduce) { .mus-pad.hit { animation: none; } }

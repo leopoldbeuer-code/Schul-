@@ -324,10 +324,11 @@ let musTab = localStorage.getItem('schulplaner.musictab') || 'spielen';
     const trans = find((c) => /Umschreiben/.test(c.querySelector('h2')?.textContent || ''));
     const met = find((c) => c.classList.contains('met-card'));
     const tips = find((c) => c.classList.contains('calc-tips'));
+    const drums = find((c) => c.classList.contains('mus-drums'));
     const sc = songCard(), ec = earCard(), qc = musQuizCard();
     // Beim Mitspielen: Lied direkt über dem Klavier, gespielte Noten ausblenden
     if (played && song.on && !song.done) played.classList.add('mus-off');
-    const groups = { spielen: song.on && !song.done ? [sc, piano, played] : [played, piano, sc], ueben: [qc, nqc, tqc, ec], schreiben: [writer, trans], werkzeuge: [met, tips] };
+    const groups = { spielen: song.on && !song.done ? [sc, piano, played, drums] : [played, piano, sc, drums], ueben: [qc, nqc, tqc, ec], schreiben: [writer, trans], werkzeuge: [met, tips] };
     const tabs = el('div', { class: 'segmented mus-tabs', role: 'tablist' }, MUS_TABS.map(([k, n]) => el('button', { role: 'tab', class: musTab === k ? 'active' : '', 'aria-selected': musTab === k ? 'true' : 'false', onclick: () => {
       musTab = k; localStorage.setItem('schulplaner.musictab', k);
       if (k !== 'spielen' && song.on) songStop();

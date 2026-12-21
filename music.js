@@ -28,10 +28,83 @@ const solfege = (m) => ['do', 'do♯', 're', 're♯', 'mi', 'fa', 'fa♯', 'sol'
 
 /* --- Klang: kleines Klavier mit Web Audio --- */
 let actx = null;
+const MUS_INSTR = [['klavier', '🎹', 'Klavier'], ['gitarre', '🎸', 'Gitarre'], ['geige', '🎻', 'Geige'], ['floete', '🪈', 'Flöte'], ['orgel', '⛪', 'Orgel'], ['xylo', '🎼', 'Xylofon'], ['synth', '🎛️', 'Synthesizer'], ['trompete', '🎺', 'Trompete']];
+const musInstr = () => localStorage.getItem('schulplaner.instr') || 'klavier';
+// Andere Instrumente: jedes hat seinen eigenen Klang (Obertöne, Einschwingen, Vibrato)
+function playInstr(ins, m, dur) {
+  const f = 440 * 2 ** ((m - 69) / 12), t = actx.currentTime, out = actx.createGain(), lp = actx.createBiquadFilter();
+  lp.type = 'lowpass'; out.connect(lp); lp.connect(actx.destination);
+  const osc = (type, mul, g, det = 0) => { const o = actx.createOscillator(), gg = actx.createGain(); o.type = type; o.frequency.value = f * mul; o.detune.value = det; gg.gain.value = g; o.connect(gg); gg.connect(out); o.start(t); o.stop(t + dur + 0.6); return o; };
+  const vib = (o, rate, depth, delay = 0.15) => { const l = actx.createOscillator(), lg = actx.createGain(); l.frequency.value = rate; lg.gain.setValueAtTime(0, t); lg.gain.linearRampToValueAtTime(depth, t + delay + 0.2); l.connect(lg); lg.connect(o.frequency); l.start(t); l.stop(t + dur + 0.6); };
+  const env = (a, peak, sustain, rel) => { out.gain.setValueAtTime(0.0001, t); out.gain.exponentialRampToValueAtTime(peak, t + a); out.gain.exponentialRampToValueAtTime(Math.max(0.0002, sustain), t + a + 0.2); out.gain.setValueAtTime(Math.max(0.0002, sustain), t + dur * 0.8); out.gain.exponentialRampToValueAtTime(0.0001, t + dur + rel); };
+  if (ins === 'gitarre') { // gezupft: hell am Anfang, dann schnell weich
+    lp.frequency.setValueAtTime(f * 12, t); lp.frequency.exponentialRampToValueAtTime(f * 1.5, t + 0.6);
+    out.gain.setValueAtTime(0.0001, t); out.gain.exponentialRampToValueAtTime(0.4, t + 0.004); out.gain.exponentialRampToValueAtTime(0.0001, t + dur + 0.6);
+    osc('sawtooth', 1, 0.35); osc('triangle', 2, 0.15, 4); osc('sine', 3, 0.05);
+  } else if (ins === 'geige') { // gestrichen: langsames Einschwingen und Vibrato
+    lp.frequency.value = Math.min(7000, f * 6); lp.Q.value = 2; env(0.12, 0.22, 0.17, 0.25);
+    vib(osc('sawtooth', 1, 0.3), 5.5, f * 0.012); vib(osc('sawtooth', 1, 0.15, 7), 5.5, f * 0.012);
+  } else if (ins === 'floete') { // weich, fast reiner Sinus mit Luft
+    lp.frequency.value = f * 4; env(0.07, 0.3, 0.22, 0.15);
+    vib(osc('sine', 1, 0.6), 4.8, f * 0.006, 0.25); osc('sine', 2, 0.08);
+    const n = actx.createBufferSource(), b = actx.createBuffer(1, actx.sampleRate * 0.4, actx.sampleRate), d = b.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / d.length) * 0.05;
+    n.buffer = b; const bp = actx.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = f * 2; n.connect(bp); bp.connect(out); n.start(t);
+  } else if (ins === 'orgel') { // Register: viele Obertöne, kein Ausklingen
+    lp.frequency.value = 6000; env(0.02, 0.18, 0.16, 0.08);
+    [[0.5, 0.3], [1, 0.5], [2, 0.3], [3, 0.15], [4, 0.12], [8, 0.05]].forEach(([h, g]) => osc('sine', h, g));
+  } else if (ins === 'xylo') { // Holzschlag: kurz und hell
+    lp.frequency.value = 9000; out.gain.setValueAtTime(0.0001, t); out.gain.exponentialRampToValueAtTime(0.5, t + 0.002); out.gain.exponentialRampToValueAtTime(0.0001, t + 0.7);
+    osc('sine', 1, 0.6); osc('sine', 3.93, 0.2); osc('sine', 9.4, 0.06);
+  } else if (ins === 'synth') { // Filter öffnet sich
+    lp.Q.value = 8; lp.frequency.setValueAtTime(f * 1.2, t); lp.frequency.exponentialRampToValueAtTime(f * 10, t + 0.15); lp.frequency.exponentialRampToValueAtTime(f * 2, t + dur);
+    env(0.01, 0.2, 0.12, 0.2); osc('square', 1, 0.25); osc('sawtooth', 1, 0.2, 12); osc('square', 0.5, 0.12);
+  } else if (ins === 'trompete') { // Blech: Filter folgt der Lautstärke
+    lp.frequency.setValueAtTime(f * 1.5, t); lp.frequency.linearRampToValueAtTime(f * 7, t + 0.08); lp.Q.value = 1.5; env(0.04, 0.25, 0.18, 0.12);
+    vib(osc('sawtooth', 1, 0.4), 5, f * 0.005, 0.3); osc('square', 2, 0.05);
+  }
+}
+// Schlagzeug: Töne aus Rauschen und kurzen Tonhöhen-Rutschen
+function playDrum(k) {
+  try {
+    actx = actx || new (window.AudioContext || window.webkitAudioContext)(); if (actx.state === 'suspended') actx.resume();
+    const t = actx.currentTime, g = actx.createGain(); g.connect(actx.destination);
+    const noise = (len, type, freq, gain) => { const b = actx.createBuffer(1, actx.sampleRate * len, actx.sampleRate), d = b.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; const n = actx.createBufferSource(), fl = actx.createBiquadFilter(), ng = actx.createGain(); n.buffer = b; fl.type = type; fl.frequency.value = freq; ng.gain.setValueAtTime(gain, t); ng.gain.exponentialRampToValueAtTime(0.0001, t + len); n.connect(fl); fl.connect(ng); ng.connect(g); n.start(t); };
+    const tone = (f0, f1, len, gain, type = 'sine') => { const o = actx.createOscillator(), og = actx.createGain(); o.type = type; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f1, t + len); og.gain.setValueAtTime(gain, t); og.gain.exponentialRampToValueAtTime(0.0001, t + len); o.connect(og); og.connect(g); o.start(t); o.stop(t + len + 0.05); };
+    if (k === 'kick') tone(150, 40, 0.45, 0.9);
+    if (k === 'snare') { noise(0.2, 'highpass', 1500, 0.5); tone(220, 160, 0.12, 0.35, 'triangle'); }
+    if (k === 'hihat') noise(0.06, 'highpass', 7000, 0.35);
+    if (k === 'open') noise(0.35, 'highpass', 6500, 0.3);
+    if (k === 'clap') { [0, 0.012, 0.024].forEach((d) => setTimeout(() => noise(0.08, 'bandpass', 1200, 0.5), d * 1000)); }
+    if (k === 'tom') tone(220, 110, 0.3, 0.6);
+    if (k === 'crash') noise(1.2, 'highpass', 4000, 0.3);
+    if (k === 'cow') { tone(800, 790, 0.25, 0.2, 'square'); tone(540, 535, 0.25, 0.2, 'square'); }
+  } catch (e) { /* kein Ton */ }
+}
+const MUS_DRUMS = [['kick', '🥁', 'Bass'], ['snare', '🪘', 'Snare'], ['hihat', '🎩', 'Hi-Hat'], ['open', '💿', 'Offen'], ['clap', '👏', 'Klatschen'], ['tom', '🛢️', 'Tom'], ['crash', '💥', 'Becken'], ['cow', '🔔', 'Kuhglocke']];
+const MUS_BEAT = { on: false, step: 0, timer: null, bpm: 100, grid: { kick: [1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0], snare: [0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0], hihat: [1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0], clap: Array(16).fill(0) } };
+function musDrumCard() {
+  const card = el('div', { class: 'card mus-drums' });
+  const draw = () => {
+    const B = MUS_BEAT;
+    card.replaceChildren(el('h2', {}, '🥁 Schlagzeug'), el('p', { class: 'muted small' }, 'Tipp auf die Pads oder bau unten deinen eigenen Beat.'),
+      el('div', { class: 'mus-pads' }, MUS_DRUMS.map(([k, ic, n]) => el('button', { class: 'mus-pad', onpointerdown: (e) => { e.preventDefault(); playDrum(k); e.currentTarget.classList.remove('hit'); void e.currentTarget.offsetWidth; e.currentTarget.classList.add('hit'); } }, el('span', {}, ic), el('small', {}, n)))),
+      el('div', { class: 'mus-seq' }, Object.keys(B.grid).map((k) => el('div', { class: 'mus-row' }, el('span', { class: 'mus-rl' }, MUS_DRUMS.find((d) => d[0] === k)[2]),
+        ...B.grid[k].map((v, i) => el('button', { class: `mus-cell ${v ? 'on' : ''} ${B.on && B.step === i ? 'now' : ''} ${i % 4 === 0 ? 'beat' : ''}`, 'aria-label': `${k} ${i + 1}`, onclick: () => { B.grid[k][i] = v ? 0 : 1; if (!v) playDrum(k); draw(); } }))))),
+      el('div', { class: 'row gap wrap' }, el('button', { class: 'btn primary', onclick: () => {
+        B.on = !B.on; clearInterval(B.timer);
+        if (B.on) B.timer = setInterval(() => { if (!card.isConnected || currentView !== 'music') { B.on = false; clearInterval(B.timer); return; } for (const k of Object.keys(B.grid)) if (B.grid[k][B.step]) playDrum(k); B.step = (B.step + 1) % 16; card.querySelectorAll('.mus-cell').forEach((c, i) => c.classList.toggle('now', i % 16 === (B.step + 15) % 16)); }, 60000 / B.bpm / 4);
+        draw();
+      } }, B.on ? '⏹ Stopp' : '▶ Beat abspielen'),
+        el('label', { class: 'b3-slider', style: 'flex-basis:100%' }, el('span', {}, `Tempo: ${B.bpm} BPM`), el('input', { type: 'range', min: 60, max: 180, step: 5, value: B.bpm, onchange: (e) => { B.bpm = Number(e.target.value); if (B.on) { B.on = false; clearInterval(B.timer); } draw(); } })),
+        el('button', { class: 'btn', onclick: () => { for (const k of Object.keys(B.grid)) B.grid[k].fill(0); draw(); } }, 'Leeren')));
+  };
+  draw(); return card;
+}
 function playMidi(m, dur = 1.2) {
   try {
     actx = actx || new (window.AudioContext || window.webkitAudioContext)();
     if (actx.state === 'suspended') actx.resume();
+    const ins = musInstr(); if (ins !== 'klavier') return playInstr(ins, m, dur);
     const f = 440 * 2 ** ((m - 69) / 12), t = actx.currentTime;
     const out = actx.createGain(); out.gain.value = 0.0001;
     out.gain.exponentialRampToValueAtTime(0.35, t + 0.008);
@@ -155,12 +228,13 @@ function renderMusic() {
   box.replaceChildren(
     el('div', { class: 'card music-card' },
       el('div', { class: 'row gap wrap music-bar' },
-        el('h2', { class: 'grow' }, '🎹 Klavier'),
+        el('h2', { class: 'grow' }, `${(MUS_INSTR.find((x) => x[0] === musInstr()) || MUS_INSTR[0])[1]} ${(MUS_INSTR.find((x) => x[0] === musInstr()) || MUS_INSTR[0])[2]}`),
         el('button', { class: 'btn small-btn', onclick: () => { mus.start = Math.max(24, mus.start - 12); saveMus(); renderMusic(); } }, '◀ tiefer'),
         el('button', { class: 'btn small-btn', onclick: () => { mus.start = Math.min(72, mus.start + 12); saveMus(); renderMusic(); } }, 'höher ▶')),
       el('div', { class: 'row gap wrap music-opts' },
         seg('labels', [['name', 'C D E'], ['oct', 'c′ d′'], ['solf', 'do re mi'], ['none', 'ohne']]),
         seg('flat', [[false, '♯ Kreuz'], [true, '♭ Be']])),
+      el('div', { class: 'mus-instr', role: 'radiogroup', 'aria-label': 'Instrument' }, MUS_INSTR.map(([k, ic, n]) => el('button', { class: musInstr() === k ? 'active' : '', role: 'radio', 'aria-checked': musInstr() === k ? 'true' : 'false', onclick: () => { localStorage.setItem('schulplaner.instr', k); renderMusic(); playMidi(67, 0.8); } }, el('span', {}, ic), el('small', {}, n)))),
       el('div', { class: 'piano-wrap' }, piano),
       el('p', { class: 'muted small' }, `Tippe auf die Tasten. Gezeigt: ${octaveName(from)} bis ${octaveName(to)}. In Deutschland heißt der Ton zwischen A und C „H“, und „B“ ist der Ton eine Taste tiefer.`)),
     el('div', { class: 'card' },
@@ -595,7 +669,7 @@ function metronomeCard() {
     // Klavier im Mittelpunkt, direkt darunter die Quiz (Noten lesen, Dreiklänge), dann Komponieren und Metronom
     const writer = [...box.children].find((c) => c.querySelector && c.querySelector('.nw-input'));
     const quiz = [noteQuizCard(), triadQuizCard()];
-    if (piano) piano.after(...quiz); else box.append(...quiz);
+    if (piano) piano.after(musDrumCard(), ...quiz); else box.append(musDrumCard(), ...quiz);
     if (writer) writer.after(metronomeCard()); else box.append(metronomeCard());
   };
 })();
