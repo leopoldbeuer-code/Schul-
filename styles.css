@@ -3418,3 +3418,25 @@ button.dna-b { cursor: pointer; }
 .fs-box.open .fs-box-ic { animation: fsShake .6s ease; }
 @keyframes fsShake { 0%, 100% { transform: none; } 20% { transform: rotate(-14deg) scale(1.1); } 40% { transform: rotate(12deg) scale(1.2); } 60% { transform: rotate(-8deg) scale(1.3); } 80% { transform: scale(1.5); opacity: .4; } }
 @media (prefers-reduced-motion: reduce) { .fs-box.open .fs-box-ic { animation: none; } }
+/* Spiele-Ecke: Medaillen, Ergebnis mit Hochzählen, Siegesserie (v2.96) */
+.gc-card .sp-medals { display: flex; gap: 2px; margin-top: auto; padding-top: 8px; font-size: 15px; }
+.gc-card .sp-medals i { font-style: normal; filter: grayscale(1) brightness(1.6); opacity: .45; }
+.gc-card .sp-medals i.on { filter: drop-shadow(0 2px 3px rgba(0, 0, 0, .3)); opacity: 1; }
+.gc-card .sp-medals + .sp-cost { margin-top: 0; padding-top: 2px; }
+.sp-res { display: flex; flex-direction: column; align-items: center; gap: 4px; width: 100%; }
+.sp-medal { font-size: 64px; line-height: 1; animation: sp-medal-in .7s cubic-bezier(.3, 1.7, .5, 1) both; filter: drop-shadow(0 6px 10px rgba(0, 0, 0, .25)); }
+.sp-medal.m3 { animation: sp-medal-in .7s cubic-bezier(.3, 1.7, .5, 1) both, sp-shine 1.6s ease-in-out .7s infinite alternate; }
+@keyframes sp-medal-in { from { transform: scale(0) rotate(-200deg); opacity: 0; } }
+@keyframes sp-shine { to { filter: drop-shadow(0 0 16px #67e8f9) brightness(1.15); } }
+.sp-score { font-size: 54px; font-weight: 900; line-height: 1; font-variant-numeric: tabular-nums; background: linear-gradient(135deg, #f59e0b, #e11d48); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.sp-score.done { animation: sp-pop .35s cubic-bezier(.3, 1.6, .5, 1); }
+.sp-rec { padding: 4px 14px; border-radius: 999px; background: linear-gradient(90deg, #f59e0b, #ec4899, #8b5cf6, #f59e0b); background-size: 300% 100%; color: #fff; font-weight: 900; font-size: 14px; letter-spacing: .06em; animation: sp-rainbow 2s linear infinite, sp-pop .4s cubic-bezier(.3, 1.6, .5, 1); }
+@keyframes sp-rainbow { to { background-position: 300% 0; } }
+.sp-medal-new { margin-top: 4px; padding: 8px 14px; border-radius: 14px; background: color-mix(in srgb, #facc15 22%, var(--card)); border: 2px solid #facc15; font-weight: 800; font-size: 15px; animation: sp-in .4s ease-out .5s both; }
+.sp-next { display: flex; flex-direction: column; gap: 6px; width: min(100%, 300px); margin-top: 6px; font-size: 13px; color: var(--muted); }
+.sp-bar { height: 10px; border-radius: 999px; background: color-mix(in srgb, var(--text) 10%, transparent); overflow: hidden; }
+.sp-bar i { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, #f59e0b, #e11d48); animation: sp-grow 1.1s cubic-bezier(.2, .8, .2, 1) .3s both; }
+@keyframes sp-grow { from { width: 0; } }
+.sp-streak { padding: 6px 14px; border-radius: 999px; background: color-mix(in srgb, #f97316 16%, transparent); font-weight: 800; font-size: 15px; animation: sp-pop .4s cubic-bezier(.3, 1.6, .5, 1); }
+.sp-over { animation: sp-in .35s ease-out; }
+@media (prefers-reduced-motion: reduce) { .sp-medal, .sp-rec, .sp-bar i, .sp-score.done, .sp-medal-new { animation: none; } }
