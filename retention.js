@@ -50,32 +50,58 @@ function ncEmpty(icon, title, text, examples, btn) {
 
 /* ---------- Onboarding vor der Anmeldung: erst den Nutzen zeigen ---------- */
 const NC_SLIDES = [
-  ['📅', 'Dein Schultag auf einen Blick', 'Stundenplan, Hausaufgaben und Tests. Und was morgen in den Ranzen muss.', '#6366f1'],
-  ['🧠', 'Lernen, das Spaß macht', 'Über 20 Fächer mit Quiz und Laboren, von Mathe bis Spanisch. Für jede Klassenstufe.', '#0891b2'],
-  ['🎮', 'Lernen, dann spielen', 'Richtige Antworten bringen Trophäen. Damit spielst du Flix, Kreide-Knaller und mehr.', '#db2777'],
-  ['👥', 'Zusammen mit deiner Klasse', 'Teilt Hausaufgaben und den Stundenplan. Einer trägt ein, alle haben es.', '#16a34a'],
+  ['01-heute', 'Dein Schultag auf einen Blick'],
+  ['02-stundenplan', 'Stundenplan'],
+  ['03-hausaufgaben', 'Hausaufgaben'],
+  ['04-klasse', 'Zusammen mit deiner Klasse'],
+  ['05-lernen', 'Lernen mit Quiz und Laboren'],
+  ['06-noten', 'Noten im Blick'],
+  ['07-belohnungen', 'Trophäen und Belohnungen'],
 ];
+const ncShot = (n, size) => `img/vorschau/${n}-${size}.webp`;
+const ncCalm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 function ncOnboarding() {
   const sheet = document.querySelector('#login .login-sheet'), form = document.getElementById('login-account');
   if (!sheet || !form || document.getElementById('nc-onb')) return;
-  const dots = el('div', { class: 'nc-dots', role: 'tablist', 'aria-label': 'Seiten' });
-  const track = el('div', { class: 'nc-track' }, NC_SLIDES.map(([ic, t, d, c], i) => el('div', { class: 'nc-slide', style: `--c:${c}`, role: 'group', 'aria-label': `${i + 1} von ${NC_SLIDES.length}` },
-    el('div', { class: 'nc-slide-ic' }, ic), el('b', {}, t), el('p', {}, d))));
-  NC_SLIDES.forEach((s, i) => dots.append(el('button', { class: i ? '' : 'on', 'aria-label': `Seite ${i + 1}`, onclick: () => track.scrollTo({ left: i * track.clientWidth, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }) })));
+  const dots = el('div', { class: 'nc-dots', role: 'tablist', 'aria-label': 'Vorschaubilder' });
+  const track = el('div', { class: 'nc-track nc-shots', 'aria-label': 'So sieht NextClassmate aus' }, NC_SLIDES.map(([n, t], i) => el('button', { type: 'button', class: 'nc-shot', 'aria-label': `${t} (Bild ${i + 1} von ${NC_SLIDES.length}, groß ansehen)`, onclick: () => { stop(); ncViewer(i); } },
+    el('img', { src: ncShot(n, 'klein'), alt: t, width: 480, height: 1043, loading: i < 3 ? 'eager' : 'lazy', decoding: 'async', draggable: 'false' }))));
+  const step = () => (track.children[1]?.offsetLeft ?? 0) - (track.children[0]?.offsetLeft ?? 0) || track.clientWidth;
+  const at = () => Math.min(NC_SLIDES.length - 1, Math.round(track.scrollLeft / Math.max(1, step())));
+  const go = (i) => track.scrollTo({ left: i * step(), behavior: ncCalm() ? 'auto' : 'smooth' });
+  NC_SLIDES.forEach((s, i) => dots.append(el('button', { type: 'button', class: i ? '' : 'on', 'aria-label': `Bild ${i + 1}`, onclick: () => { stop(); go(i); } })));
   const seen = new Set();
   track.addEventListener('scroll', () => {
-    const i = Math.round(track.scrollLeft / Math.max(1, track.clientWidth));
+    // ganz rechts angekommen: letzter Punkt leuchtet, auch wenn das letzte Bild nicht ganz vorne steht
+    const end = track.scrollLeft + track.clientWidth >= track.scrollWidth - 4;
+    const i = end ? NC_SLIDES.length - 1 : at();
     [...dots.children].forEach((d, k) => d.classList.toggle('on', k === i));
     if (!seen.has(i)) { seen.add(i); ncTrack('onboard', `slide_${i + 1}`); }
   }, { passive: true });
   // langsam von selbst weiterblättern, bis jemand selbst wischt
-  let auto = setInterval(() => { if (!track.isConnected || document.getElementById('login').hidden) return; const i = Math.round(track.scrollLeft / track.clientWidth); track.scrollTo({ left: ((i + 1) % NC_SLIDES.length) * track.clientWidth, behavior: 'smooth' }); }, 4500);
+  let auto = setInterval(() => {
+    if (!track.isConnected || document.getElementById('login').hidden || document.hidden) return;
+    const end = track.scrollLeft + track.clientWidth >= track.scrollWidth - 4;
+    go(end ? 0 : at() + 1);
+  }, 3500);
   const stop = () => { clearInterval(auto); auto = null; };
   track.addEventListener('pointerdown', stop, { once: true }); track.addEventListener('touchstart', stop, { once: true, passive: true });
-  if (matchMedia('(prefers-reduced-motion: reduce)').matches) stop();
+  if (ncCalm()) stop();
   const tryBtn = el('button', { class: 'login-btn primary nc-try', type: 'button', onclick: () => { ncTrack('login', 'try_first'); document.getElementById('login-local')?.click(); } }, '🚀 Ohne Anmeldung ausprobieren');
   sheet.insertBefore(el('div', { id: 'nc-onb', class: 'nc-onb' }, track, dots, tryBtn, el('p', { class: 'nc-or' }, 'oder mit Konto, damit alles auf jedem Gerät da ist:')), form);
   ncTrack('onboard', 'slide_1');
+}
+// Vorschaubild groß ansehen, mit Wischen zum nächsten
+function ncViewer(start) {
+  const track = el('div', { class: 'nc-view-track' }, NC_SLIDES.map(([n, t]) => el('div', { class: 'nc-view-slide' },
+    el('img', { src: ncShot(n, 'gross'), alt: t, width: 900, height: 1956, loading: 'lazy', decoding: 'async', draggable: 'false' }))));
+  const dlg = el('dialog', { class: 'nc-view', 'aria-label': 'Vorschau' },
+    el('button', { type: 'button', class: 'nc-view-x', 'aria-label': 'Schließen', onclick: () => dlg.close() }, '✕'), track);
+  dlg.addEventListener('close', () => dlg.remove());
+  dlg.addEventListener('click', (e) => { if (e.target === dlg || e.target.classList.contains('nc-view-slide')) dlg.close(); });
+  document.body.append(dlg); dlg.showModal();
+  track.scrollLeft = start * track.clientWidth;
+  ncTrack('onboard', `view_${start + 1}`);
 }
 
 /* ---------- Erster Erfolg: dann (und erst dann) nach Bewertung und Erinnerungen fragen ---------- */
