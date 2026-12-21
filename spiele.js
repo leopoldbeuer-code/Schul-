@@ -144,6 +144,7 @@ function renderSpiele() {
   const box = document.getElementById('spiele-main');
   if (!box) return;
   const g = sp.game;
+  spFixed(box, g);
   const head = el('div', { class: 'card geo-intro sp-intro', style: '--c:#f59e0b' }, el('div', { class: 'geo-globe' }, '🕹️'),
     el('div', { class: 'grow' }, el('h2', {}, 'Spiele-Ecke'), el('p', { class: 'muted small' }, 'Zum Runterkommen! Eine Runde kostet 1 bis 3 🏆. Trophäen gibt es in den Lernspielen, und für jede neue Medaille 🥉🥈🥇💎 gibt’s welche zurück.')),
     el('div', { class: 'sp-bal' }, el('b', {}, String(spTrophies())), el('span', {}, '🏆')));
@@ -166,15 +167,44 @@ function renderSpiele() {
     return;
   }
   const info = SP_GAMES.find((x) => x.id === g.id);
-  const top = el('div', { class: 'geo-head' }, el('button', { class: 'btn small-btn', onclick: () => { spStop(); renderSpiele(); } }, '‹ Alle Spiele'), el('b', { class: 'grow' }, `${info.icon} ${info.name}`), el('span', { class: 'geo-stats' }, `${spTrophies()} 🏆`));
+  const canFs = !!document.documentElement.requestFullscreen;
+  const top = el('div', { class: 'geo-head' }, el('button', { class: 'btn small-btn', 'aria-label': 'Zurück zu allen Spielen', title: 'Alle Spiele', onclick: () => { spStop(); renderSpiele(); } }, '‹'),
+    canFs ? el('button', { class: 'btn small-btn sp-fs-btn', 'aria-label': 'Ganzer Bildschirm', title: 'Ganzer Bildschirm', onclick: () => spFullscreen() }, document.fullscreenElement ? '🗗' : '⛶') : null, el('b', { class: 'grow' }, `${info.icon} ${info.name}`), el('span', { class: 'geo-stats' }, `${spTrophies()} 🏆`));
   const body = ({ ttt: tttView, memo: memoView, four: fourView, snake: snakeView, fly: flyView, tower: towerView, brick: brickView })[g.id]();
   if (g.say && ['ttt', 'four'].includes(g.id)) body.prepend(el('div', { class: 'sp-say' }, el('span', {}, '🦊'), el('b', {}, g.say)));
   const end = g.over ? el('div', { class: 'card sp-over' }, SP_MEDALS[g.id] ? spResultView(g, info) : null, g.streak >= 2 ? el('div', { class: 'sp-streak' }, `🔥 ${g.streak} Siege in Folge gegen Flix!${g.streakPay ? ' +1 🏆' : ` Noch ${3 - (g.streak % 3)} bis +1 🏆`}`) : null, el('b', {}, g.result),
     el('div', { class: 'sp-over-btns' }, el('button', { class: 'btn', onclick: () => { spStop(); renderSpiele(); } }, 'Fertig'),
       el('button', { class: 'btn primary', disabled: spTrophies() < spCost(g.id), onclick: () => spStart(g.id) }, spTrophies() < spCost(g.id) ? spLack(g.id) : `Nochmal (${spCost(g.id)} 🏆)`))) : null;
   const board = g.over && (['fly', 'tower', 'snake', 'brick'].includes(g.id) || (g.id === 'memo' && !g.vs)) && typeof worldBoardCard === 'function' ? worldBoardCard(g, 'P.') : null;
-  box.replaceChildren(top, body, ...(end ? [end] : []), ...(board ? [board] : []));
-  if (end && !g.counted) { g.counted = true; spCountUp(box.querySelector('.sp-score')); end.scrollIntoView?.({ behavior: 'smooth', block: 'nearest' }); }
+  // Arcade-Spiele: Ergebnis liegt über dem eingefrorenen Spielfeld, im selben festen Bildschirm
+  const arcade = SP_FIXED_ARCADE.includes(g.id);
+  const tail = end ? (arcade ? [el('div', { class: 'sp-fs-end' }, end, ...(board ? [board] : []))] : [end, ...(board ? [board] : [])]) : [];
+  box.replaceChildren(top, body, ...tail);
+  if (end && !g.counted) { g.counted = true; spCountUp(box.querySelector('.sp-score')); if (!arcade) end.scrollIntoView?.({ behavior: 'smooth', block: 'nearest' }); }
+}
+/* ---------- Fester Spiel-Bildschirm: während des Spiels scrollt, zoomt und wackelt nichts ---------- */
+const SP_FIXED_ARCADE = ['snake', 'fly', 'tower', 'brick'];
+function spFixed(box, g) {
+  const on = !!g && currentView === 'spiele';
+  box.classList.toggle('sp-fs', on);
+  box.classList.toggle('sp-fs-arcade', on && SP_FIXED_ARCADE.includes(g.id));
+  document.documentElement.classList.toggle('sp-lock', on);
+  if (on) { window.scrollTo(0, 0); try { screen.orientation?.lock?.('portrait').catch(() => {}); } catch (e) { /* geht nicht überall */ } }
+  else { try { screen.orientation?.unlock?.(); } catch (e) { /* egal */ } if (document.fullscreenElement) document.exitFullscreen?.().catch(() => {}); }
+  if (!box.spFixInit) { // Wischen bewegt nur das Spiel, nie die Seite (Ergebnis-Fenster darf scrollen)
+    box.spFixInit = true;
+    box.addEventListener('touchmove', (e) => { if (box.classList.contains('sp-fs-arcade') && !e.target.closest('.sp-fs-end')) e.preventDefault(); }, { passive: false });
+    for (const ev of ['gesturestart', 'gesturechange']) box.addEventListener(ev, (e) => { if (box.classList.contains('sp-fs')) e.preventDefault(); });
+    box.addEventListener('dblclick', (e) => { if (box.classList.contains('sp-fs')) e.preventDefault(); });
+  }
+}
+// Echter Vollbild-Modus (wo der Browser es kann, z. B. Android): Adressleiste weg, Hochformat festhalten
+async function spFullscreen() {
+  try {
+    if (document.fullscreenElement) await document.exitFullscreen();
+    else { await document.documentElement.requestFullscreen({ navigationUI: 'hide' }); try { await screen.orientation?.lock?.('portrait'); } catch (e) { /* egal */ } }
+  } catch (e) { /* nicht erlaubt */ }
+  setTimeout(() => { if (sp.game) renderSpiele(); }, 120);
 }
 // Ergebnis mit Medaille, hochzählender Punktzahl und Fortschritt zur nächsten Medaille
 function spResultView(g, info) {
@@ -921,7 +951,7 @@ function towerView() {
   window.showView = function (name, ...rest) {
     if (name !== 'spiele' && sp.game?.id === 'snake' && sp.game.timer) { clearInterval(sp.game.timer); sp.game.timer = null; sp.game.started = false; }
     const r = origShow.call(this, name, ...rest);
-    if (name === 'spiele') renderSpiele();
+    if (name === 'spiele') renderSpiele(); else { const b = document.getElementById('spiele-main'); if (b) spFixed(b, null); }
     return r;
   };
   spBadge();
