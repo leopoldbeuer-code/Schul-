@@ -3398,3 +3398,14 @@ button.dna-b { cursor: pointer; }
 /* Anmelde-Blatt: scrollt, wenn das Onboarding mehr Platz braucht (nichts wird oben abgeschnitten) */
 .login-sheet { max-height: 100%; min-height: 0; flex-shrink: 1; overflow-y: auto; overscroll-behavior: contain; }
 @media (max-height: 760px) { .nc-slide { min-height: 120px; padding: 14px 16px; } .nc-slide-ic { font-size: 30px; } .nc-slide b { font-size: 17px; } .nc-slide p { font-size: 14px; } }
+/* Tages-Challenge */
+.tc-card { display: flex; align-items: center; gap: 12px; width: 100%; text-align: left; border: 0; font: inherit; cursor: pointer; color: #fff; background: linear-gradient(120deg, #f59e0b, #ef4444 60%, #db2777); box-shadow: 0 8px 24px #ef444440; margin-bottom: 12px; transition: transform .12s ease; }
+.tc-card:active { transform: scale(.98); }
+.tc-card.done { background: linear-gradient(120deg, #16a34a, #0d9488); box-shadow: 0 6px 18px #16a34a33; }
+.tc-card b { display: block; font-size: 17px; }
+.tc-card .small { opacity: .95; }
+.tc-ic { font-size: 34px; }
+.tc-go { font-weight: 900; background: #fff3; border-radius: 999px; padding: 6px 14px; }
+.tc-res { text-align: center; background: linear-gradient(120deg, #fff7ed, #fee2e2); }
+.tc-res p { margin: 4px 0 0; }
+#tages-main > [hidden] { display: none !important; }
