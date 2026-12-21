@@ -585,7 +585,7 @@ function qhPick(id, gen, keyOf, seen) {
 }
 const VOUCHERS = { 'LEOPOLD': 200, 'DANKEWQ5TS': 200 };
 const ADMIN_TROPHY_CODES = ['ADMIN-CB16BF'];
-const TROPHY_VOUCHERS = { 'TROPHY-94CDC1': 500 }; // einmal pro Konto einlösbar
+const TROPHY_VOUCHERS = { 'TROPHY-94CDC1': 500, 'POKAL': 1000 }; // einmal pro Konto einlösbar
 $('#redeem-btn').addEventListener('click', () => {
   const code = $('#redeem-code').value.trim().toUpperCase();
   // Admin-Code für Trophäen: beliebig oft einlösbar, jedes Mal +50 🏆
