@@ -3351,6 +3351,28 @@ button.dna-b { cursor: pointer; }
 .nc-boot { position: fixed; inset: 0; z-index: 100000; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; background: var(--bg, #f5f3ff); color: var(--muted, #6b7280); font: 600 15px system-ui, -apple-system, sans-serif; transition: opacity .35s ease; }
 .nc-boot img { border-radius: 22px; box-shadow: 0 8px 24px #0002; animation: ncBreath 1.6s ease-in-out infinite; }
 .nc-boot.done { opacity: 0; pointer-events: none; }
+/* Ladeanimation (v2.96): Flix hüpft, Schulsachen kreisen, Name springt rein, Balken läuft */
+.nc-boot { background: radial-gradient(circle at 50% 40%, #8b5cf6, #5b21b6 70%); color: #ede9fe; overflow: hidden; transition: opacity .5s ease, transform .5s ease; }
+.nc-boot.done { transform: scale(1.08); }
+.nc-boot-logo { position: relative; display: grid; place-items: center; animation: ncPopIn .6s cubic-bezier(.3, 1.7, .5, 1) both; }
+.nc-boot-logo img { animation: ncHop .9s cubic-bezier(.4, 0, .6, 1) .6s infinite; box-shadow: 0 10px 30px #0004; }
+.nc-boot-shadow { width: 64px; height: 10px; margin-top: 10px; border-radius: 50%; background: #0003; animation: ncShadow .9s cubic-bezier(.4, 0, .6, 1) .6s infinite; }
+.nc-boot-orbit { position: absolute; left: 50%; top: 50%; width: 0; height: 0; margin-top: -60px; animation: ncSpin 7s linear infinite; }
+.nc-boot-orbit i { position: absolute; font-style: normal; font-size: 26px; left: -13px; top: -16px; opacity: 0; transform: rotate(calc(var(--k) * 60deg)) translateY(-120px) rotate(calc(var(--k) * -60deg)); animation: ncFade .4s ease-out forwards; animation-delay: calc(.25s + var(--k) * .08s); }
+.nc-boot-orbit i:nth-child(1) { --k: 0; } .nc-boot-orbit i:nth-child(2) { --k: 1; } .nc-boot-orbit i:nth-child(3) { --k: 2; } .nc-boot-orbit i:nth-child(4) { --k: 3; } .nc-boot-orbit i:nth-child(5) { --k: 4; } .nc-boot-orbit i:nth-child(6) { --k: 5; }
+.nc-boot-name { display: flex; font-size: 30px; font-weight: 900; color: #fff; letter-spacing: -.01em; text-shadow: 0 3px 12px #0003; }
+.nc-boot-name span { display: inline-block; animation: ncLetter .5s cubic-bezier(.3, 1.7, .5, 1) both; }
+.nc-boot-name span:nth-child(1) { animation-delay: .30s; } .nc-boot-name span:nth-child(2) { animation-delay: .34s; } .nc-boot-name span:nth-child(3) { animation-delay: .38s; } .nc-boot-name span:nth-child(4) { animation-delay: .42s; } .nc-boot-name span:nth-child(5) { animation-delay: .46s; } .nc-boot-name span:nth-child(6) { animation-delay: .50s; } .nc-boot-name span:nth-child(7) { animation-delay: .54s; } .nc-boot-name span:nth-child(8) { animation-delay: .58s; } .nc-boot-name span:nth-child(9) { animation-delay: .62s; } .nc-boot-name span:nth-child(10) { animation-delay: .66s; } .nc-boot-name span:nth-child(11) { animation-delay: .70s; } .nc-boot-name span:nth-child(12) { animation-delay: .74s; } .nc-boot-name span:nth-child(13) { animation-delay: .78s; }
+.nc-boot-bar { width: 180px; height: 8px; border-radius: 999px; background: #ffffff30; overflow: hidden; }
+.nc-boot-bar i { display: block; height: 100%; width: 100%; border-radius: inherit; background: linear-gradient(90deg, #fde047, #fb923c, #f472b6); transform-origin: left; animation: ncBar 1.5s cubic-bezier(.3, .6, .3, 1) both; }
+.nc-boot p { margin: 0; min-height: 1.3em; font-size: 14px; opacity: .9; }
+@keyframes ncPopIn { from { transform: scale(0) rotate(-30deg); opacity: 0; } }
+@keyframes ncHop { 0%, 100% { transform: translateY(0) scale(1, 1); } 15% { transform: translateY(0) scale(1.1, .9); } 50% { transform: translateY(-28px) scale(.96, 1.04); } 85% { transform: translateY(0) scale(1.06, .94); } }
+@keyframes ncShadow { 50% { transform: scale(.6); opacity: .5; } }
+@keyframes ncLetter { from { transform: translateY(24px) scale(.4); opacity: 0; } }
+@keyframes ncFade { to { opacity: 1; } }
+@keyframes ncBar { from { transform: scaleX(0); } 70% { transform: scaleX(.85); } to { transform: scaleX(1); } }
+@media (prefers-reduced-motion: reduce) { .nc-boot-logo, .nc-boot-logo img, .nc-boot-shadow, .nc-boot-orbit, .nc-boot-name span, .nc-boot-bar i { animation: none; } .nc-boot-orbit i { animation: none; opacity: 1; } }
 .nc-spin { width: 26px; height: 26px; border-radius: 50%; border: 3px solid color-mix(in srgb, currentColor 25%, transparent); border-top-color: var(--accent, #6366f1); animation: ncSpin .8s linear infinite; }
 @keyframes ncSpin { to { transform: rotate(360deg); } }
 @keyframes ncBreath { 50% { transform: scale(1.05); } }

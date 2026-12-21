@@ -206,6 +206,9 @@ function ncOpenFeedback(mood = 'idea') {
 /* ---------- Ladebildschirm ausblenden, sobald alles bereit ist ---------- */
 (function ncBootDone() {
   const b = document.getElementById('nc-boot'); if (!b) return;
-  b.classList.add('done'); setTimeout(() => b.remove(), 450);
+  // Beim ersten Öffnen pro Sitzung läuft die Animation kurz durch, danach geht es sofort los
+  let first = true; try { first = !sessionStorage.getItem('nc.boot'); sessionStorage.setItem('nc.boot', '1'); } catch (e) { /* egal */ }
+  const wait = Math.max(0, (first ? 1600 : 300) - (Date.now() - (window.ncBootT0 || Date.now())));
+  setTimeout(() => { clearInterval(window.ncBootTips); b.classList.add('done'); setTimeout(() => b.remove(), 600); }, wait);
 })();
 if (!document.getElementById('login')?.hidden) ncOnboarding();

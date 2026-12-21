@@ -36,7 +36,8 @@
   </script>
 </head>
 <body>
-  <div id="nc-boot" class="nc-boot" aria-label="NextClassmate lädt" role="status"><img src="icons/icon-192.png" alt="" width="84" height="84"><div class="nc-spin" aria-hidden="true"></div><p>NextClassmate lädt …</p></div>
+  <div id="nc-boot" class="nc-boot" aria-label="NextClassmate lädt" role="status"><div class="nc-boot-orbit" aria-hidden="true"><i>📚</i><i>✏️</i><i>🏆</i><i>🧪</i><i>🎒</i><i>⭐</i></div><div class="nc-boot-logo"><img src="icons/icon-192.png" alt="" width="96" height="96"><span class="nc-boot-shadow"></span></div><b class="nc-boot-name" aria-hidden="true"><span>N</span><span>e</span><span>x</span><span>t</span><span>C</span><span>l</span><span>a</span><span>s</span><span>s</span><span>m</span><span>a</span><span>t</span><span>e</span></b><div class="nc-boot-bar" aria-hidden="true"><i></i></div><p id="nc-boot-tip">Flix packt deine Schultasche …</p></div>
+  <script>window.ncBootT0 = Date.now(); (function () { var t = ['Flix packt deine Schultasche …', 'Spitzt die Stifte …', 'Sortiert den Stundenplan …', 'Poliert die Trophäen …', 'Wärmt die Spiele-Ecke auf …'], i = 0, e = document.getElementById('nc-boot-tip'); window.ncBootTips = setInterval(function () { i = (i + 1) % t.length; if (e) e.textContent = t[i]; }, 700); })();</script>
   <!-- Altersabfrage beim ersten Öffnen -->
   <div id="age-gate" class="age-gate" hidden>
     <div class="age-card">

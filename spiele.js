@@ -100,7 +100,7 @@ function spMix(a, b, t) {
 function spSky(stops, v) { const i = Math.min(stops.length - 2, Math.floor(v)), f = Math.min(1, v - i); return [0, 1].map((k) => spMix(stops[i][k], stops[i + 1][k], f)); }
 
 /* ---------- Medaillen: Bronze, Silber, Gold, Diamant. Jede Medaille bringt einmalig Trophäen ---------- */
-const SP_MEDALS = { snake: [10, 25, 50, 100], fly: [5, 15, 30, 60], tower: [10, 25, 45, 80], brick: [300, 1000, 2500, 5000] };
+const SP_MEDALS = { snake: [10, 25, 50, 100], fly: [5, 15, 30, 60], tower: [10, 25, 45, 80], brick: [500, 2000, 5000, 10000] };
 const SP_MEDAL = [{ icon: '🥉', name: 'Bronze', pay: 1 }, { icon: '🥈', name: 'Silber', pay: 2 }, { icon: '🥇', name: 'Gold', pay: 3 }, { icon: '💎', name: 'Diamant', pay: 5 }];
 const spMedalOf = (id, s) => (SP_MEDALS[id] || []).reduce((m, v, i) => (s >= v ? i : m), -1);
 const spBestMedal = (id) => (sp.medals[id] ?? -1);
@@ -172,7 +172,7 @@ function renderSpiele() {
   const end = g.over ? el('div', { class: 'card sp-over' }, SP_MEDALS[g.id] ? spResultView(g, info) : null, g.streak >= 2 ? el('div', { class: 'sp-streak' }, `🔥 ${g.streak} Siege in Folge gegen Flix!${g.streakPay ? ' +1 🏆' : ` Noch ${3 - (g.streak % 3)} bis +1 🏆`}`) : null, el('b', {}, g.result),
     el('div', { class: 'sp-over-btns' }, el('button', { class: 'btn', onclick: () => { spStop(); renderSpiele(); } }, 'Fertig'),
       el('button', { class: 'btn primary', disabled: spTrophies() < spCost(g.id), onclick: () => spStart(g.id) }, spTrophies() < spCost(g.id) ? spLack(g.id) : `Nochmal (${spCost(g.id)} 🏆)`))) : null;
-  const board = g.over && (['fly', 'tower', 'snake', 'brick'].includes(g.id) || (g.id === 'memo' && !g.vs)) && typeof worldBoardCard === 'function' ? worldBoardCard(g, { fly: 'Punkte', tower: 'Bücher', snake: 'Äpfel', memo: 'P.' }[g.id]) : null;
+  const board = g.over && (['fly', 'tower', 'snake', 'brick'].includes(g.id) || (g.id === 'memo' && !g.vs)) && typeof worldBoardCard === 'function' ? worldBoardCard(g, 'P.') : null;
   box.replaceChildren(top, body, ...(end ? [end] : []), ...(board ? [board] : []));
   if (end && !g.counted) { g.counted = true; spCountUp(box.querySelector('.sp-score')); end.scrollIntoView?.({ behavior: 'smooth', block: 'nearest' }); }
 }
@@ -505,7 +505,7 @@ function snakeTurn(d) {
 function snakeLoop(ts) {
   const g = sp.game; if (!g || g.id !== 'snake' || g.over || currentView !== 'spiele') { if (g) g.rafOn = false; return; }
   g.rafOn = true;
-  spAdvance(g, ts, () => { spFxTick(g); for (const p of g.pops) p.t++; return false; });
+  spAdvance(g, ts, () => { spFxTick(g); if (g.banner) g.banner.t++; for (const p of g.pops) p.t++; return false; });
   snakeDraw();
   g.raf = requestAnimationFrame(snakeLoop);
 }
@@ -583,7 +583,7 @@ function snakeDraw() {
   for (const p of g.pops) { const px = Math.min(Math.max(p.x * n + n / 2, n * 2.5), cv.width - n * 2.5), py = p.y * n - p.t * n * 0.04, sc = p.t < 6 ? 0.6 + p.t * 0.08 : 1; ctx.save(); ctx.translate(px, py); ctx.scale(sc, sc); ctx.globalAlpha = Math.min(1, (40 - p.t) / 15); ctx.strokeStyle = '#000'; ctx.strokeText(p.txt, 0, 0); ctx.fillStyle = '#fde047'; ctx.fillText(p.txt, 0, 0); ctx.restore(); }
   ctx.globalAlpha = 1;
   if (g.banner && g.banner.t < 60) { // großer Hinweis in der Mitte
-    g.banner.t++; const b = g.banner, sc = b.t < 10 ? 0.5 + b.t * 0.06 : 1.1 - Math.min(0.1, (b.t - 10) * 0.01);
+    const b = g.banner, sc = b.t < 10 ? 0.5 + b.t * 0.06 : 1.1 - Math.min(0.1, (b.t - 10) * 0.01);
     ctx.save(); ctx.translate(cv.width / 2, cv.height / 2); ctx.scale(sc, sc); ctx.globalAlpha = Math.min(1, (60 - b.t) / 15);
     ctx.font = `900 ${n * 1.4}px system-ui, sans-serif`; ctx.lineWidth = 7; ctx.strokeStyle = 'rgba(15,23,42,.7)'; ctx.strokeText(b.txt, 0, 0); ctx.fillStyle = '#fff'; ctx.fillText(b.txt, 0, 0); ctx.restore();
   }
@@ -851,7 +851,7 @@ function towerTick() {
   const g = sp.game;
   if (g.cur) { g.cur.x += g.dir * g.speed; if (g.cur.x > TW_W - g.cur.w * 0.15) g.dir = -1; if (g.cur.x < -g.cur.w * 0.85) g.dir = 1; }
   for (const f of g.falling) { f.vy += 0.05; f.y -= f.vy; f.x += f.vx || 0; f.rot = (f.rot || 0) + (f.vr || 0); }
-  spFxTick(g);
+  spFxTick(g); if (g.banner) g.banner.t++;
   g.falling = g.falling.filter((f) => f.y > -20);
   const want = Math.max(0, g.stack.length - 12); g.cam += (want - g.cam) * 0.1;
   return false;
@@ -897,7 +897,7 @@ function towerDraw() {
   for (const p of g.pops) { p.t++; const py = yOf(p.y) - TW_BH - 6 - p.t; ctx.globalAlpha = 1 - p.t / 42; ctx.strokeStyle = '#1e1b4b'; ctx.strokeText(p.txt, TW_W / 2, py); ctx.fillStyle = '#fde047'; ctx.fillText(p.txt, TW_W / 2, py); }
   ctx.globalAlpha = 1;
   if (g.banner && g.banner.t < 80) {
-    g.banner.t++; const b = g.banner, sc = b.t < 12 ? 0.4 + b.t * 0.06 : 1.12 - Math.min(0.12, (b.t - 12) * 0.01);
+    const b = g.banner, sc = b.t < 12 ? 0.4 + b.t * 0.06 : 1.12 - Math.min(0.12, (b.t - 12) * 0.01);
     ctx.save(); ctx.translate(TW_W / 2, TW_H * 0.36); ctx.scale(sc, sc); ctx.globalAlpha = Math.min(1, (80 - b.t) / 18);
     ctx.font = '900 34px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.lineWidth = 7; ctx.strokeStyle = 'rgba(15,23,42,.7)'; ctx.strokeText(b.txt, 0, 0); ctx.fillStyle = '#fff'; ctx.fillText(b.txt, 0, 0); ctx.restore();
   }
@@ -933,11 +933,11 @@ function wbBackfill() {
   if (typeof isAccount !== 'function' || !isAccount()) return;
   const a = getAuth(), flag = `schulplaner.wbBackfill.${a.userId}`;
   if (localStorage.getItem(flag)) return;
-  const out = {}, put = (k, v) => { v = Math.round(Number(v) || 0); k = String(k).toLowerCase().slice(0, 24); if (v > 0 && v <= 1000 && /^[a-z0-9_-]{2,24}$/.test(k)) out[k] = Math.max(out[k] || 0, v); };
+  const out = {}, put = (k, v) => { v = Math.round(Number(v) || 0); k = String(k).toLowerCase().slice(0, 24); if (v > 0 && v <= 1000000 && /^[a-z0-9_-]{2,24}$/.test(k)) out[k] = Math.max(out[k] || 0, v); };
   try { for (const [k, list] of Object.entries(fqs?.scores || {})) put(k, Math.max(0, ...(list || []).map((x) => x.score))); } catch (e) { /* egal */ }
   try { for (const [k, list] of Object.entries(geo?.scores || {})) put(`geo-${k}`, Math.max(0, ...(list || []).map((x) => x.score))); } catch (e) { /* egal */ }
   try { for (const [k, v] of Object.entries(sprint?.best || {})) put(`mathe-${k}`, v); } catch (e) { /* egal */ }
-  for (const k of ['fly', 'tower', 'snake']) put(`arcade-${k}`, sp.best[k]);
+  for (const k of ['fly', 'tower', 'snake', 'brick']) put(`arcade-${k}`, sp.best[k]);
   if (!Object.keys(out).length) { localStorage.setItem(flag, '1'); return; }
   (async () => {
     try {
@@ -978,14 +978,19 @@ function brickLevel() {
   for (let r = 0; r < rows; r++) for (let c = 0; c < BR_COLS; c++) {
     const pat = [() => true, () => (r + c) % 2 === 0 || r < 2, () => Math.abs(c - 3.5) <= r * 0.6 + 0.5, () => c !== 3 && c !== 4 || r % 2 === 0, () => r % 3 !== 2][(L - 1) % 5];
     if (!pat()) continue;
-    const hp = L >= 2 && r < Math.min(L - 1, 3) ? 2 : 1;
-    g.bricks.push({ x: 4 + c * (BR_BW + 2), y: 70 + r * (BR_BH + 3), hp, max: hp, c: BR_COL[r % BR_COL.length], steel: L >= 4 && r === rows - 1 && c % 3 === 1 });
+    // Schwerer: harte Steine (2 oder 3 Treffer) und Stahl kommen früher und häufiger
+    const hp = L >= 4 && r === 0 ? 3 : L >= 2 && r < Math.min(L, 4) ? 2 : 1;
+    const steel = L >= 3 && ((r === rows - 1 && c % 3 === 1) || (L >= 5 && r === Math.floor(rows / 2) && (c === 0 || c === BR_COLS - 1)));
+    g.bricks.push({ x: 4 + c * (BR_BW + 2), y: 70 + r * (BR_BH + 3), hp, max: hp, c: BR_COL[r % BR_COL.length], steel });
   }
   g.balls = [{ x: g.px, y: BR_PY - 8, vx: 0, vy: 0, stuck: true }];
-  g.drops = [];
-  g.banner = { txt: `Level ${L}`, sub: ['Los geht’s!', 'Harte Steine brauchen 2 Treffer', 'Pyramide!', 'Stahl hält alles aus', 'Volle Breitseite!'][(L - 1) % 5], t: 0 };
+  g.drops = []; g.rally = 0; g.sink = 0; g.mini = 0;
+  g.pw = Math.max(46, 70 - (L - 1) * 4); // Lineal wird jedes Level kürzer
+  g.banner = { txt: `Level ${L}`, sub: ['Los geht’s!', 'Die Steine rücken näher!', 'Pyramide mit Stahl!', 'Dreifach-Steine oben!', 'Volle Breitseite!'][(L - 1) % 5], t: 0 };
 }
-function brickSpeed() { return Math.min(4.6 + sp.game.level * 0.35 + (sp.level === 'schwer' ? 0.8 : 0), 8); }
+// Ball ist von Anfang an schneller und wird mit jedem Abpraller am Lineal noch etwas schneller
+function brickSpeed() { const g = sp.game; return Math.min(5.2 + g.level * 0.5 + (sp.level === 'schwer' ? 1 : 0) + Math.min(2.5, (g.rally || 0) * 0.06), 11.5); }
+const brickPW = (g) => (g.wide > 0 ? g.pw + 36 : g.pw) * (g.mini > 0 ? 0.6 : 1);
 function brickLaunch() {
   const g = sp.game; if (!g || g.over) return;
   if (!g.started || g.paused) { g.started = true; g.paused = false; g.lastTs = null; document.getElementById('brick-hint')?.remove(); brickLoop(); }
@@ -995,7 +1000,8 @@ function brickPop(x, y, txt, col) { sp.game.pops.push({ x, y, txt, t: 0, col: co
 function brickTick() {
   const g = sp.game;
   if (g.keyDir) g.px += g.keyDir * 7;
-  const pw = g.wide > 0 ? 112 : g.pw; g.px = Math.max(pw / 2, Math.min(BR_W - pw / 2, g.px));
+  const pw = brickPW(g); g.px = Math.max(pw / 2, Math.min(BR_W - pw / 2, g.px));
+  if (g.mini > 0) g.mini--;
   if (g.wide > 0) g.wide--; if (g.fire > 0) g.fire--; if (g.shake > 0) g.shake--;
   for (const b of g.balls) {
     if (b.stuck) { b.x = g.px; b.y = BR_PY - 8; continue; }
@@ -1007,7 +1013,7 @@ function brickTick() {
       if (b.y < 6) { b.y = 6; b.vy = Math.abs(b.vy); }
       // Schläger: Abprallwinkel hängt davon ab, wo der Ball trifft
       if (b.vy > 0 && b.y >= BR_PY - 6 && b.y <= BR_PY + 8 && Math.abs(b.x - g.px) <= pw / 2 + 6) {
-        const off = (b.x - g.px) / (pw / 2), a = -Math.PI / 2 + off * 1.05, sp2 = brickSpeed();
+        g.rally = (g.rally || 0) + 1; const off = (b.x - g.px) / (pw / 2), a = -Math.PI / 2 + off * 1.05, sp2 = brickSpeed();
         b.vx = Math.cos(a) * sp2; b.vy = Math.sin(a) * sp2; b.y = BR_PY - 7; sfx('pop'); g.squash = 8;
         spBurst(g, b.x, BR_PY, ['#fde68a', '#fff'], 5, 2, { dir: -Math.PI / 2, spread: 1.6, life: 18, grav: 0.1, size: 2.5 });
         if (g.combo >= 5) brickPop(g.px, BR_PY - 20, `Combo ${g.combo}!`, '#f472b6');
@@ -1029,7 +1035,7 @@ function brickTick() {
           if (k.max > 1 || g.combo % 4 === 0) spRing(g, k.x + BR_BW / 2, k.y + BR_BH / 2, k.c, 40);
           if (g.fire > 0) spBurst(g, k.x + BR_BW / 2, k.y + BR_BH / 2, ['#fb923c', '#facc15', '#ef4444'], 8, 3, { grav: -0.02, life: 22 });
           if (g.combo === 8 || g.combo === 12) { sfx('fever'); g.shake = 10; }
-          if (Math.random() < 0.16) g.drops.push({ x: k.x + BR_BW / 2, y: k.y, k: fq.pick(['wide', 'multi', 'fire', 'multi', 'wide', 'life']) });
+          if (Math.random() < 0.11) g.drops.push({ x: k.x + BR_BW / 2, y: k.y, k: fq.pick(['wide', 'multi', 'fire', 'multi', 'mini', 'mini', 'wide', g.lives < 3 ? 'life' : 'mini']) }); // 💀 = Mini-Lineal, besser ausweichen
         } else sfx('tap');
         if (!(g.fire > 0)) break;
       }
@@ -1037,22 +1043,36 @@ function brickTick() {
   }
   // Power-ups fallen runter
   for (const d of g.drops) {
-    d.y += 2.4;
+    d.y += 2.4 + g.level * 0.15;
     if (d.y >= BR_PY - 8 && d.y <= BR_PY + 10 && Math.abs(d.x - g.px) <= pw / 2 + 10) {
-      d.got = true; sfx('fever'); buzz?.([8, 20, 8]);
+      d.got = true; if (d.k !== 'mini') sfx('fever'); buzz?.([8, 20, 8]);
       if (d.k === 'wide') { g.wide = 600; brickPop(g.px, BR_PY - 30, 'Breiter Schläger!', '#38bdf8'); }
       if (d.k === 'fire') { g.fire = 420; brickPop(g.px, BR_PY - 30, '🔥 Feuerball!', '#fb923c'); }
-      if (d.k === 'life') { g.lives = Math.min(5, g.lives + 1); brickPop(g.px, BR_PY - 30, '+1 ❤️', '#f43f5e'); }
+      if (d.k === 'mini') { g.mini = 420; g.wide = 0; sfx('nope'); spShake(g, 6); brickPop(g.px, BR_PY - 30, '💀 Mini-Lineal!', '#94a3b8'); }
+      if (d.k === 'life') { g.lives = Math.min(3, g.lives + 1); brickPop(g.px, BR_PY - 30, '+1 ❤️', '#f43f5e'); }
       if (d.k === 'multi') { const src = g.balls.find((b) => !b.stuck) || g.balls[0]; for (const a of [-0.5, 0.5]) { const s = brickSpeed(); g.balls.push({ x: src.x, y: src.y, vx: Math.cos(-Math.PI / 2 + a) * s, vy: Math.sin(-Math.PI / 2 + a) * s }); } brickPop(g.px, BR_PY - 30, '3 Bälle!', '#a78bfa'); }
     }
   }
   g.drops = g.drops.filter((d) => !d.got && d.y < BR_H);
+  // Ab Level 2 rücken die Steine immer wieder ein Stück nach unten. Erreichen sie das Lineal, ist das Spiel vorbei.
+  if (g.level >= 2 && g.balls.some((b) => !b.stuck)) {
+    g.sink++;
+    const every = Math.max(240, 720 - g.level * 60) * (sp.level === 'schwer' ? 0.75 : 1);
+    if (g.sink >= every) {
+      g.sink = 0; for (const k of g.bricks) k.y += 10; spShake(g, 4); sfx('tap');
+      if (g.bricks.some((k) => k.hp > 0 && !k.steel && k.y + BR_BH >= BR_PY - 14)) {
+        g.lives = 0; g.balls = []; sfx('crash'); spFlash(g, '#ef4444', 0.6); spShake(g, 18);
+        const rec = g.score > (sp.best.brick || 0); if (rec) { sp.best.brick = g.score; spSave(); }
+        spEnd(rec && g.score ? `🎉 Neuer Rekord: ${g.score} Punkte (Level ${g.level})!` : `🧱 Die Steine haben dich erreicht! ${g.score} Punkte · Level ${g.level}`, rec && g.score > 0); return true;
+      }
+    }
+  }
   for (const p of g.parts) { p.x += p.vx; p.y += p.vy; p.vy += 0.2; p.t++; }
-  spFxTick(g); if (g.squash > 0) g.squash--; for (const k of g.bricks) if (k.hit > 0) k.hit--;
+  spFxTick(g); if (g.banner) g.banner.t++; if (g.squash > 0) g.squash--; for (const k of g.bricks) if (k.hit > 0) k.hit--;
   g.parts = g.parts.filter((p) => p.t < 30);
   g.balls = g.balls.filter((b) => b.y < BR_H + 10);
   if (!g.balls.length) {
-    g.lives--; g.combo = 0; g.wide = 0; g.fire = 0; sfx('crash'); buzz?.([30, 40, 30]); g.shake = 14; spFlash(g, '#ef4444', 0.4);
+    g.lives--; g.combo = 0; g.wide = 0; g.fire = 0; g.mini = 0; g.rally = 0; sfx('crash'); buzz?.([30, 40, 30]); g.shake = 14; spFlash(g, '#ef4444', 0.4);
     if (g.lives <= 0) {
       const rec = g.score > (sp.best.brick || 0); if (rec) { sp.best.brick = g.score; spSave(); }
       spEnd(rec && g.score ? `🎉 Neuer Rekord: ${g.score} Punkte (Level ${g.level})!` : `🧱 ${g.score} Punkte · Level ${g.level}`, rec && g.score > 0); return true;
@@ -1074,7 +1094,7 @@ function brickLoop(ts) {
 }
 function brickDraw() {
   const g = sp.game, cv = document.getElementById('brick-cv'); if (!cv || !g || g.id !== 'brick') return;
-  const ctx = cv.getContext('2d'), pw = g.wide > 0 ? 112 : g.pw;
+  const ctx = cv.getContext('2d'), pw = brickPW(g);
   ctx.save(); if (g.shake > 0) ctx.translate((Math.random() - 0.5) * g.shake * 0.6, (Math.random() - 0.5) * g.shake * 0.6);
   // Tafel
   ctx.fillStyle = '#1f3a2e'; ctx.fillRect(-10, -10, BR_W + 20, BR_H + 20);
@@ -1088,10 +1108,12 @@ function brickDraw() {
     if (k.hit > 0) { ctx.fillStyle = `rgba(255,255,255,${k.hit / 7})`; ctx.fillRect(k.x, k.y, BR_BW, BR_BH); }
     if (k.steel) { ctx.fillStyle = '#475569'; ctx.fillRect(k.x + 6, k.y + 7, BR_BW - 12, 2); }
   }
+  const low = Math.max(0, ...g.bricks.filter((k) => k.hp > 0 && !k.steel).map((k) => k.y + BR_BH));
+  if (low > BR_PY - 110) { ctx.save(); ctx.globalAlpha = 0.5 + 0.4 * Math.sin(performance.now() / 120); ctx.strokeStyle = '#ef4444'; ctx.lineWidth = 2; ctx.setLineDash([8, 6]); ctx.beginPath(); ctx.moveTo(0, BR_PY - 14); ctx.lineTo(BR_W, BR_PY - 14); ctx.stroke(); ctx.restore(); }
   for (const p of g.parts) { ctx.globalAlpha = 1 - p.t / 30; ctx.fillStyle = p.c; ctx.fillRect(p.x, p.y, 4, 4); }
   ctx.globalAlpha = 1;
   ctx.font = '20px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-  for (const d of g.drops) ctx.fillText({ wide: '↔️', multi: '⚾', fire: '🔥', life: '❤️' }[d.k], d.x, d.y);
+  for (const d of g.drops) ctx.fillText({ wide: '↔️', multi: '⚾', fire: '🔥', life: '❤️', mini: '💀' }[d.k], d.x, d.y);
   // Schläger (ein Lineal)
   const grd = ctx.createLinearGradient(0, BR_PY, 0, BR_PY + 12); grd.addColorStop(0, g.wide > 0 ? '#7dd3fc' : '#fde68a'); grd.addColorStop(1, g.wide > 0 ? '#0284c7' : '#d97706');
   const sq = (g.squash || 0) / 8, pw2 = pw * (1 + sq * 0.12), ph = 12 * (1 - sq * 0.35);
@@ -1115,7 +1137,6 @@ function brickDraw() {
   if (g.combo >= 4) { ctx.textAlign = 'center'; ctx.fillStyle = g.combo >= 8 ? '#facc15' : '#fda4af'; ctx.font = 'bold 15px system-ui, sans-serif'; ctx.fillText(`🔥 Combo ${g.combo} · ×${g.combo >= 12 ? 4 : g.combo >= 8 ? 3 : 2}`, BR_W / 2, 52); }
   if (g.combo >= 8 || g.fire > 0) { ctx.strokeStyle = g.fire > 0 ? '#fb923c' : '#facc15'; ctx.lineWidth = 5; ctx.strokeRect(2, 2, BR_W - 4, BR_H - 4); }
   if (g.banner && g.banner.t < 100) { // Level-Ansage
-    if (g.started && !g.paused) g.banner.t++;
     const b = g.banner, sc = !g.started ? 1 : b.t < 12 ? 0.4 + b.t * 0.06 : 1.12 - Math.min(0.12, (b.t - 12) * 0.01);
     ctx.save(); ctx.translate(BR_W / 2, BR_H * 0.55); ctx.scale(sc, sc); ctx.globalAlpha = Math.min(1, (100 - b.t) / 20); ctx.textAlign = 'center';
     ctx.font = '900 42px system-ui, sans-serif'; ctx.lineWidth = 8; ctx.strokeStyle = 'rgba(0,0,0,.6)'; ctx.strokeText(b.txt, 0, 0); ctx.fillStyle = '#fde047'; ctx.fillText(b.txt, 0, 0);
@@ -1132,6 +1153,6 @@ function brickView() {
   cv.style.touchAction = 'none';
   setTimeout(brickDraw, 0);
   return el('div', { class: 'card sp-play' },
-    el('p', { class: 'muted small sp-hint' }, sp.best.brick ? `Rekord: ${sp.best.brick} Punkte` : 'Zerschlag alle Kreide-Steine! Fang ↔️ ⚾ 🔥 ❤️ auf.'),
+    el('p', { class: 'muted small sp-hint' }, sp.best.brick ? `Rekord: ${sp.best.brick} Punkte` : 'Zerschlag alle Kreide-Steine! Fang ↔️ ⚾ 🔥 ❤️ auf, weich 💀 aus.'),
     el('div', { class: 'arcade-wrap' }, cv, g.over ? null : el('div', { class: 'arcade-hint', id: 'brick-hint' }, g.started ? '⏸ Tippen zum Weitermachen' : '👆 Finger bewegt das Lineal, tippen zum Abschießen')));
 }
