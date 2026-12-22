@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>NextClassmate ist umgezogen</title>
+  <meta name="description" content="NextClassmate hat eine neue Adresse: nextclassmate.github.io">
+  <meta property="og:title" content="NextClassmate – Your smartest classmate.">
+  <meta property="og:url" content="https://nextclassmate.github.io/">
+  <meta property="og:image" content="https://nextclassmate.github.io/og2.jpg">
+  <link rel="canonical" href="https://nextclassmate.github.io/">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icon-192.png" type="image/png">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <script>
+    /* Ohne gespeicherte Daten oder nach dem Umzug: sofort zur neuen Adresse */
+    const NEU = 'https://nextclassmate.github.io';
+    const rest = location.search + location.hash;
+    const lies = (k) => { try { return localStorage.getItem(k); } catch (e) { return null; } };
+    const zuTun = !lies('umzug.fertig') && !!(lies('schulplaner.v1') || lies('schulplaner.auth'));
+    if (!zuTun) location.replace(NEU + '/' + rest);
+  </script>
+  <noscript><meta http-equiv="refresh" content="0; url=https://nextclassmate.github.io/"></noscript>
+  <style>
+    :root { color-scheme: light dark; --bg: #f5f3ff; --card: #fff; --text: #1f1a33; --muted: #5f5876; --line: #ddd6f5; --accent: #6d4ee6; --err: #b3261e; }
+    @media (prefers-color-scheme: dark) { :root { --bg: #15121f; --card: #211c30; --text: #f3f0ff; --muted: #b5adcc; --line: #3a3350; --err: #ffb4ab; } }
+    * { box-sizing: border-box; }
+    [hidden] { display: none !important; }
+    body { margin: 0; min-height: 100vh; display: grid; place-items: center; padding: 24px 16px; background: var(--bg); color: var(--text); font: 17px/1.5 system-ui, -apple-system, sans-serif; }
+    main { width: 100%; max-width: 460px; background: var(--card); border: 1px solid var(--line); border-radius: 24px; padding: 28px 24px; }
+    img { display: block; border-radius: 16px; }
+    h1 { font-size: 25px; line-height: 1.2; margin: 18px 0 10px; }
+    p { margin: 0 0 14px; }
+    ol { margin: 0 0 16px; padding-left: 22px; } li { margin-bottom: 8px; }
+    .btn { display: block; width: 100%; min-height: 50px; padding: 12px 16px; margin: 0 0 12px; border: 0; border-radius: 14px; background: var(--accent); color: #fff; font: inherit; font-weight: 650; text-align: center; text-decoration: none; cursor: pointer; }
+    .btn.second { background: transparent; color: var(--text); border: 1px solid var(--line); }
+    .btn:disabled { opacity: .6; cursor: default; }
+    .btn:focus-visible, summary:focus-visible, textarea:focus-visible, a:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
+    .muted { color: var(--muted); font-size: 15px; } .err { color: var(--err); }
+    a { color: inherit; } summary { cursor: pointer; padding: 10px 0; } details p { margin-top: 6px; }
+    textarea { width: 100%; height: 110px; padding: 12px; margin-bottom: 12px; border: 1px solid var(--line); border-radius: 14px; background: var(--bg); color: var(--text); font: 16px/1.4 ui-monospace, monospace; }
+  </style>
+</head>
+<body>
+<main id="seite" hidden>
+  <img src="icons/icon-192.png" alt="" width="64" height="64">
+  <h1 id="titel">NextClassmate ist umgezogen</h1>
+
+  <section id="browser" hidden>
+    <p>Die neue Adresse ist <b>nextclassmate.github.io</b>. Nimm deinen Stundenplan, deine Noten und alles andere mit.</p>
+    <button class="btn" id="los">Mit meinen Daten umziehen</button>
+    <p id="status" class="muted" role="status">Deine Daten gehen direkt von diesem Tab in den neuen, ohne Server.</p>
+  </section>
+
+  <section id="ios" hidden>
+    <p>Die neue Adresse ist <b>nextclassmate.github.io</b>. Dafür brauchst du ein neues App-Symbol. Lösch das alte erst, wenn in der neuen App alles da ist.</p>
+    <ol id="ios-code">
+      <li>Tippe unten auf „Daten kopieren“.</li>
+      <li>Öffne in Safari <b>nextclassmate.github.io</b> und wähle „Teilen“, dann „Zum Home-Bildschirm“.</li>
+      <li>Öffne die neue App, tippe auf „Daten von der alten Adresse holen“ und füge den Code ein.</li>
+    </ol>
+    <ol id="ios-konto" hidden>
+      <li>Öffne in Safari <b>nextclassmate.github.io</b> und wähle „Teilen“, dann „Zum Home-Bildschirm“.</li>
+      <li>Öffne die neue App und melde dich mit deinem Konto an. Deine Daten kommen von dort.</li>
+    </ol>
+  </section>
+
+  <section id="fertig" hidden>
+    <p>Deine Daten sind an der neuen Adresse. Du kannst diesen Tab schließen.</p>
+    <a class="btn" id="weiter" href="https://nextclassmate.github.io/">NextClassmate öffnen</a>
+  </section>
+
+  <details id="hand">
+    <summary>Klappt nicht? Daten mit Code mitnehmen</summary>
+    <p class="muted">Kopiere den Code und füge ihn auf nextclassmate.github.io/umzug.html ein. Schick ihn niemandem, denn er enthält deine Noten. Mit Konto meldest du dich dort danach neu an.</p>
+    <button class="btn second" id="kopieren">Daten kopieren</button>
+    <p id="kopiert" class="muted" role="status"></p>
+    <textarea id="code" readonly hidden aria-label="Dein Umzugscode"></textarea>
+  </details>
+  <p class="muted"><a href="https://nextclassmate.github.io/rechtliches.html#impressum">Impressum</a> · <a href="https://nextclassmate.github.io/rechtliches.html#datenschutz">Datenschutz</a></p>
+</main>
+<script>
+if (zuTun) (() => {
+  const $ = (id) => document.getElementById(id);
+  const konto = () => { try { return JSON.parse(localStorage.getItem('schulplaner.auth'))?.mode === 'account'; } catch (e) { return false; } };
+  const daten = () => Object.fromEntries(Object.keys(localStorage).filter((k) => k.startsWith('schulplaner.')).map((k) => [k, localStorage.getItem(k)]));
+  $('seite').hidden = false;
+
+  // Homescreen-App auf iPhone/iPad: eigener Speicher, deshalb per Code statt per Tab
+  const ios = navigator.standalone === true;
+  $(ios ? 'ios' : 'browser').hidden = false;
+  if (ios) {
+    $('ios-konto').hidden = !konto();
+    $('ios-code').hidden = konto();
+    if (!konto()) { $('hand').open = true; $('hand').querySelector('summary').hidden = true; }
+  }
+
+  let tab = null, warten = 0;
+  $('los').addEventListener('click', () => {
+    tab = window.open(NEU + '/umzug.html', '_blank');
+    if (!tab) return hilfe('Der neue Tab wurde blockiert. Erlaube Pop-ups für diese Seite oder nimm den Code.');
+    $('status').className = 'muted';
+    $('status').textContent = 'Umzug läuft …';
+    clearTimeout(warten);
+    warten = setTimeout(() => hilfe('Der neue Tab antwortet nicht. Versuch es nochmal oder nimm den Code.'), 15000);
+  });
+  function hilfe(text) { $('status').textContent = text; $('status').className = 'err'; $('hand').open = true; }
+
+  window.addEventListener('message', (e) => {
+    if (e.origin !== NEU || !tab || e.source !== tab) return;
+    if (e.data?.typ === 'nc-umzug-bereit') {
+      clearTimeout(warten);
+      tab.postMessage({ typ: 'nc-umzug-daten', daten: daten(), ziel: rest }, NEU);
+    } else if (e.data?.typ === 'nc-umzug-fertig') {
+      localStorage.setItem('umzug.fertig', new Date().toISOString());
+      localStorage.removeItem('schulplaner.auth'); // angemeldet ist man jetzt nur noch an der neuen Adresse
+      $('titel').textContent = 'Umzug geschafft';
+      $('browser').hidden = $('hand').hidden = true;
+      $('fertig').hidden = false;
+    }
+  });
+
+  async function umzugscode() {
+    const d = daten();
+    if (konto()) { delete d['schulplaner.auth']; delete d['schulplaner.sync']; } // keine Anmeldedaten in die Zwischenablage
+    let bytes = new TextEncoder().encode(JSON.stringify(d)), art = 'NC0.';
+    if ('CompressionStream' in window) {
+      try {
+        bytes = new Uint8Array(await new Response(new Blob([bytes]).stream().pipeThrough(new CompressionStream('deflate-raw'))).arrayBuffer());
+        art = 'NC1.';
+      } catch (e) { /* unkomprimiert */ }
+    }
+    let s = '';
+    for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+    return art + btoa(s);
+  }
+  // Vorab bauen: iOS erlaubt Kopieren nur direkt beim Tippen
+  let code = '';
+  umzugscode().then((c) => { code = c; });
+  $('kopieren').addEventListener('click', async () => {
+    if (!code) code = await umzugscode();
+    try { await navigator.clipboard.writeText(code); $('kopiert').textContent = 'Kopiert ✓'; }
+    catch (e) {
+      $('code').hidden = false; $('code').value = code; $('code').focus(); $('code').select();
+      $('kopiert').textContent = 'Markiere den ganzen Code und kopiere ihn.';
+    }
+  });
+})();
+</script>
+</body>
+</html>
