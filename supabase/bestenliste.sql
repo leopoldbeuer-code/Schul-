@@ -5,7 +5,7 @@
 create table if not exists public.game_scores (
   user_id uuid not null references auth.users on delete cascade,
   game text not null check (game ~ '^[a-z0-9_-]{2,24}$'),
-  best int not null check (best between 0 and 1000),
+  best int not null check (best between 0 and 1000000),
   at timestamptz not null default now(),
   primary key (user_id, game)
 );
@@ -27,7 +27,7 @@ language plpgsql security definer set search_path = '' as $$
 declare me uuid := auth.uid();
 begin
   if me is null or pgame !~ '^[a-z0-9_-]{2,24}$' then return null; end if;
-  if pscore between 0 and 1000
+  if pscore between 0 and 1000000
      and (select count(*) from public.security_hits where key = 'score:' || me::text and at > now() - interval '1 hour') < 120 then
     insert into public.security_hits (key) values ('score:' || me::text);
     insert into public.game_scores as s (user_id, game, best) values (me, pgame, pscore)
@@ -66,7 +66,7 @@ begin
   insert into public.security_hits (key) values ('scores:' || me::text);
   for k, v in select * from jsonb_each(scores) loop
     exit when n >= 200;
-    if k ~ '^[a-z0-9_-]{2,24}$' and jsonb_typeof(v) = 'number' and (v::text)::numeric between 0 and 1000 then
+    if k ~ '^[a-z0-9_-]{2,24}$' and jsonb_typeof(v) = 'number' and (v::text)::numeric between 0 and 1000000 then
       insert into public.game_scores as s (user_id, game, best) values (me, k, (v::text)::numeric::int)
         on conflict (user_id, game) do update set best = greatest(s.best, excluded.best),
           at = case when excluded.best > s.best then now() else s.at end;
