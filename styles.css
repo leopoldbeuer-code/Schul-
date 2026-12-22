@@ -3432,3 +3432,122 @@ button.dna-b { cursor: pointer; }
 .nc-view-slide img { max-width: 100%; max-height: 100%; width: auto; height: auto; border-radius: 22px; box-shadow: 0 10px 40px rgba(0, 0, 0, .5); }
 .nc-view-x { position: absolute; z-index: 1; top: calc(10px + env(safe-area-inset-top)); right: 12px; width: 40px; height: 40px; border-radius: 50%; border: 0; background: rgba(255, 255, 255, .16); color: #fff; font-size: 18px; cursor: pointer; }
 @media (prefers-reduced-motion: reduce) { .nc-shot { transition: none; } }
+/* ---------- Musik: Instrumente mit eigener Oberfläche (music3.js) ---------- */
+.mi3-strip { margin: 4px 0 10px; }
+.mi3-strip-row { display: flex; gap: 6px; overflow-x: auto; padding: 4px 0 2px; scrollbar-width: none; }
+.mi3-strip-row button { flex: 0 0 auto; display: flex; flex-direction: column; align-items: center; gap: 1px; min-width: 64px; border: 1px dashed color-mix(in srgb, var(--accent) 45%, var(--line)); background: var(--accent-soft); color: var(--text); border-radius: 12px; padding: 6px 4px; font: inherit; cursor: pointer; }
+.mi3-strip-row span { font-size: 22px; } .mi3-strip-row small { font-size: 10.5px; font-weight: 700; }
+.mi3-gallery { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 10px; margin-top: 10px; }
+.mi3-tile { position: relative; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 14px 6px 12px; border: 0; border-radius: 18px; cursor: pointer; font: inherit; color: #fff; background: linear-gradient(150deg, color-mix(in srgb, var(--c) 82%, #fff), var(--c)); box-shadow: 0 4px 0 color-mix(in srgb, var(--c) 70%, #000); transition: transform .12s; }
+.mi3-tile:active { transform: translateY(2px) scale(.97); box-shadow: 0 2px 0 color-mix(in srgb, var(--c) 70%, #000); }
+.mi3-tile-ic { font-size: 40px; line-height: 1.1; filter: drop-shadow(0 2px 2px rgba(0,0,0,.25)); }
+.mi3-tile b { font-size: 15px; } .mi3-tile small { font-size: 11px; opacity: .9; } .mi3-tile em { position: absolute; top: 6px; right: 8px; font-size: 10px; font-style: normal; }
+.mi3-head { border-top: 5px solid var(--c); }
+.mi3-title { display: flex; align-items: center; gap: 12px; margin: 8px 0 6px; }
+.mi3-title-ic { font-size: 46px; width: 64px; height: 64px; border-radius: 18px; display: grid; place-items: center; background: color-mix(in srgb, var(--c) 16%, transparent); }
+.mi3-title h2 { margin: 0; } .mi3-fam { font-size: 13px; font-weight: 700; color: var(--c); }
+.mi3-switch { display: flex; gap: 4px; overflow-x: auto; scrollbar-width: none; }
+.mi3-switch button { flex: 0 0 auto; width: 40px; height: 40px; border-radius: 12px; border: 1px solid var(--line); background: var(--card); font-size: 20px; cursor: pointer; padding: 0; }
+.mi3-switch button.active { border-color: var(--c); background: color-mix(in srgb, var(--c) 18%, var(--card)); box-shadow: inset 0 0 0 1px var(--c); }
+.mi3-play h3, .mi3-chord-box h3 { font-size: 15px; margin: 14px 0 6px; }
+.mi3-nolab .mi3-lab { visibility: hidden; }
+/* Griffbrett */
+.mi3-neck-wrap { overflow-x: auto; margin: 4px -4px 8px; padding: 0 4px; }
+.mi3-neck { --cell: 52px; display: grid; gap: 0; min-width: max-content; border-radius: 10px; padding: 4px 0 8px; background: linear-gradient(#7c4a24, #5b3418); user-select: none; -webkit-user-select: none; }
+.mi3-neck.fretless { background: linear-gradient(#2a2220, #141010); }
+.mi3-neck.cello { --cell: 58px; }
+.mi3-nrow { display: grid; grid-template-columns: 34px; grid-auto-flow: column; grid-auto-columns: var(--cell); position: relative; align-items: center; height: 40px; }
+.mi3-nrow:not(.mi3-nhead)::before { content: ''; position: absolute; left: 34px; right: 0; top: 50%; height: var(--th, 1.5px); transform: translateY(-50%); background: linear-gradient(#f5e6c8, #b59a6a); box-shadow: 0 1px 1px rgba(0,0,0,.5); pointer-events: none; }
+.mi3-nrow.vib::before { animation: mi3Vib .4s linear; }
+@keyframes mi3Vib { 0%, 100% { transform: translateY(-50%); } 20% { transform: translateY(calc(-50% - 2px)); } 40% { transform: translateY(calc(-50% + 2px)); } 60% { transform: translateY(calc(-50% - 1px)); } 80% { transform: translateY(calc(-50% + 1px)); } }
+.mi3-nrow.mute::after { content: '✕'; position: absolute; left: 40px; top: 50%; transform: translateY(-50%); color: #fca5a5; font-weight: 900; pointer-events: none; }
+.mi3-nhead { height: 22px; }
+.mi3-sname { color: #fde68a; font-weight: 800; font-size: 13px; text-align: center; }
+.mi3-fnum { color: #e7d3b0; font-size: 11px; font-weight: 700; text-align: center; }
+.mi3-neck.fretless .mi3-fnum { color: #fbbf24; font-size: 13px; }
+.mi3-fret { position: relative; height: 40px; border: 0; background: transparent; border-right: 3px solid #cfcfcf; cursor: pointer; padding: 0; touch-action: none; z-index: 1; }
+.mi3-fret.open { border-right: 6px solid #f1ead8; background: rgba(0,0,0,.18); }
+.mi3-neck.fretless .mi3-fret { border-right: 1px dashed rgba(255,255,255,.08); }
+.mi3-neck.fretless .mi3-fret.open { border-right: 6px solid #e5dccb; }
+.mi3-nrow:nth-child(4) .mi3-fret.dotf::after { content: ''; position: absolute; width: 10px; height: 10px; border-radius: 50%; background: rgba(255,255,255,.35); left: 50%; top: 100%; transform: translate(-50%, -50%); }
+.mi3-lab { position: relative; z-index: 2; display: inline-grid; place-items: center; min-width: 26px; height: 22px; padding: 0 3px; border-radius: 11px; font-style: normal; font-size: 11px; font-weight: 800; color: #3b2a1a; background: rgba(255,255,255,.72); }
+.mi3-fret.down .mi3-lab, .mi3-fret.dot .mi3-lab { background: var(--accent); color: #fff; transform: scale(1.15); }
+.mi3-fret.hint .mi3-lab { background: #f59e0b; color: #fff; box-shadow: 0 0 0 4px rgba(245,158,11,.4); animation: mi3Pulse 1s infinite; }
+@keyframes mi3Pulse { 50% { box-shadow: 0 0 0 8px rgba(245,158,11,.1); } }
+.mi3-chords { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+.mi3-chord { min-width: 52px; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--line); background: var(--card); color: var(--text); font: inherit; font-weight: 800; font-size: 16px; cursor: pointer; }
+.mi3-chord.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+.mi3-chord-info { min-height: 2.6em; }
+/* Blockflöte */
+.mi3-floete-row { display: flex; gap: 18px; align-items: flex-start; }
+.mi3-floete { position: relative; display: flex; flex-direction: column; align-items: center; gap: 9px; width: 64px; padding: 0 0 16px; border-radius: 26px 26px 18px 18px; background: linear-gradient(90deg, #c08a4a, #e9c48f 45%, #b77a3a); box-shadow: inset 0 -4px 0 rgba(0,0,0,.15); flex: 0 0 auto; }
+.mi3-fl-head { width: 64px; height: 56px; border-radius: 26px 26px 8px 8px; background: linear-gradient(90deg, #a86e30, #d9ab6e 45%, #9c652a); position: relative; }
+.mi3-fl-head::after { content: ''; position: absolute; left: 22px; top: 34px; width: 20px; height: 10px; border-radius: 3px; background: #3b2412; }
+.mi3-fl-thumb { position: absolute; left: -54px; top: 64px; display: flex; flex-direction: column; align-items: center; gap: 2px; }
+.mi3-fl-thumb small { font-size: 10px; color: var(--muted); }
+.mi3-fl-foot { width: 70px; height: 18px; border-radius: 8px; background: #a86e30; margin-top: 4px; }
+.mi3-hole { width: 36px; height: 36px; border-radius: 50%; border: 3px solid #5a3614; background: #2a1608; color: #e9c48f; font: inherit; font-size: 11px; font-weight: 800; cursor: pointer; padding: 0; transition: background .1s; }
+.mi3-hole.small { width: 30px; height: 30px; }
+.mi3-hole.thumb { border-style: dashed; }
+.mi3-hole.closed { background: radial-gradient(circle at 40% 35%, #fcd9b6, #e0a57a); border-color: #b06a3c; color: #6b3d1b; }
+.mi3-hole.hinted, .mi3-valve.hinted { animation: mi3Pulse .9s; box-shadow: 0 0 0 4px rgba(245,158,11,.5); }
+.mi3-floete-row:has(.mi3-fl-thumb) .mi3-floete { margin-left: 56px; }
+.mi3-floete-side { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 10px; }
+.mi3-noteout { min-height: 46px; display: flex; align-items: baseline; justify-content: center; flex-wrap: wrap; gap: 4px; padding: 8px; border-radius: 14px; background: var(--accent-soft); }
+.mi3-noteout b { font-size: 26px; }
+.mi3-blow { min-height: 76px; border: 0; border-radius: 20px; font: inherit; font-weight: 800; font-size: 16px; color: #fff; background: linear-gradient(150deg, #38bdf8, #6366f1); box-shadow: 0 5px 0 #4338ca; cursor: pointer; touch-action: none; user-select: none; -webkit-user-select: none; width: 100%; }
+.mi3-blow.brass { background: linear-gradient(150deg, #fbbf24, #d97706); box-shadow: 0 5px 0 #92400e; margin-top: 10px; }
+.mi3-blow.down { transform: translateY(3px); box-shadow: 0 2px 0 #4338ca; filter: brightness(1.1); }
+.mi3-griffe { display: grid; grid-template-columns: repeat(auto-fill, minmax(78px, 1fr)); gap: 6px; }
+.mi3-griff { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 8px 4px; border: 1px solid var(--line); border-radius: 12px; background: var(--card); color: var(--text); font: inherit; cursor: pointer; }
+.mi3-griff b { font-size: 16px; }
+.mi3-mini { display: flex; flex-direction: column; align-items: center; gap: 2px; }
+.mi3-mini i { width: 8px; height: 8px; border-radius: 50%; border: 1.5px solid var(--text); }
+.mi3-mini i.c { background: var(--text); } .mi3-mini i.t { margin-bottom: 3px; border-style: dashed; }
+/* Trompete */
+.mi3-tromp { display: flex; justify-content: center; margin: 6px 0; }
+.mi3-tromp-body { display: flex; align-items: center; gap: 14px; padding: 14px 18px; border-radius: 22px; background: linear-gradient(160deg, #fde68a, #f59e0b 60%, #b45309); box-shadow: inset 0 2px 0 rgba(255,255,255,.5), 0 4px 0 #92400e; }
+.mi3-bell { font-size: 44px; transform: scaleX(-1); }
+.mi3-valves { display: flex; gap: 12px; }
+.mi3-valve { display: flex; flex-direction: column; align-items: center; gap: 2px; width: 54px; border: 0; background: transparent; cursor: pointer; padding: 0; font: inherit; }
+.mi3-vcap { width: 50px; height: 50px; border-radius: 50%; background: radial-gradient(circle at 40% 35%, #fff7e0, #e5c07b 60%, #a16207); box-shadow: 0 10px 0 #78350f; transition: transform .08s, box-shadow .08s; }
+.mi3-valve.down .mi3-vcap { transform: translateY(8px); box-shadow: 0 2px 0 #78350f; filter: brightness(.9); }
+.mi3-valve b { color: #451a03; margin-top: 10px; }
+.mi3-lips { display: flex; flex-wrap: wrap; }
+.mi3-lips button { display: flex; flex-direction: column; align-items: center; line-height: 1.1; }
+.mi3-lips small { font-size: 10px; opacity: .7; }
+.mi3-tromp + h3 + .mi3-lips + .mi3-noteout { margin-top: 10px; }
+/* Xylofon, Harfe, Panflöte */
+.mi3-row-wrap { overflow-x: auto; margin: 4px -4px 8px; padding: 0 4px; }
+.mi3-row { display: flex; align-items: center; gap: 4px; height: 220px; min-width: max-content; touch-action: none; user-select: none; -webkit-user-select: none; }
+.mi3-row .mi3-bar { position: relative; flex: 0 0 auto; height: var(--h); border: 0; cursor: pointer; padding: 0; display: flex; align-items: flex-end; justify-content: center; padding-bottom: 8px; }
+.mi3-row.xylo { padding: 0 6px; background: linear-gradient(transparent 22%, #57534e 22%, #57534e 25%, transparent 25%, transparent 75%, #57534e 75%, #57534e 78%, transparent 78%); }
+.mi3-row.xylo .mi3-bar { width: 36px; border-radius: 6px; background: linear-gradient(90deg, color-mix(in srgb, var(--c) 70%, #000), var(--c) 30%, color-mix(in srgb, var(--c) 60%, #fff) 50%, var(--c) 70%); box-shadow: 0 3px 0 rgba(0,0,0,.25); }
+.mi3-row.xylo .mi3-bar::before, .mi3-row.xylo .mi3-bar::after { content: ''; position: absolute; left: 50%; width: 6px; height: 6px; border-radius: 50%; background: rgba(0,0,0,.35); transform: translateX(-50%); }
+.mi3-row.xylo .mi3-bar::before { top: 12%; } .mi3-row.xylo .mi3-bar::after { bottom: 30%; }
+.mi3-row.harfe { align-items: flex-end; gap: 0; padding: 8px 10px 0; border-radius: 40px 120px 8px 8px; background: linear-gradient(170deg, color-mix(in srgb, #b45309 15%, var(--card)), var(--card)); border: 6px solid #b45309; border-bottom-width: 14px; }
+.mi3-row.harfe .mi3-bar { width: 26px; background: transparent; }
+.mi3-row.harfe .mi3-bar::before { content: ''; position: absolute; top: 0; bottom: 30px; left: 50%; width: 2px; transform: translateX(-50%); background: #d6c3a0; border-radius: 1px; }
+.mi3-row.harfe .mi3-bar.c::before { background: #dc2626; width: 3px; } .mi3-row.harfe .mi3-bar.f::before { background: #1d4ed8; width: 3px; }
+.mi3-row.harfe .mi3-bar.vib::before { animation: mi3VibX .4s linear; }
+@keyframes mi3VibX { 0%, 100% { transform: translateX(-50%); } 25% { transform: translateX(calc(-50% - 2px)); } 50% { transform: translateX(calc(-50% + 2px)); } 75% { transform: translateX(calc(-50% - 1px)); } }
+.mi3-row.harfe .mi3-lab { background: transparent; color: var(--muted); font-size: 10px; min-width: 0; }
+.mi3-row.pan { align-items: flex-start; gap: 2px; padding: 0 8px; }
+.mi3-row.pan .mi3-bar { width: 34px; border-radius: 4px 4px 14px 14px; background: linear-gradient(90deg, #a3a33a, #e8e6a1 40%, #b8b45a 70%, #8a8a2e); box-shadow: inset 0 6px 0 #3f3f12; }
+.mi3-row.pan .mi3-bar::before { content: ''; position: absolute; left: 0; right: 0; top: 32%; height: 6px; background: #7c2d12; }
+.mi3-row .mi3-bar.down { filter: brightness(1.3); transform: translateY(2px); }
+.mi3-row .mi3-bar.hint { outline: 4px solid #f59e0b; outline-offset: 2px; animation: mi3Pulse 1s infinite; }
+/* Lernen */
+.mi3-facts { margin-top: 6px; }
+.mi3-target { display: flex; align-items: center; justify-content: center; gap: 8px; flex-wrap: wrap; margin: 4px 0 8px; }
+.mi3-target b { font-size: 30px; }
+.mi3-target-staff svg { max-width: 150px; height: auto; }
+.mi3-big { font-size: 40px; text-align: center; margin: 6px 0; }
+@media (max-width: 420px) { .mi3-floete-row { gap: 10px; } .mi3-valves { gap: 8px; } .mi3-vcap { width: 42px; height: 42px; } .mi3-valve { width: 46px; } }
+@media (prefers-reduced-motion: reduce) { .mi3-nrow.vib::before, .mi3-row.harfe .mi3-bar.vib::before, .mi3-fret.hint .mi3-lab, .mi3-row .mi3-bar.hint { animation: none; } }
+.mus-tabs { flex-wrap: wrap; }
+.mus-tabs button { flex: 1 1 auto; white-space: nowrap; }
+.mi3-neck.fretless { --cell: 38px; }
+.mi3-neck.fretless.cello { --cell: 40px; }
+.mi3-target-staff svg { max-height: 120px; }
+.mi3-quiz .geo-opts { grid-template-columns: 1fr; } .mi3-quiz .geo-opt { padding: 12px 10px; font-size: 15px; overflow-wrap: anywhere; }
