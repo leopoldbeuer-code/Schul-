@@ -1,36 +1,5 @@
-# Klassly
+# NextClassmate ist umgezogen
 
-Stundenplan und digitales Hausaufgabenheft – als Web-App (PWA), die sich wie eine App auf dem iPad installieren lässt.
+Die App liegt jetzt unter https://nextclassmate.github.io/ (Repo `nextclassmate/nextclassmate.github.io`).
 
-## Funktionen (Version 0.1)
-
-- **Heute**: Unterricht des Tages (mit „Jetzt“-Markierung), bald fällige Hausaufgaben, nächste Termine
-- **Stundenplan**: Mo–Fr oder Mo–Sa, Stundenzeiten einstellbar, Fächer mit Farben, Raum und Lehrkraft
-- **Hausaufgaben**: abhaken, sortiert nach Überfällig / Heute / Morgen / Diese Woche / Später.
-  Das Fälligkeitsdatum wird automatisch auf die nächste Stunde des Fachs gesetzt.
-- **Termine**: Klassenarbeiten, Tests, Referate, Ausflüge mit Countdown
-- **Dunkelmodus** (automatisch, hell oder dunkel)
-- **Kein Konto**: Alle Daten bleiben auf dem Gerät. Mit dem **Sicherungscode** (Einstellungen) kann man sie sichern und auf ein anderes Gerät übertragen.
-
-## Aufbau
-
-Reines HTML, CSS und JavaScript – kein Build-Schritt nötig.
-
-| Datei | Inhalt |
-| --- | --- |
-| `index.html` | Seitenaufbau und Dialoge |
-| `styles.css` | Aussehen, hell und dunkel |
-| `app.js` | Die ganze Logik |
-| `manifest.webmanifest`, `icons/` | App-Name und Home-Symbol |
-
-## Lokal starten
-
-```bash
-python3 -m http.server 8000
-```
-
-Dann im Browser `http://localhost:8000` öffnen.
-
-## Später
-
-Die App kann mit [Capacitor](https://capacitorjs.com/) in eine echte iOS-/Android-App verpackt werden, ohne den Code neu zu schreiben.
+Hier bleiben nur die Weiterleitung für alte Links, die Mitnahme gespeicherter Daten, die Bestätigungsdatei für die Google Search Console und das nächtliche Datenbank-Backup. Bitte nicht löschen: QR-Code und Plakat zeigen auf diese Adresse.

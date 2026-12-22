@@ -3,1123 +3,150 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>NextClassmate – Your smartest classmate.</title>
-  <meta name="description" content="Dein Schulalltag an einem Ort: Stundenplan, Hausaufgaben, Noten und Karteikarten. Einfach, schön und kostenlos.">
-  <meta property="og:type" content="website">
-  <meta property="og:site_name" content="NextClassmate">
-  <meta property="og:locale" content="de_DE">
+  <title>NextClassmate ist umgezogen</title>
+  <meta name="description" content="NextClassmate hat eine neue Adresse: nextclassmate.github.io">
   <meta property="og:title" content="NextClassmate – Your smartest classmate.">
-  <meta property="og:description" content="Dein Schulalltag an einem Ort: Stundenplan, Hausaufgaben, Noten und Karteikarten. Kostenlos und ohne Werbung.">
-  <meta property="og:url" content="https://leopoldbeuer-code.github.io/Schul-/">
-  <meta property="og:image" content="https://leopoldbeuer-code.github.io/Schul-/og2.jpg">
-  <meta property="og:image:width" content="1200">
-  <meta property="og:image:height" content="630">
-  <meta property="og:image:alt" content="NextClassmate: Stundenplan, Hausaufgaben, Noten und Karteikarten">
-  <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:title" content="NextClassmate – Your smartest classmate.">
-  <meta name="twitter:description" content="Dein Schulalltag an einem Ort: Stundenplan, Hausaufgaben, Noten und Karteikarten. Kostenlos und ohne Werbung.">
-  <meta name="twitter:image" content="https://leopoldbeuer-code.github.io/Schul-/og2.jpg">
-  <meta name="theme-color" content="#7c3aed">
-  <meta name="apple-mobile-web-app-capable" content="yes">
-  <meta name="mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-title" content="NextClassmate">
-  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta property="og:url" content="https://nextclassmate.github.io/">
+  <meta property="og:image" content="https://nextclassmate.github.io/og2.jpg">
+  <link rel="canonical" href="https://nextclassmate.github.io/">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icons/icon-192.png" type="image/png">
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-  <link rel="stylesheet" href="styles.css?v=2.98">
+  <meta name="apple-mobile-web-app-capable" content="yes">
   <script>
-    /* Farbe sofort setzen, damit beim Laden nichts hell aufblitzt */
-    try { var s = (JSON.parse(localStorage.getItem('schulplaner.v1')) || {}).settings || {}, t = s.theme || 'auto';
-      document.documentElement.dataset.theme = t === 'dark' || (t === 'auto' && matchMedia('(prefers-color-scheme: dark)').matches) ? 'dark' : 'light';
-      document.documentElement.dataset.accent = s.accent || 'lila'; } catch (e) {}
+    /* Ohne gespeicherte Daten oder nach dem Umzug: sofort zur neuen Adresse */
+    const NEU = 'https://nextclassmate.github.io';
+    const rest = location.search + location.hash;
+    const lies = (k) => { try { return localStorage.getItem(k); } catch (e) { return null; } };
+    const zuTun = !lies('umzug.fertig') && !!(lies('schulplaner.v1') || lies('schulplaner.auth'));
+    if (!zuTun) location.replace(NEU + '/' + rest);
   </script>
+  <noscript><meta http-equiv="refresh" content="0; url=https://nextclassmate.github.io/"></noscript>
+  <style>
+    :root { color-scheme: light dark; --bg: #f5f3ff; --card: #fff; --text: #1f1a33; --muted: #5f5876; --line: #ddd6f5; --accent: #6d4ee6; --err: #b3261e; }
+    @media (prefers-color-scheme: dark) { :root { --bg: #15121f; --card: #211c30; --text: #f3f0ff; --muted: #b5adcc; --line: #3a3350; --err: #ffb4ab; } }
+    * { box-sizing: border-box; }
+    [hidden] { display: none !important; }
+    body { margin: 0; min-height: 100vh; display: grid; place-items: center; padding: 24px 16px; background: var(--bg); color: var(--text); font: 17px/1.5 system-ui, -apple-system, sans-serif; }
+    main { width: 100%; max-width: 460px; background: var(--card); border: 1px solid var(--line); border-radius: 24px; padding: 28px 24px; }
+    img { display: block; border-radius: 16px; }
+    h1 { font-size: 25px; line-height: 1.2; margin: 18px 0 10px; }
+    p { margin: 0 0 14px; }
+    ol { margin: 0 0 16px; padding-left: 22px; } li { margin-bottom: 8px; }
+    .btn { display: block; width: 100%; min-height: 50px; padding: 12px 16px; margin: 0 0 12px; border: 0; border-radius: 14px; background: var(--accent); color: #fff; font: inherit; font-weight: 650; text-align: center; text-decoration: none; cursor: pointer; }
+    .btn.second { background: transparent; color: var(--text); border: 1px solid var(--line); }
+    .btn:disabled { opacity: .6; cursor: default; }
+    .btn:focus-visible, summary:focus-visible, textarea:focus-visible, a:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
+    .muted { color: var(--muted); font-size: 15px; } .err { color: var(--err); }
+    a { color: inherit; } summary { cursor: pointer; padding: 10px 0; } details p { margin-top: 6px; }
+    textarea { width: 100%; height: 110px; padding: 12px; margin-bottom: 12px; border: 1px solid var(--line); border-radius: 14px; background: var(--bg); color: var(--text); font: 16px/1.4 ui-monospace, monospace; }
+  </style>
 </head>
 <body>
-  <div id="nc-boot" class="nc-boot" aria-label="NextClassmate lädt" role="status"><div class="nc-boot-orbit" aria-hidden="true"><i>📚</i><i>✏️</i><i>🏆</i><i>🧪</i><i>🎒</i><i>⭐</i></div><div class="nc-boot-logo"><img src="icons/icon-192.png" alt="" width="96" height="96"><span class="nc-boot-shadow"></span></div><b class="nc-boot-name" aria-hidden="true"><span>N</span><span>e</span><span>x</span><span>t</span><span>C</span><span>l</span><span>a</span><span>s</span><span>s</span><span>m</span><span>a</span><span>t</span><span>e</span></b><div class="nc-boot-bar" aria-hidden="true"><i></i></div><p id="nc-boot-tip">Flix packt deine Schultasche …</p></div>
-  <script>window.ncBootT0 = Date.now(); (function () { var t = ['Flix packt deine Schultasche …', 'Spitzt die Stifte …', 'Sortiert den Stundenplan …', 'Poliert die Trophäen …', 'Wärmt die Spiele-Ecke auf …'], i = 0, e = document.getElementById('nc-boot-tip'); window.ncBootTips = setInterval(function () { i = (i + 1) % t.length; if (e) e.textContent = t[i]; }, 700); })();</script>
-  <!-- Altersabfrage beim ersten Öffnen -->
-  <div id="age-gate" class="age-gate" hidden>
-    <div class="age-card">
-      <img src="icons/icon-192.png" alt="" width="64" height="64">
-      <h1>Willkommen bei NextClassmate</h1>
-      <p class="login-slogan">Your smartest classmate.</p>
-      <p>Bevor es losgeht: Wie alt bist du? Ein Konto und die Klasse gibt es ab <b>16 Jahren</b>. Alles andere kannst du in jedem Alter nutzen.</p>
-      <button class="login-btn primary" id="age-ok"><span>Ich bin 16 oder älter</span></button>
-      <button class="login-btn" id="age-under"><span>Ich bin unter 16</span></button>
-      <p class="age-legal"><a href="rechtliches.html#impressum">Impressum</a> · <a href="rechtliches.html#datenschutz">Datenschutz</a> · <a href="rechtliches.html#nutzung">Nutzungsbedingungen</a></p>
-    </div>
-  </div>
+<main id="seite" hidden>
+  <img src="icons/icon-192.png" alt="" width="64" height="64">
+  <h1 id="titel">NextClassmate ist umgezogen</h1>
 
-  <!-- Anmeldung -->
-  <div id="login" class="login" hidden>
-    <div class="login-img" id="login-img"></div>
-    <div class="login-logo" aria-label="M.O.L DOC – From Vibe to Venture – by Leopold Beuer">
-      <svg class="ml-mono" viewBox="0 0 200 110" aria-hidden="true">
-        <defs><linearGradient id="mlSilver" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stop-color="#ffffff"/><stop offset=".45" stop-color="#e9e6f5"/><stop offset=".55" stop-color="#b9b3cf"/><stop offset="1" stop-color="#f4f2fb"/>
-        </linearGradient></defs>
-        <text x="100" y="92" text-anchor="middle" font-family="'Cormorant Garamond','Playfair Display',Didot,'Bodoni 72',Georgia,'Times New Roman',serif" font-size="104" font-weight="500" letter-spacing="-10" fill="url(#mlSilver)">MD</text>
-      </svg>
-      <div class="ml-name">M&thinsp;.&thinsp;O&thinsp;.&thinsp;L&ensp;DOC</div>
-      <div class="ml-slogan"><span></span>FROM VIBE TO VENTURE<span></span></div>
-      <div class="ml-by">by Leopold Beuer</div>
-    </div>
-    <div class="login-sheet">
-      <div class="login-brand">
-        <img src="icons/icon-192.png" alt="" width="52" height="52">
-        <div><h1>NextClassmate <span class="beta-badge">Beta</span></h1><p class="login-slogan">Your smartest classmate.</p></div>
-      </div>
-      <!-- Anmelden / Konto erstellen -->
-      <form id="login-account" class="login-email" novalidate>
-        <div class="segmented login-seg" role="tablist">
-          <button type="button" data-mode="signup" role="tab">✨ Neu hier</button>
-          <button type="button" data-mode="login" class="active" role="tab">🔑 Anmelden</button>
-        </div>
-        <div class="login-mode-head" id="login-mode-head">
-          <h2 id="login-mode-title">Konto erstellen</h2>
-          <p id="login-mode-sub">Neu bei NextClassmate? Denk dir einen Benutzernamen und ein Passwort aus.</p>
-        </div>
-        <p id="login-offline-note" class="login-note" hidden>🔧 Konten werden gerade eingerichtet. Bis dahin kannst du NextClassmate schon ohne Konto nutzen, deine Daten bleiben dann auf diesem Gerät.</p>
-        <input name="username" placeholder="Benutzername" autocomplete="username" autocapitalize="off" autocorrect="off" spellcheck="false" maxlength="20" required>
-        <input name="password" type="password" placeholder="Passwort" autocomplete="current-password" minlength="8" required>
-        <input name="password2" type="password" placeholder="Passwort wiederholen" autocomplete="new-password" hidden>
-        <p id="login-hint" class="login-hint" hidden>3 bis 20 Zeichen: Buchstaben, Zahlen, _ . - · Passwort mindestens 8 Zeichen<br>Mit „Konto erstellen“ stimmst du den <a href="rechtliches.html#nutzung">Nutzungsbedingungen</a> zu. Infos zu deinen Daten: <a href="rechtliches.html#datenschutz">Datenschutz</a>.</p>
-        <p id="login-error" class="login-error" role="alert" hidden></p>
-        <button class="login-btn primary" type="submit" id="login-submit"><span>Anmelden</span></button>
-        <button class="login-switch" type="button" id="login-switch"></button>
-        <div class="login-links">
-          <button class="login-back" type="button" id="login-forgot">Passwort vergessen?</button>
-          <button class="login-back" type="button" id="login-local">Ohne Konto weiter</button>
-        </div>
-      </form>
-      <!-- Passwort vergessen: Wiederherstellungscode -->
-      <form id="login-reset" class="login-email" novalidate hidden>
-        <h2 class="profile-q">Passwort zurücksetzen</h2>
-        <p class="muted small">Gib deinen Benutzernamen und deinen Notfall-Code ein, den du beim Erstellen deines Kontos bekommen hast.</p>
-        <input name="username" placeholder="Benutzername" autocomplete="username" autocapitalize="off" spellcheck="false" maxlength="20">
-        <input name="code" placeholder="Notfall-Code" autocapitalize="characters" autocorrect="off" spellcheck="false" class="mono">
-        <input name="password" type="password" placeholder="Neues Passwort (mind. 8 Zeichen)" autocomplete="new-password">
-        <p class="login-error" role="alert" hidden></p>
-        <button class="login-btn primary" type="submit"><span>Passwort ändern</span></button>
-        <button class="login-back" type="button" id="login-reset-back">Zurück</button>
-      </form>
-      <!-- Nach dem Erstellen: Code einmal zeigen -->
-      <div id="login-recovery" class="login-email" hidden>
-        <h2 class="profile-q">🔑 Dein Notfall-Code</h2>
-        <p class="rec-why">Falls du mal dein <b>Passwort vergisst</b>, kannst du mit diesem Code ein neues festlegen. Ohne ihn geht das nicht. Heb ihn also gut auf.</p>
-        <div class="recovery-code mono" id="recovery-code"></div>
-        <p class="muted small rec-step">So sicherst du ihn (eins reicht):</p>
-        <div class="rec-actions">
-          <button class="rec-btn" type="button" id="recovery-image">🖼<span>Als Bild speichern</span></button>
-          <button class="rec-btn" type="button" id="recovery-copy">📋<span>Kopieren</span></button>
-          <button class="rec-btn" type="button" id="recovery-share">📤<span>Teilen</span></button>
-        </div>
-        <label class="rec-check"><input type="checkbox" id="recovery-ok"> Ich habe den Code gespeichert oder aufgeschrieben</label>
-        <button class="login-btn primary" type="button" id="recovery-done" disabled><span>Weiter zur App →</span></button>
-        <p class="muted small rec-later">Keine Sorge: In den Einstellungen unter „Konto“ kannst du jederzeit einen neuen Code erstellen.</p>
-      </div>
-      <form id="login-profile" class="login-email" hidden>
-        <h2 class="profile-q">Fast geschafft! Erzähl kurz von dir.</h2>
-        <input name="name" placeholder="Dein Vorname" autocomplete="given-name" required>
-        <select name="school" required><option value="">Schulart wählen</option><option>Grundschule</option><option>Hauptschule</option><option>Realschule</option><option>Gesamtschule</option><option>Gymnasium</option><option>Berufsschule</option><option>Uni / Hochschule</option><option>Andere Schule</option></select>
-        <select name="grade" required><option value="">Klasse wählen</option></select>
-        <select name="land" required>
-            <option value="">Bundesland wählen</option>
-            <option>Baden-Württemberg</option>
-            <option>Bayern</option>
-            <option>Berlin</option>
-            <option>Brandenburg</option>
-            <option>Bremen</option>
-            <option>Hamburg</option>
-            <option>Hessen</option>
-            <option>Mecklenburg-Vorpommern</option>
-            <option>Niedersachsen</option>
-            <option>Nordrhein-Westfalen</option>
-            <option>Rheinland-Pfalz</option>
-            <option>Saarland</option>
-            <option>Sachsen</option>
-            <option>Sachsen-Anhalt</option>
-            <option>Schleswig-Holstein</option>
-            <option>Thüringen</option>
-        </select>
-        <button class="login-btn primary" type="submit"><span>Los geht's</span></button>
-      </form>
-      <p class="login-legal">
-        <a href="rechtliches.html#impressum">Impressum</a> · <a href="rechtliches.html#datenschutz">Datenschutz</a> · <a href="rechtliches.html#nutzung">Nutzungsbedingungen</a>
-      </p>
-    </div>
-  </div>
+  <section id="browser" hidden>
+    <p>Die neue Adresse ist <b>nextclassmate.github.io</b>. Nimm deinen Stundenplan, deine Noten und alles andere mit.</p>
+    <button class="btn" id="los">Mit meinen Daten umziehen</button>
+    <p id="status" class="muted" role="status">Deine Daten gehen direkt von diesem Tab in den neuen, ohne Server.</p>
+  </section>
 
-  <div id="tutorial" class="tutorial" hidden>
-    <div class="tut-spot" id="tut-spot" hidden></div>
-    <div class="tut-card">
-      <div class="tut-flix flix" id="tut-flix" aria-hidden="true"></div>
-      <div class="tut-art" id="tut-art"></div>
-      <h2 id="tut-title"></h2>
-      <p id="tut-text"></p>
-      <div class="tut-dots" id="tut-dots"></div>
-      <div class="tut-actions">
-        <button class="btn" id="tut-skip">Überspringen</button>
-        <button class="btn primary big" id="tut-next">Weiter</button>
-      </div>
-    </div>
-  </div>
+  <section id="ios" hidden>
+    <p>Die neue Adresse ist <b>nextclassmate.github.io</b>. Dafür brauchst du ein neues App-Symbol. Lösch das alte erst, wenn in der neuen App alles da ist.</p>
+    <ol id="ios-code">
+      <li>Tippe unten auf „Daten kopieren“.</li>
+      <li>Öffne in Safari <b>nextclassmate.github.io</b> und wähle „Teilen“, dann „Zum Home-Bildschirm“.</li>
+      <li>Öffne die neue App, tippe auf „Daten von der alten Adresse holen“ und füge den Code ein.</li>
+    </ol>
+    <ol id="ios-konto" hidden>
+      <li>Öffne in Safari <b>nextclassmate.github.io</b> und wähle „Teilen“, dann „Zum Home-Bildschirm“.</li>
+      <li>Öffne die neue App und melde dich mit deinem Konto an. Deine Daten kommen von dort.</li>
+    </ol>
+  </section>
 
-  <div class="bg-mesh" aria-hidden="true"><i></i><i></i><i></i></div>
+  <section id="fertig" hidden>
+    <p>Deine Daten sind an der neuen Adresse. Du kannst diesen Tab schließen.</p>
+    <a class="btn" id="weiter" href="https://nextclassmate.github.io/">NextClassmate öffnen</a>
+  </section>
 
-  <header class="topbar">
-    <button id="top-menu" class="icon-btn top-menu" aria-label="Menü öffnen">☰</button>
-    <h1 id="view-title">Heute</h1>
-    <div class="row gap">
-      <button id="coin-btn" class="coin-btn" aria-label="Belohnungen"><span class="coin">🪙</span><b id="coin-count">0</b><span id="streak-mini" class="streak-mini"></span></button>
-      <button id="add-btn" class="icon-btn primary" aria-label="Neu" hidden>＋</button>
-      <button id="settings-btn" class="icon-btn" aria-label="Einstellungen" title="Einstellungen">⚙︎</button>
-    </div>
-  </header>
+  <details id="hand">
+    <summary>Klappt nicht? Daten mit Code mitnehmen</summary>
+    <p class="muted">Kopiere den Code und füge ihn auf nextclassmate.github.io/umzug.html ein. Schick ihn niemandem, denn er enthält deine Noten. Mit Konto meldest du dich dort danach neu an.</p>
+    <button class="btn second" id="kopieren">Daten kopieren</button>
+    <p id="kopiert" class="muted" role="status"></p>
+    <textarea id="code" readonly hidden aria-label="Dein Umzugscode"></textarea>
+  </details>
+  <p class="muted"><a href="https://nextclassmate.github.io/rechtliches.html#impressum">Impressum</a> · <a href="https://nextclassmate.github.io/rechtliches.html#datenschutz">Datenschutz</a></p>
+</main>
+<script>
+if (zuTun) (() => {
+  const $ = (id) => document.getElementById(id);
+  const konto = () => { try { return JSON.parse(localStorage.getItem('schulplaner.auth'))?.mode === 'account'; } catch (e) { return false; } };
+  const daten = () => Object.fromEntries(Object.keys(localStorage).filter((k) => k.startsWith('schulplaner.')).map((k) => [k, localStorage.getItem(k)]));
+  $('seite').hidden = false;
 
-  <main id="app">
-    <!-- Heute -->
-    <section id="view-today" class="view" data-title="Heute">
-      <div class="hero" id="today-hero"></div>
-      <div id="today-tiles" class="tiles"></div>
-      <div id="today-goal"></div>
-      <div id="today-challenge"></div>
-      <div id="today-testlist"></div>
-      <div id="today-plan" class="plan-grid"></div>
-      <div class="today-grid">
-        <div class="card col-main">
-          <h2 id="today-lessons-title">Heute</h2>
-          <div id="today-tests" class="test-list"></div>
-          <ul id="today-lessons" class="list lessons"></ul>
-          <div id="today-extra"></div>
-        </div>
-        <div class="card col-side">
-          <h2 id="tomorrow-title">Morgen</h2>
-          <h3 class="mini">In den Schulranzen</h3>
-          <div id="tomorrow-bag" class="bag"></div>
-          <h3 class="mini">Hausaufgaben</h3>
-          <ul id="tomorrow-homework" class="list compact"></ul>
-          <div id="tomorrow-events"></div>
-        </div>
-      </div>
-      <div id="today-quests"></div>
-      <div id="today-week"></div>
-      <div class="card" id="overdue-card" hidden>
-        <h2 class="danger-title">Überfällig</h2>
-        <ul id="overdue-list" class="list compact"></ul>
-      </div>
-      <div class="card" hidden>
-        <h2>Nächste Termine</h2>
-        <ul id="today-events" class="list"></ul>
-      </div>
-    </section>
+  // Homescreen-App auf iPhone/iPad: eigener Speicher, deshalb per Code statt per Tab
+  const ios = navigator.standalone === true;
+  $(ios ? 'ios' : 'browser').hidden = false;
+  if (ios) {
+    $('ios-konto').hidden = !konto();
+    $('ios-code').hidden = konto();
+    if (!konto()) { $('hand').open = true; $('hand').querySelector('summary').hidden = true; }
+  }
 
-    <!-- Stundenplan -->
-    <section id="view-timetable" class="view" data-title="Stundenplan" hidden>
-      <div class="segmented" id="tt-week" hidden></div>
-      <p class="muted hint">Tippe auf ein Feld, um ein Fach einzutragen. Tippe links auf eine Uhrzeit, um sie zu ändern, oder auf eine Pause, um sie zu ändern. Die Zeiten gelten für alle Tage.</p>
-      <div class="table-wrap">
-        <table id="timetable" class="timetable"></table>
-      </div>
-      <div id="tt-daytimes"></div>
-      <div class="row gap wrap tt-actions">
-        <button id="tt-period-add" class="btn">＋ Stunde hinzufügen</button>
-        <button id="tt-period-remove" class="btn">Letzte Stunde entfernen</button>
-        <button id="tt-share-class" class="btn primary">👥 Mit Klasse teilen</button>
-      </div>
+  let tab = null, warten = 0;
+  $('los').addEventListener('click', () => {
+    tab = window.open(NEU + '/umzug.html', '_blank');
+    if (!tab) return hilfe('Der neue Tab wurde blockiert. Erlaube Pop-ups für diese Seite oder nimm den Code.');
+    $('status').className = 'muted';
+    $('status').textContent = 'Umzug läuft …';
+    clearTimeout(warten);
+    warten = setTimeout(() => hilfe('Der neue Tab antwortet nicht. Versuch es nochmal oder nimm den Code.'), 15000);
+  });
+  function hilfe(text) { $('status').textContent = text; $('status').className = 'err'; $('hand').open = true; }
 
-      <div class="card">
-        <h2>Schultage</h2>
-        <div class="segmented" id="days-switch">
-          <button data-days="5">Mo – Fr</button>
-          <button data-days="6">Mo – Sa</button>
-        </div>
-      </div>
+  window.addEventListener('message', (e) => {
+    if (e.origin !== NEU || !tab || e.source !== tab) return;
+    if (e.data?.typ === 'nc-umzug-bereit') {
+      clearTimeout(warten);
+      tab.postMessage({ typ: 'nc-umzug-daten', daten: daten(), ziel: rest }, NEU);
+    } else if (e.data?.typ === 'nc-umzug-fertig') {
+      localStorage.setItem('umzug.fertig', new Date().toISOString());
+      localStorage.removeItem('schulplaner.auth'); // angemeldet ist man jetzt nur noch an der neuen Adresse
+      $('titel').textContent = 'Umzug geschafft';
+      $('browser').hidden = $('hand').hidden = true;
+      $('fertig').hidden = false;
+    }
+  });
 
-      <div class="card">
-        <h2>A/B-Wochen</h2>
-        <p class="muted small">Schalte das ein, wenn sich dein Stundenplan jede Woche abwechselt oder du manche Fächer nur jede zweite Woche hast.</p>
-        <div class="segmented" id="ab-switch">
-          <button data-ab="off">Aus</button>
-          <button data-ab="on">An</button>
-        </div>
-        <div id="ab-current" hidden>
-          <p class="small">Diese Woche ist eine:</p>
-          <div class="segmented" id="ab-week-switch">
-            <button data-week="A">A-Woche</button>
-            <button data-week="B">B-Woche</button>
-          </div>
-        </div>
-      </div>
-
-      <div class="card">
-        <h2>Fächer und Farben</h2>
-        <p class="muted small">Fächer entstehen automatisch, wenn du sie oben im Stundenplan einträgst. Tippe auf die Farbe, um sie zu ändern. Unter „Mitbringen“ trägst du ein, was du für das Fach brauchst (z. B. Sportzeug). Dann erinnert dich die App am Vortag.</p>
-        <ul id="subjects-editor" class="list"></ul>
-      </div>
-
-    </section>
-
-    <!-- Hausaufgaben -->
-    <section id="view-homework" class="view" data-title="Hausaufgaben" hidden>
-      <div class="focus-card" id="hw-focus"></div>
-      <div class="segmented" role="tablist">
-        <button data-filter="week" class="active">Woche</button>
-        <button data-filter="open">Alle offenen</button>
-        <button data-filter="done">Erledigt</button>
-      </div>
-      <div id="homework-list"></div>
-    </section>
-
-    <!-- Termine -->
-    <section id="view-events" class="view" data-title="Termine" hidden>
-      <div id="events-list"></div>
-    </section>
-
-    <!-- Noten -->
-    <section id="view-grades" class="view" data-title="Noten" hidden>
-      <div class="hero grades-hero ring-hero" id="grades-hero"></div>
-      <div class="card" id="grades-chart-card">
-        <h2>Deine Fächer</h2>
-        <div class="chart-picker" id="chart-picker"></div>
-        <p class="muted small" id="chart-hint"></p>
-        <div id="grades-chart" class="g-chart big-chart"></div>
-      </div>
-      <div id="grades-list" class="grades-grid"></div>
-      <div class="card">
-        <h2>Notensystem</h2>
-        <div class="segmented" id="scale-switch">
-          <button data-scale="noten">Noten 1–6</button>
-          <button data-scale="punkte">Punkte 0–15</button>
-        </div>
-        <h2 style="margin-top:14px">Gewichtung (für alle Fächer)</h2>
-        <div class="weight-row">
-          <span>Schriftlich <b id="w-s">50 %</b></span>
-          <input type="range" id="weight-default" min="0" max="100" step="5">
-          <span>Mündlich <b id="w-m">50 %</b></span>
-        </div>
-        <p class="muted small">Einzelne Fächer kannst du anders gewichten: Tippe dazu auf das Fach.</p>
-      </div>
-    </section>
-
-    <!-- Meine Schrift -->
-    <section id="view-font" class="view" data-title="Meine Schrift" hidden>
-      <div class="segmented" id="font-mode">
-        <button data-mode="write" class="active">Text schreiben</button>
-        <button data-mode="letters">Buchstaben aufnehmen</button>
-      </div>
-
-      <div id="font-write">
-        <div class="card">
-          <p class="muted small" id="font-status"></p>
-          <textarea id="font-text" rows="4" class="font-input" placeholder="Tippe oder füge hier deinen Text ein, z. B. deinen Lernzettel …"></textarea>
-          <div class="font-options">
-            <div class="fo-group">
-              <span class="fo-label">Papier</span>
-              <div class="segmented" id="font-paper">
-                <button data-paper="lined" class="active">Liniert</button>
-                <button data-paper="grid">Kariert</button>
-                <button data-paper="blank">Blanko</button>
-                <button data-paper="card">Karteikarte</button>
-              </div>
-            </div>
-            <div class="fo-group">
-              <span class="fo-label">Stift <b id="font-color-name">Königsblau</b></span>
-              <div class="pen-colors" id="font-colors"></div>
-            </div>
-            <div class="fo-sliders">
-              <label class="fo-slider"><span>Zeilenhöhe <output id="font-size-out"></output></span>
-                <input type="range" id="font-size" min="6" max="20" step="0.5" value="9"></label>
-              <label class="fo-slider"><span>Schriftgröße <output id="font-scale-out"></output></span>
-                <input type="range" id="font-scale" min="0.6" max="1.4" step="0.05" value="1"></label>
-              <label class="fo-slider"><span>Neigung <output id="font-slant-out"></output></span>
-                <input type="range" id="font-slant" min="-15" max="30" step="1" value="0"></label>
-              <label class="fo-slider"><span>Buchstabenabstand <output id="font-gap-out"></output></span>
-                <input type="range" id="font-gap" min="0" max="20" step="1" value="6"></label>
-              <label class="fo-slider"><span>Wortabstand <output id="font-word-out"></output></span>
-                <input type="range" id="font-word" min="0.5" max="2" step="0.05" value="1"></label>
-              <label class="fo-slider"><span>Stiftdicke <output id="font-weight-out"></output></span>
-                <input type="range" id="font-weight" min="0.5" max="2" step="0.1" value="1"></label>
-              <label class="fo-slider"><span>Natürlich <output id="font-vary-out"></output></span>
-                <input type="range" id="font-vary" min="0" max="2" step="0.1" value="1"></label>
-            </div>
-            <button type="button" class="btn small-btn" id="font-reset">Zurücksetzen</button>
-          </div>
-        </div>
-        <p class="muted small center" id="font-pages"></p>
-        <div class="paper-wrap" id="font-pages-wrap"></div>
-        <div class="row gap wrap font-actions">
-          <button class="btn primary" id="font-pdf">📄 Als PDF speichern</button>
-          <button class="btn" id="font-save">🖼️ Als Bild</button>
-          <button class="btn" id="font-print">🖨️ Drucken</button>
-        </div>
-      </div>
-
-      <div id="font-letters" hidden>
-        <div class="card">
-          <p class="muted small">Schreib jeden Buchstaben mindestens zweimal (empfohlen), am besten mit dem Apple Pencil. Mit „+ noch eine“ kannst du bis zu 5 Versionen schreiben: Je mehr, desto echter wirkt die Schrift. Die App wechselt die Versionen ab und verändert jeden Buchstaben zusätzlich minimal, damit nichts kopiert aussieht. Die blaue Linie ist die Grundlinie, die gestrichelte die Höhe von kleinen Buchstaben wie „a“.</p>
-          <div class="capture">
-            <div class="capture-head">
-              <span class="capture-char" id="cap-char">a</span>
-              <span class="cap-variant" id="cap-variant"></span>
-              <span class="spacer"></span>
-              <span class="muted small" id="cap-progress"></span>
-            </div>
-            <div class="cap-variants" id="cap-variants"></div>
-            <canvas id="cap-canvas" class="cap-canvas" width="600" height="600"></canvas>
-            <div class="row gap wrap">
-              <button class="btn" id="cap-prev">‹ Zurück</button>
-              <button class="btn" id="cap-clear">Löschen</button>
-              <span class="spacer"></span>
-              <button class="btn primary" id="cap-next">Weiter ›</button>
-            </div>
-          </div>
-        </div>
-        <div class="card">
-          <h2>Alle Zeichen</h2>
-          <div class="glyph-grid" id="glyph-grid"></div>
-        </div>
-      </div>
-    </section>
-
-    <!-- Belohnungen -->
-    <section id="view-rewards" class="view" data-title="Belohnungen" hidden>
-      <div class="hero grades-hero" id="rewards-hero"></div>
-      <div id="rewards-quests"></div>
-      <div id="flix-shop"></div>
-      <div class="card">
-        <h2>Fokus-Timer</h2>
-        <p class="muted small">Konzentriert lernen, ohne Ablenkung. Wenn du durchhältst, bekommst du Münzen.</p>
-        <div class="row gap wrap" id="focus-start"></div>
-      </div>
-      <div class="card">
-        <h2>So verdienst du Münzen</h2>
-        <ul class="list compact earn-list">
-          <li><span class="earn">+10</span> Hausaufgabe abhaken</li>
-          <li><span class="earn">+5</span> Schulranzen für morgen packen</li>
-          <li><span class="earn">+5 bis +20</span> Fokus-Timer durchhalten</li>
-          <li><span class="earn">+5</span> Karteikarten lernen oder Quiz (bis 3× am Tag)</li>
-          <li><span class="earn">+5</span> Lernplan für einen Test schaffen</li>
-          <li><span class="earn">+50 %</span> Serien-Bonus fürs Lernen ab 3 Tagen in Folge</li>
-          <li><span class="earn">+20</span> Bonus bei jedem 5. Tag in Folge</li>
-        </ul>
-      </div>
-      <div class="card">
-        <h2>Shop</h2>
-        <div id="shop-freeze"></div>
-        <h3 class="mini">Hintergründe</h3>
-        <div class="shop-grid" id="shop-patterns"></div>
-        <h3 class="mini">App-Farben</h3>
-        <div class="shop-grid" id="shop-colors"></div>
-      </div>
-    </section>
-
-    <!-- Karteikarten -->
-    <section id="view-cards" class="view" data-title="Karteikarten" hidden>
-      <div class="hero cards-hero" id="cards-hero"></div>
-      <div id="cards-main"></div>
-    </section>
-
-    <!-- Klasse -->
-    <section id="view-klasse" class="view" data-title="Klasse" hidden>
-      <div id="klasse-main"></div>
-    </section>
-
-    <!-- Einstellungen -->
-    <section id="view-deutsch" class="view" data-title="Deutsch" hidden>
-      <div id="deutsch-main"></div>
-    </section>
-    <section id="view-englisch" class="view" data-title="Englisch" hidden>
-      <div id="englisch-main"></div>
-    </section>
-    <section id="view-geschichte" class="view" data-title="Geschichte" hidden>
-      <div id="geschichte-main"></div>
-    </section>
-    <section id="view-religion" class="view" data-title="Religion &amp; Ethik" hidden>
-      <div id="religion-main"></div>
-    </section>
-    <section id="view-physik" class="view" data-title="Physik" hidden>
-      <div id="physik-main"></div>
-    </section>
-    <section id="view-informatik" class="view" data-title="Informatik" hidden>
-      <div id="informatik-main"></div>
-    </section>
-    <section id="view-politik" class="view" data-title="Politik &amp; Wirtschaft" hidden>
-      <div id="politik-main"></div>
-    </section>
-    <section id="view-franzoesisch" class="view" data-title="Französisch" hidden><div id="franzoesisch-main"></div></section>
-    <section id="view-spanisch" class="view" data-title="Spanisch" hidden><div id="spanisch-main"></div></section>
-    <section id="view-latein" class="view" data-title="Latein" hidden><div id="latein-main"></div></section>
-    <section id="view-kunst" class="view" data-title="Kunst" hidden><div id="kunst-main"></div></section>
-    <section id="view-sport" class="view" data-title="Sport" hidden><div id="sport-main"></div></section>
-    <section id="view-tages" class="view" data-title="Tages-Challenge" hidden><div id="tages-main"></div></section>
-    <section id="view-chemie" class="view" data-title="Chemie" hidden>
-      <div id="chemie-main"></div>
-    </section>
-    <section id="view-bio" class="view" data-title="Biologie" hidden>
-      <div id="bio-main"></div>
-    </section>
-    <section id="view-spiele" class="view" data-title="Spiele-Ecke" hidden>
-      <div id="spiele-main"></div>
-    </section>
-    <section id="view-mathe" class="view" data-title="Mathe" hidden>
-      <div id="mathe-main"></div>
-    </section>
-    <section id="view-geo" class="view" data-title="Geografie" hidden>
-      <div id="geo-main"></div>
-    </section>
-    <section id="view-music" class="view" data-title="Musik" hidden>
-      <div id="music-main"></div>
-    </section>
-    <section id="view-calc" class="view" data-title="Rechner" hidden>
-      <div id="calc-main"></div>
-    </section>
-
-    <section id="view-settings" class="view" data-title="Einstellungen" hidden>
-      <div class="card" id="account-card">
-        <h2>Konto &amp; Profil</h2>
-        <p class="small" id="account-info"></p>
-        <div id="account-rename" hidden></div>
-        <p class="muted small" id="account-sync"></p>
-        <div class="row gap wrap" id="account-actions"></div>
-        <h3 class="mini acc-sub">Über dich</h3>
-        <div class="profile-grid">
-          <label>Vorname<input id="p-name" autocomplete="given-name"></label>
-          <label>Schulart<select id="p-school"><option value="">–</option><option>Grundschule</option><option>Hauptschule</option><option>Realschule</option><option>Gesamtschule</option><option>Gymnasium</option><option>Berufsschule</option><option>Uni / Hochschule</option><option>Andere Schule</option></select></label>
-          <label><span id="p-grade-label">Klasse</span><select id="p-grade"><option value="">–</option></select></label>
-          <label>Bundesland<select id="p-land">
-            <option value="">–</option>
-            <option>Baden-Württemberg</option>
-            <option>Bayern</option>
-            <option>Berlin</option>
-            <option>Brandenburg</option>
-            <option>Bremen</option>
-            <option>Hamburg</option>
-            <option>Hessen</option>
-            <option>Mecklenburg-Vorpommern</option>
-            <option>Niedersachsen</option>
-            <option>Nordrhein-Westfalen</option>
-            <option>Rheinland-Pfalz</option>
-            <option>Saarland</option>
-            <option>Sachsen</option>
-            <option>Sachsen-Anhalt</option>
-            <option>Schleswig-Holstein</option>
-            <option>Thüringen</option>
-          </select></label>
-          <label>Ort fürs Wetter <small class="muted">(optional)</small><input id="p-city" placeholder="Sonst: Landeshauptstadt" autocomplete="address-level2"></label>
-        </div>
-      </div>
-
-      <div class="card share-card">
-        <div class="share-art">📣</div>
-        <div class="grow">
-          <h2>NextClassmate weiterempfehlen</h2>
-          <p class="muted small">Schick NextClassmate deinen Freunden, zum Beispiel per WhatsApp. Der Text ist schon fertig, mit dem Code <b>LEOPOLD</b> für 200 Münzen 🎁</p>
-          <p class="share-reward small" id="share-reward" hidden></p>
-        </div>
-        <button class="btn primary" id="share-app">Teilen</button>
-      </div>
-
-      <div class="card install-card" id="install-card" hidden>
-        <h2>📲 Als App aufs Handy</h2>
-        <p class="muted small">Dann hast du ein eigenes Symbol, die App startet ohne Browser-Leiste und funktioniert auch ohne Internet.</p>
-        <ol id="install-steps"></ol>
-        <button type="button" class="btn primary" id="install-guide-btn">🦊 Zeig’s mir Schritt für Schritt</button>
-      </div>
-      <div class="card">
-        <h2>App-Farbe</h2>
-        <div class="accent-picker" id="accent-picker">
-          <button data-accent="lila" aria-label="Lila"></button>
-          <button data-accent="blau" aria-label="Blau"></button>
-          <button data-accent="gruen" aria-label="Grün"></button>
-          <button data-accent="gelb" aria-label="Gelb"></button>
-          <button data-accent="pink" aria-label="Pink"></button>
-          <button data-accent="rot" aria-label="Rot"></button>
-        </div>
-      </div>
-
-      <div class="card">
-        <h2>Hintergrund</h2>
-        <p class="muted small">Muster mit 🔒 kannst du für Münzen freischalten.</p>
-        <div class="pattern-picker" id="pattern-picker"></div>
-      </div>
-
-      <div class="card">
-        <h2>Benachrichtigungen</h2>
-        <p class="muted small" id="notify-info"></p>
-        <div class="row gap wrap">
-          <button id="notify-on" class="btn primary">Benachrichtigungen erlauben</button>
-          <button id="notify-test" class="btn" hidden>Test senden</button>
-        </div>
-      </div>
-
-      <div class="card">
-        <h2>Aussehen</h2>
-        <div class="segmented" id="theme-switch">
-          <button data-theme="auto">Automatisch</button>
-          <button data-theme="light">Hell</button>
-          <button data-theme="dark">Dunkel</button>
-        </div>
-      </div>
-
-      <div class="card">
-        <h2>Extras</h2>
-        <div class="extras">
-          <button class="extra-btn" data-go="rewards"><span>🪙</span><b>Belohnungen</b><small>Level, Shop und Fokus</small></button>
-          <button class="extra-btn" data-go="music"><span>🎹</span><b>Musik</b><small>Klavier, Gitarre, Geige, Flöte …</small></button>
-        </div>
-        <label class="switch-row"><span><b>🦊 Flix anzeigen</b><small>Dein Fuchs unten in der Ecke. Ziehen wechselt die Seite.</small></span><input type="checkbox" id="flix-toggle" class="switch"></label>
-        <div class="redeem-row">
-          <input id="redeem-code" placeholder="Gutschein-Code" autocomplete="off" autocapitalize="characters" spellcheck="false">
-          <button class="btn" id="redeem-btn">Einlösen</button>
-        </div>
-      </div>
-      <div class="card">
-        <h2>Sicherung</h2>
-        <p class="muted small">Deine Daten liegen nur auf diesem Gerät. Speichere ab und zu eine Sicherung, am besten in iCloud Drive. Dann kannst du alles wiederherstellen, zum Beispiel auf einem neuen iPad.</p>
-        <p class="small" id="backup-last"></p>
-        <div class="row gap wrap">
-          <button id="backup-save" class="btn primary">Sicherung speichern</button>
-          <button id="backup-load" class="btn">Sicherung laden</button>
-          <input type="file" id="backup-file" accept=".json,application/json" hidden>
-        </div>
-      </div>
-
-      <div class="card danger-zone">
-        <h2>Alles löschen</h2>
-        <p class="muted small">Löscht Stundenplan, Hausaufgaben und Termine auf diesem Gerät.</p>
-        <button id="reset-all" class="btn danger">Alle Daten löschen</button>
-      </div>
-
-      <button class="btn wide-btn" id="tutorial-again">Kurze Einführung nochmal ansehen</button>
-      <div class="card" id="legal-card">
-        <h2>Rechtliches</h2>
-        <div class="legal-links">
-          <a class="legal-link" href="rechtliches.html#impressum"><span>🏠</span><b>Impressum</b><small>Wer hinter NextClassmate steht</small></a>
-          <a class="legal-link" href="rechtliches.html#datenschutz"><span>🔒</span><b>Datenschutz</b><small>Was mit deinen Daten passiert</small></a>
-          <a class="legal-link" href="rechtliches.html#nutzung"><span>📜</span><b>Nutzungsbedingungen</b><small>Regeln, auch für die Klasse</small></a>
-        </div>
-      </div>
-      <p class="center"><button class="btn" id="feedback-btn" type="button">💬 Fehler melden oder Idee schicken</button></p>
-      <p class="muted small center">NextClassmate · Version 2.98 <span class="beta-badge">Beta</span></p>
-    </section>
-  </main>
-
-  <nav class="tabbar">
-    <span class="tab-ind" aria-hidden="true"></span>
-    <button data-view="today" class="active"><span class="ti">☀︎</span><span>Heute</span></button>
-    <button data-view="timetable" title="Stundenplan"><span class="ti">▦</span><span>Plan</span></button>
-    <button data-view="homework" title="Hausaufgaben"><span class="ti">✎</span><span>Aufgaben</span></button>
-    <button data-view="klasse"><span class="ti">☺︎</span><span>Klasse</span></button>
-    <button id="tab-menu" class="tab-menu" aria-label="Menü öffnen" aria-expanded="false"><span class="ti">☰</span><span>Menü</span></button>
-  </nav>
-
-  <div class="side-scrim" id="side-scrim" hidden></div>
-  <aside class="side-menu" id="side-menu" aria-label="Menü">
-    <div class="sm-head">
-      <button class="sm-toggle" id="sm-toggle" aria-label="Menü ausklappen" aria-expanded="false"><span class="sm-burger"><i></i><i></i><i></i></span></button>
-      <span class="sm-brand"><b>NextClassmate</b><span>Your smartest classmate.</span></span>
-    </div>
-    <button class="sm-account" id="sm-account" aria-label="Mein Konto"><span class="sm-avatar" id="sm-avatar">?</span><span class="sm-t"><b id="sm-acc-name">Gast</b><small id="sm-acc-user"></small></span></button>
-    <div class="sm-scroll">
-      <p class="sm-sec">Planung</p>
-      <button data-view="today" title="Heute"><span class="sm-ic">☀️</span><span class="sm-l">Heute</span></button>
-      <button data-view="timetable" title="Plan"><span class="sm-ic">🗓️</span><span class="sm-l">Plan</span></button>
-      <button data-view="homework" title="Aufgaben"><span class="sm-ic">✏️</span><span class="sm-l">Aufgaben</span></button>
-      <button data-view="cards" title="Lernen"><span class="sm-ic">🧠</span><span class="sm-l">Lernen</span></button>
-      <p class="sm-sec">Klasse</p>
-      <button data-view="klasse" class="sm-klasse" title="Klasse &amp; Chat"><span class="sm-ic">💬</span><span class="sm-l">Klasse &amp; Chat</span></button>
-      <button data-view="grades" title="Noten"><span class="sm-ic">⭐</span><span class="sm-l">Noten</span></button>
-      <p class="sm-sec">Tools</p>
-      <button data-view="font" title="Meine Schrift"><span class="sm-ic">✍️</span><span class="sm-t">Meine Schrift<small>Texte in deiner Handschrift</small></span></button>
-      <button data-go="rechner" title="Rechner"><span class="sm-ic">🧮</span><span class="sm-t">Rechner<small>Gleichungen, Graphen &amp; mehr</small></span></button>
-      <button data-go="english" title="Vokabeltraining"><span class="sm-ic">🗂️</span><span class="sm-t">Vokabeltraining<small>Karteikarten, auch per Foto</small></span></button>
-      <p class="sm-sec">🎮 Lernen &amp; Spielen</p>
-      <button data-view="tages" title="Tages-Challenge"><span class="sm-ic sm-sub" style="--c:#f59e0b">🎯</span><span class="sm-t">Tages-Challenge<small>10 Fragen, ×2 🏆</small></span><i class="sm-new">neu</i></button>
-      <button data-view="spiele" title="Spiele-Ecke"><span class="sm-ic sm-sub" style="--c:#f59e0b">🕹️</span><span class="sm-t">Spiele-Ecke<small id="sp-troph-menu">Mit 🏆 spielen</small></span><i class="sm-new">neu</i></button>
-      <p class="sm-sec sm-sub-sec">🔢 Mathe &amp; Deutsch</p>
-      <button data-view="mathe" title="Mathe"><span class="sm-ic sm-sub" style="--c:#3b82f6">➗</span><span class="sm-t">Mathe<small>Brüche bis Integrale</small></span></button>
-      <button data-view="deutsch" title="Deutsch"><span class="sm-ic sm-sub" style="--c:#ef4444">📖</span><span class="sm-t">Deutsch<small>Grammatik bis Literatur</small></span></button>
-      <p class="sm-sec sm-sub-sec">🗣️ Sprachen</p>
-      <button data-view="englisch" title="Englisch"><span class="sm-ic sm-sub" style="--c:#10b981">🇬🇧</span><span class="sm-t">Englisch<small>Basics bis Abi</small></span></button>
-      <button data-view="franzoesisch" title="Französisch"><span class="sm-ic sm-sub" style="--c:#2563eb">🇫🇷</span><span class="sm-t">Französisch<small>Wörter, Verben, Sätze</small></span><i class="sm-new">neu</i></button>
-      <button data-view="spanisch" title="Spanisch"><span class="sm-ic sm-sub" style="--c:#dc2626">🇪🇸</span><span class="sm-t">Spanisch<small>ser, estar, Sätze</small></span><i class="sm-new">neu</i></button>
-      <button data-view="latein" title="Latein"><span class="sm-ic sm-sub" style="--c:#a16207">🏺</span><span class="sm-t">Latein<small>Vokabeln, Formen, Rom</small></span><i class="sm-new">neu</i></button>
-      <p class="sm-sec sm-sub-sec">🔬 Naturwissenschaften</p>
-      <button data-view="bio" title="Biologie"><span class="sm-ic sm-sub" style="--c:#16a34a">🧬</span><span class="sm-t">Biologie<small>Tiere, Körper, Zellen</small></span><i class="sm-new">neu</i></button>
-      <button data-view="chemie" title="Chemie"><span class="sm-ic sm-sub" style="--c:#f97316">⚗️</span><span class="sm-t">Chemie<small>Periodensystem, Moleküle</small></span><i class="sm-new">neu</i></button>
-      <button data-view="physik" title="Physik"><span class="sm-ic sm-sub" style="--c:#0891b2">⚛️</span><span class="sm-t">Physik<small>Strom, Wurf, Linsen</small></span><i class="sm-new">neu</i></button>
-      <button data-view="informatik" title="Informatik"><span class="sm-ic sm-sub" style="--c:#4f46e5">💻</span><span class="sm-t">Informatik<small>Binär, Logik, Algorithmen</small></span><i class="sm-new">neu</i></button>
-      <p class="sm-sec sm-sub-sec">🌍 Gesellschaft</p>
-      <button data-view="geschichte" title="Geschichte"><span class="sm-ic sm-sub" style="--c:#b45309">🏛️</span><span class="sm-t">Geschichte<small>Steinzeit bis heute</small></span><i class="sm-new">neu</i></button>
-      <button data-view="geo" title="Geografie"><span class="sm-ic sm-sub" style="--c:#0ea5e9">🌍</span><span class="sm-t">Geografie<small>Länder, Hauptstädte, Flüsse</small></span></button>
-      <button data-view="politik" title="Politik &amp; Wirtschaft"><span class="sm-ic sm-sub" style="--c:#0d9488">🗳️</span><span class="sm-t">Politik &amp; Wirtschaft<small>Demokratie, Markt, EU</small></span><i class="sm-new">neu</i></button>
-      <button data-view="religion" title="Religion &amp; Ethik"><span class="sm-ic sm-sub" style="--c:#8b5cf6">🕊️</span><span class="sm-t">Religion &amp; Ethik<small>Weltreligionen, Philosophie</small></span><i class="sm-new">neu</i></button>
-      <p class="sm-sec sm-sub-sec">🎨 Kreativ &amp; Sport</p>
-      <button data-view="music" title="Musik"><span class="sm-ic sm-sub" style="--c:#a855f7">🎵</span><span class="sm-t">Musik<small>Instrumente, Noten, Metronom</small></span></button>
-      <button data-view="kunst" title="Kunst"><span class="sm-ic sm-sub" style="--c:#db2777">🎨</span><span class="sm-t">Kunst<small>Farben, Künstler, Epochen</small></span><i class="sm-new">neu</i></button>
-      <button data-view="sport" title="Sport"><span class="sm-ic sm-sub" style="--c:#ea580c">⚽</span><span class="sm-t">Sport<small>Regeln, Training, Abläufe</small></span><i class="sm-new">neu</i></button>
-      <p class="sm-sec">Mehr</p>
-      <button data-view="rewards" title="Belohnungen"><span class="sm-ic">🪙</span><span class="sm-l">Belohnungen</span></button>
-      <button data-go="flixshop" title="Flix-Shop"><span class="sm-ic">🦊</span><span class="sm-l">Flix-Shop</span></button>
-      <button data-view="settings" title="Einstellungen"><span class="sm-ic">⚙️</span><span class="sm-l">Einstellungen</span></button>
-      <button data-go="feedback" title="Feedback geben"><span class="sm-ic">💬</span><span class="sm-l">Feedback geben</span></button>
-    </div>
-  </aside>
-
-  <!-- Dialog: Stundenplan-Feld -->
-  <dialog id="dlg-lesson">
-    <form method="dialog" class="dlg">
-      <h2 id="lesson-title">Stunde</h2>
-      <label>Fach<input name="subject" list="subject-options" autocomplete="off" placeholder="z. B. Mathe"></label>
-      <div class="color-field"><span>Farbe für dieses Fach</span><div class="color-pick" id="lesson-colors" role="radiogroup" aria-label="Fachfarbe"></div></div>
-      <label>Raum<input name="room" autocomplete="off" placeholder="z. B. 204"></label>
-      <label>Lehrkraft<input name="teacher" autocomplete="off" placeholder="z. B. Fr. Müller"></label>
-      <label class="bring-field">🎒 Mitbringen für dieses Fach<input name="bring" autocomplete="off" placeholder="z. B. Zirkel, Geodreieck, Atlas"><span class="muted small">Steht dann automatisch auf deiner Packliste für den Tag.</span></label>
-      <label>Länge
-        <select name="span">
-          <option value="1">Einzelstunde</option>
-          <option value="2">Block (Doppelstunde)</option>
-        </select>
-      </label>
-      <label class="check-label" id="nobreak-wrap" hidden><input type="checkbox" name="nobreak" style="width:auto"> Ohne Pause dazwischen (am Stück unterrichtet)</label>
-      <label>Regulärer Entfall (fällt regelmäßig aus)
-        <select name="skip"></select>
-      </label>
-      <label>Wann
-        <select name="weeks">
-          <option value="all">Jede Woche</option>
-          <option value="A">Nur in der A-Woche</option>
-          <option value="B">Nur in der B-Woche</option>
-        </select>
-      </label>
-      <div class="dlg-actions">
-        <button value="clear" class="btn danger-text">Leeren</button>
-        <span class="spacer"></span>
-        <button value="cancel" class="btn">Abbrechen</button>
-        <button value="save" class="btn primary">Speichern</button>
-      </div>
-    </form>
-  </dialog>
-
-  <!-- Dialog: Pause -->
-  <dialog id="dlg-pause">
-    <form method="dialog" class="dlg">
-      <h2 id="pause-title">Pause</h2>
-      <label>Länge in Minuten<input name="minutes" type="number" min="0" max="180" step="5" inputmode="numeric"></label>
-      <label>Gilt für
-        <select name="scope"></select>
-      </label>
-      <p class="muted small">Die Stunden danach verschieben sich automatisch. Ist die Pause in einem Block gar nicht da? Dann tippe auf den Block und wähle „Ohne Pause dazwischen“.</p>
-      <div class="dlg-actions">
-        <button value="remove" class="btn danger-text" id="pause-remove">Pause entfernen</button>
-        <button value="reset" class="btn danger-text" id="pause-reset">Tag zurücksetzen</button>
-        <span class="spacer"></span>
-        <button value="cancel" class="btn">Abbrechen</button>
-        <button value="save" class="btn primary">Speichern</button>
-      </div>
-    </form>
-  </dialog>
-
-  <!-- Dialog: Stundenzeit -->
-  <dialog id="dlg-period">
-    <form method="dialog" class="dlg">
-      <h2 id="period-title">Zeit ändern</h2>
-      <div class="row gap">
-        <label style="flex:1">Beginn<input name="start" type="time" required></label>
-        <label style="flex:1">Ende<input name="end" type="time" required></label>
-      </div>
-      <label class="row gap check-label"><input name="shift" type="checkbox" style="width:auto"> Folgende Stunden mitverschieben (Pause danach bleibt gleich)</label>
-      <p class="muted small" id="period-msg"></p>
-      <div class="dlg-actions">
-        <span class="spacer"></span>
-        <button value="cancel" class="btn">Abbrechen</button>
-        <button value="save" class="btn primary">Speichern</button>
-      </div>
-    </form>
-  </dialog>
-
-  <!-- Dialog: Fach-Noten -->
-  <dialog id="dlg-grades">
-    <form method="dialog" class="dlg">
-      <div class="row gap"><span class="subj-tag" id="g-tag"></span><h2 id="g-title">Fach</h2><span class="spacer"></span><b id="g-avg" class="g-avg"></b></div>
-      <p class="motivate" id="g-motivate"></p>
-      <div id="g-chart" class="g-chart"></div>
-      <ul id="g-list" class="g-list"></ul>
-      <div class="g-add">
-        <div class="segmented" id="g-kind">
-          <button type="button" data-kind="schriftlich" class="active">Schriftlich</button>
-          <button type="button" data-kind="muendlich">Mündlich</button>
-        </div>
-        <div class="g-values" id="g-values"></div>
-        <div class="g-meta"><input name="label" placeholder="Wofür? z. B. Klassenarbeit 1 (optional)" autocomplete="off"><label class="g-date-new" title="Wann hast du die Note bekommen?">📅<input name="gdate" type="date"></label></div>
-      </div>
-      <details class="g-calc" id="g-calc">
-        <summary>🎯 Welche Note brauche ich?</summary>
-        <div class="calc-row">
-          <label>Mein Ziel-Schnitt<input type="number" id="calc-target" step="0.1" inputmode="decimal"></label>
-          <label>Nächste Note ist
-            <select id="calc-kind"><option value="schriftlich">schriftlich</option><option value="muendlich">mündlich</option></select>
-          </label>
-        </div>
-        <div class="calc-result" id="calc-result"></div>
-      </details>
-      <details class="g-weight">
-        <summary>Gewichtung für dieses Fach</summary>
-        <div class="weight-row">
-          <span>Schriftlich <b id="gw-s"></b></span>
-          <input type="range" id="g-weight" min="0" max="100" step="5">
-          <span>Mündlich <b id="gw-m"></b></span>
-        </div>
-        <button type="button" class="btn danger-text" id="g-weight-reset">Wie bei allen Fächern</button>
-      </details>
-      <div class="dlg-actions">
-        <span class="spacer"></span>
-        <button value="cancel" class="btn primary">Fertig</button>
-      </div>
-    </form>
-  </dialog>
-
-  <!-- Dialog: Hausaufgabe -->
-  <dialog id="dlg-homework">
-    <form method="dialog" class="dlg">
-      <h2 id="homework-title">Neue Hausaufgabe</h2>
-      <input type="hidden" name="kind" value="">
-      <div class="segmented hw-kind" id="hw-kind">
-        <button type="button" data-kind="">📚 Hausaufgabe</button>
-        <button type="button" data-kind="vortrag">🎤 Vortrag / Referat</button>
-      </div>
-      <label>Fach<input name="subject" list="subject-options" autocomplete="off" placeholder="z. B. Englisch"></label>
-      <div id="hw-subj-chips" class="chip-row"></div>
-      <label><span id="hw-text-label">Aufgabe</span><textarea name="text" rows="3" placeholder="z. B. Buch S. 42, Nr. 3"></textarea></label>
-      <label><span id="hw-due-label">Fällig am</span><input name="due" type="date"></label>
-      <p id="homework-due-hint" class="muted small"></p>
-      <div class="vt-plan" id="vt-plan" hidden>
-        <label class="check-label"><input type="checkbox" name="vtplan" checked style="width:auto"> 🗓 Vorbereitungsplan anlegen</label>
-        <ul class="vt-steps" id="vt-preview"></ul>
-      </div>
-      <label class="check-label cal-check"><input type="checkbox" name="tocal" style="width:auto"> 📅 Auch in meinen Kalender eintragen (mit Erinnerung am Vortag)</label>
-      <div class="dlg-actions">
-        <button value="delete" class="btn danger-text" id="homework-delete">Löschen</button>
-        <span class="spacer"></span>
-        <button value="cancel" class="btn">Abbrechen</button>
-        <button value="save" class="btn primary">Speichern</button>
-      </div>
-    </form>
-  </dialog>
-
-  <!-- Dialog: Termin -->
-  <dialog id="dlg-event">
-    <form method="dialog" class="dlg">
-      <h2 id="event-title">Neuer Test</h2>
-      <label>Art
-        <select name="type">
-          <option value="test">Test</option>
-          <option value="klassenarbeit">Klassenarbeit</option>
-          <option value="klausur">Klausur</option>
-          <option value="referat">Referat</option>
-          <option value="ausflug">Ausflug</option>
-          <option value="sonstiges">Sonstiges</option>
-        </select>
-      </label>
-      <label>Fach<input name="subject" list="subject-options" autocomplete="off" placeholder="z. B. Mathe"></label>
-      <label>Datum<input name="date" type="date"></label>
-      <label>Themen (eins pro Zeile)<textarea name="note" rows="4" placeholder="z. B.&#10;Bruchrechnen&#10;Prozentrechnung"></textarea></label>
-      <label>Titel (optional)<input name="title" autocomplete="off" placeholder="z. B. Vokabeltest Unit 3"></label>
-      <label class="check-label cal-check"><input type="checkbox" name="tocal" style="width:auto"> 📅 Auch in meinen Kalender eintragen (mit Erinnerung am Vortag)</label>
-      <div class="dlg-actions">
-        <button value="delete" class="btn danger-text" id="event-delete">Löschen</button>
-        <span class="spacer"></span>
-        <button value="cancel" class="btn">Abbrechen</button>
-        <button value="save" class="btn primary">Speichern</button>
-      </div>
-    </form>
-  </dialog>
-
-  <!-- Dialog: Fokus-Timer -->
-  <dialog id="dlg-focus" class="focus-dlg">
-    <canvas id="focus-scene" class="focus-scene" aria-hidden="true"></canvas>
-    <form method="dialog" class="focus-ui">
-      <p class="focus-label" id="focus-label">Fokus</p>
-      <div class="focus-ring" id="focus-ring">
-        <svg viewBox="0 0 240 240" aria-hidden="true">
-          <defs><linearGradient id="fr-grad" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#fff"/><stop offset="100%" stop-color="#fff" stop-opacity=".55"/></linearGradient></defs>
-          <circle cx="120" cy="120" r="104" class="fr-track"/>
-          <circle cx="120" cy="120" r="104" class="fr-bar" id="fr-bar" pathLength="1000"/>
-          <circle cx="120" cy="16" r="7" class="fr-head" id="fr-head"/>
-        </svg>
-        <div class="fr-center">
-          <span id="focus-time">25:00</span>
-          <small id="focus-sub">Du schaffst das</small>
-        </div>
-      </div>
-      <p class="focus-reward" id="focus-reward"></p>
-      <div class="sound-row" id="focus-sounds" aria-label="Hintergrund-Geräusch"></div>
-      <div class="focus-actions">
-        <button value="stop" class="btn focus-stop">Abbrechen</button>
-      </div>
-      <div class="focus-done" id="focus-done" hidden><b>🎉 Geschafft!</b><span id="focus-done-text"></span></div>
-    </form>
-  </dialog>
-
-  <!-- Dialog: Test ansehen -->
-  <dialog id="dlg-install" class="ig-dlg">
-    <div class="dlg">
-      <div class="ig-head"><div class="ig-flix flix" id="ig-flix" aria-hidden="true"></div>
-        <div><p class="muted small ig-kicker">So kommt NextClassmate auf deinen Home-Bildschirm</p><h2><span class="ig-num" id="ig-num">1</span> <span id="ig-title"></span></h2></div></div>
-      <div class="ig-stage" id="ig-stage"></div>
-      <p class="ig-text" id="ig-text"></p>
-      <div class="ig-dots" id="ig-dots"></div>
-      <button type="button" class="btn ig-direct" id="ig-direct" hidden>⚡ Direkt installieren</button>
-      <div class="dlg-actions"><button type="button" class="btn" id="ig-later">Später</button><span class="spacer"></span>
-        <button type="button" class="btn" id="ig-back">Zurück</button><button type="button" class="btn primary" id="ig-next">Weiter</button></div>
-    </div>
-  </dialog>
-
-  <dialog id="dlg-notify-ask" class="ig-dlg">
-    <div class="dlg">
-      <div class="ig-head"><div class="ig-flix flix" id="na-flix" aria-hidden="true"></div>
-        <div><h2>Soll ich dich erinnern? 🔔</h2></div></div>
-      <p>Ich kann dir Bescheid sagen, wenn <b>morgen Hausaufgaben fällig</b> sind oder <b>ein Test</b> ansteht. Und am App-Symbol siehst du, wie viele Aufgaben noch offen sind.</p>
-      <div class="na-demo"><img src="icons/icon-192.png" alt="" width="36" height="36"><div><b>NextClassmate</b><span>Morgen: Mathe-Hausaufgabe und Englisch-Test 📚</span></div></div>
-      <div class="na-actions">
-        <button type="button" class="btn primary" id="na-yes">🔔 Ja, Erinnerungen einschalten</button>
-        <div class="row gap"><button type="button" class="btn grow" id="na-later">Später</button><button type="button" class="btn grow" id="na-never">Nie wieder fragen</button></div>
-      </div>
-    </div>
-  </dialog>
-
-  <dialog id="dlg-password">
-    <form method="dialog" class="dlg">
-      <h2>🔑 Passwort ändern</h2>
-      <p class="muted small">Dein Passwort wird nur verschlüsselt gespeichert. Darum kann es niemand anzeigen, auch die App nicht. Du kannst dir aber ein neues geben.</p>
-      <label>Neues Passwort<input name="pw1" type="password" autocomplete="new-password" minlength="8"></label>
-      <label>Nochmal eingeben<input name="pw2" type="password" autocomplete="new-password" minlength="8"></label>
-      <p class="login-error small" id="pw-msg"></p>
-      <div class="dlg-actions"><span class="spacer"></span><button value="cancel" class="btn">Abbrechen</button><button value="save" class="btn primary">Speichern</button></div>
-    </form>
-  </dialog>
-
-  <dialog id="dlg-beta" class="beta-dlg">
-    <form method="dialog" class="dlg">
-      <div class="beta-head"><span class="beta-fox">🦊</span><h2>Willkommen in der Beta! <span class="beta-badge">Beta</span></h2></div>
-      <p>NextClassmate ist noch ganz neu und in der <b>Beta-Phase</b>. Das heißt: Es kann noch Fehler geben, und manches ändert sich noch.</p>
-      <ul class="beta-list">
-        <li>💾 <b>Sichere ab und zu deine Daten:</b> Mit einem Konto passiert das automatisch, sonst unter Einstellungen → Sicherung.</li>
-        <li>🐞 <b>Fehler gefunden oder eine Idee?</b> Unter Einstellungen → „Fehler melden oder Idee schicken“. Jede Meldung hilft!</li>
-        <li>✨ Neue Funktionen kommen regelmäßig dazu.</li>
-      </ul>
-      <div class="dlg-actions"><span class="spacer"></span><button value="ok" class="btn primary">Verstanden, los geht’s!</button></div>
-    </form>
-  </dialog>
-
-  <dialog id="dlg-test-view">
-    <form method="dialog" class="dlg">
-      <div class="row gap"><span class="pill" id="tv-type"></span><span class="spacer"></span><span class="tv-count" id="tv-count"></span></div>
-      <h2 id="tv-title"></h2>
-      <p class="muted small" id="tv-date"></p>
-      <h3 class="mini">Themen</h3>
-      <ul id="tv-topics" class="tv-topics"></ul>
-      <div class="cal-row"><span class="muted small">In den Kalender:</span>
-        <button type="button" class="btn small-btn" id="tv-ics">📅 iPhone/Apple</button>
-        <button type="button" class="btn small-btn" id="tv-gcal">Google</button></div>
-      <div class="dlg-actions">
-        <button value="edit" class="btn">Bearbeiten</button>
-        <span class="spacer"></span>
-        <button value="cancel" class="btn primary">Schließen</button>
-      </div>
-    </form>
-  </dialog>
-
-  <!-- Dialog: Kartenstapel -->
-  <dialog id="dlg-deck">
-    <form method="dialog" class="dlg">
-      <h2 id="deck-dlg-title">Neuer Stapel</h2>
-      <label>Name<input name="name" autocomplete="off" placeholder="z. B. Englisch Unit 3"></label>
-      <label>Fach<input name="subject" list="subject-options" autocomplete="off" placeholder="z. B. Englisch"></label>
-      <div class="row gap">
-        <label class="grow">Vorderseite<input name="front" autocomplete="off" placeholder="Englisch"></label>
-        <label class="grow">Rückseite<input name="back" autocomplete="off" placeholder="Deutsch"></label>
-      </div>
-      <div class="dlg-actions">
-        <button value="delete" class="btn danger-text" id="deck-delete">Löschen</button>
-        <span class="spacer"></span>
-        <button value="cancel" class="btn">Abbrechen</button>
-        <button value="save" class="btn primary">Speichern</button>
-      </div>
-    </form>
-  </dialog>
-
-  <!-- Dialog: Karten hinzufügen (Foto, Liste, prüfen) -->
-  <dialog id="dlg-import" class="wide">
-    <form method="dialog" class="dlg">
-      <h2 id="imp-title">Karten hinzufügen</h2>
-      <div id="imp-start">
-        <div class="imp-choices">
-          <button type="button" class="imp-choice" id="imp-photo-btn"><span class="ic">📷</span><b>Foto einer Vokabelseite</b><span class="small muted">Gedruckte Listen klappen am besten</span></button>
-          <button type="button" class="imp-choice" id="imp-paste-btn"><span class="ic">📋</span><b>Liste einfügen</b><span class="small muted">z. B. aus einer Nachricht kopiert</span></button>
-          <button type="button" class="imp-choice" id="imp-one-btn"><span class="ic">✎</span><b>Einzeln eintippen</b><span class="small muted">Karte für Karte</span></button>
-        </div>
-        <label class="imp-lang">Sprache der Vokabeln
-          <select id="imp-lang">
-            <option value="eng">Englisch</option>
-            <option value="fra">Französisch</option>
-            <option value="lat">Latein</option>
-            <option value="spa">Spanisch</option>
-            <option value="deu">nur Deutsch</option>
-          </select>
-        </label>
-        <input type="file" id="imp-file" accept="image/*" hidden>
-      </div>
-      <div id="imp-paste" hidden>
-        <p class="muted small">Eine Vokabel pro Zeile. Trenne die Seiten mit Bindestrich, Gleichheitszeichen, Doppelpunkt oder Tab, z. B. <b>apple - Apfel</b>.</p>
-        <textarea id="imp-text" rows="8" placeholder="apple - Apfel&#10;house = Haus&#10;to run: rennen"></textarea>
-      </div>
-      <div id="imp-progress" hidden>
-        <img id="imp-preview" class="imp-preview" alt="">
-        <p id="imp-status" class="center">Lese Foto …</p>
-        <div class="q-bar"><span id="imp-bar" style="width:0%"></span></div>
-        <p class="muted small center">Beim ersten Mal lädt die Texterkennung kurz (einige MB).</p>
-      </div>
-      <div id="imp-review" hidden>
-        <p class="muted small" id="imp-hint"></p>
-        <div class="imp-head"><span id="imp-front-h">Vorderseite</span><span id="imp-back-h">Rückseite</span><span></span></div>
-        <div id="imp-rows" class="imp-rows"></div>
-        <div class="row gap wrap">
-          <button type="button" class="btn" id="imp-add-row">＋ Zeile</button>
-          <button type="button" class="btn" id="imp-swap">⇄ Seiten tauschen</button>
-        </div>
-      </div>
-      <div class="dlg-actions">
-        <button value="back" class="btn" id="imp-back" hidden>Zurück</button>
-        <span class="spacer"></span>
-        <button value="cancel" class="btn">Abbrechen</button>
-        <button value="next" class="btn primary" id="imp-next" hidden>Weiter</button>
-        <button value="import" class="btn primary" id="imp-save" hidden>Speichern</button>
-      </div>
-    </form>
-  </dialog>
-
-  <!-- Dialog: Lernen -->
-  <dialog id="dlg-learn" class="learn-dlg">
-    <form method="dialog" class="dlg">
-      <div class="row gap">
-        <b id="learn-deck"></b><span class="spacer"></span>
-        <span class="muted small" id="learn-count"></span>
-        <button value="cancel" class="btn" aria-label="Beenden">✕</button>
-      </div>
-      <div class="q-bar"><span id="learn-bar" style="width:0%"></span></div>
-      <div id="learn-stage"></div>
-    </form>
-  </dialog>
-
-  <!-- Dialog: Ausfall / Vertretung -->
-  <dialog id="dlg-change">
-    <form method="dialog" class="dlg">
-      <h2 id="chg-title">Stunde ändern</h2>
-      <p class="muted small" id="chg-sub"></p>
-      <div class="segmented" id="chg-type">
-        <button type="button" data-type="">Normal</button>
-        <button type="button" data-type="ausfall">Fällt aus</button>
-        <button type="button" data-type="vertretung">Vertretung</button>
-      </div>
-      <div id="chg-fields">
-        <label>Fach (falls anders)<input name="subject" list="subject-options" autocomplete="off"></label>
-        <div class="row gap">
-          <label class="grow">Lehrer/in<input name="teacher" autocomplete="off"></label>
-          <label class="grow">Raum<input name="room" autocomplete="off"></label>
-        </div>
-      </div>
-      <label>Notiz (optional)<input name="note" autocomplete="off" placeholder="z. B. Aufgaben in der Bibliothek"></label>
-      <label class="check-label" id="chg-class-wrap" hidden><input type="checkbox" name="forClass" checked> Für die ganze Klasse teilen 👥</label>
-      <div class="dlg-actions">
-        <span class="spacer"></span>
-        <button value="cancel" class="btn">Abbrechen</button>
-        <button value="save" class="btn primary">Speichern</button>
-      </div>
-    </form>
-  </dialog>
-
-  <!-- Dialog: Melden -->
-  <dialog id="dlg-report">
-    <form method="dialog" class="dlg">
-      <h2>Beitrag melden</h2>
-      <p class="muted small">Was stimmt nicht? Die Meldung geht an den Admin der App, der Beitrag und Verfasser prüft.</p>
-      <div id="report-reasons" class="report-reasons"></div>
-      <label>Noch etwas dazu? (optional)<input name="note" autocomplete="off"></label>
-      <div class="dlg-actions">
-        <span class="spacer"></span>
-        <button value="cancel" class="btn">Abbrechen</button>
-        <button value="save" class="btn primary">Melden</button>
-      </div>
-    </form>
-  </dialog>
-
-  <!-- Dialog: Sicherungscode -->
-  <dialog id="dlg-backup">
-    <form method="dialog" class="dlg">
-      <h2 id="backup-title">Sicherungscode</h2>
-      <p id="backup-text" class="muted small"></p>
-      <textarea name="code" rows="6" spellcheck="false" autocapitalize="off" autocorrect="off" class="mono"></textarea>
-      <p id="backup-msg" class="small"></p>
-      <div class="dlg-actions">
-        <button value="cancel" class="btn">Schließen</button>
-        <span class="spacer"></span>
-        <button value="copy" class="btn primary" id="backup-copy">Kopieren</button>
-        <button value="import" class="btn primary" id="backup-import">Wiederherstellen</button>
-      </div>
-    </form>
-  </dialog>
-
-  <dialog id="dlg-sync">
-    <form method="dialog" class="dlg">
-      <h2>Welche Daten behalten?</h2>
-      <p class="muted small">Auf diesem Gerät und in deinem Konto sind unterschiedliche Daten gespeichert. Welche sollen ab jetzt auf allen Geräten gelten?</p>
-      <p class="small" id="sync-compare"></p>
-      <div class="dlg-actions col">
-        <button value="server" class="btn primary">Daten aus meinem Konto laden</button>
-        <button value="local" class="btn">Daten von diesem Gerät behalten</button>
-      </div>
-    </form>
-  </dialog>
-
-  <datalist id="subject-options"></datalist>
-  <div id="toast" role="status" aria-live="polite"></div>
-
-  <script src="config.js?v=2.98"></script>
-  <script src="app.js?v=2.98"></script>
-  <script src="calc.js?v=2.98"></script>
-  <script src="calc2.js?v=2.98"></script>
-  <script src="music.js?v=2.98"></script>
-  <script src="music2.js?v=2.98"></script>
-  <script src="music3.js?v=2.98"></script>
-  <script src="mathsprint.js?v=2.98"></script>
-  <script src="geo-data.js?v=2.98"></script>
-  <script src="faecher.js?v=2.98"></script>
-  <script src="lernspiele.js?v=2.98"></script>
-  <script src="faecher2.js?v=2.98"></script>
-  <script src="englisch2.js?v=2.98"></script>
-  <script src="chemie.js?v=2.98"></script>
-  <script src="chemie2.js?v=2.98"></script>
-  <script src="bio2.js?v=2.98"></script>
-  <script src="bio3.js?v=2.98"></script>
-  <script src="mathe3.js?v=2.98"></script>
-  <script src="mathe4.js?v=2.98"></script>
-  <script src="deutsch3.js?v=2.98"></script>
-  <script src="faecher3.js?v=2.98"></script>
-  <script src="physik.js?v=2.98"></script>
-  <script src="faecher4.js?v=2.98"></script>
-  <script src="faecher5.js?v=2.98"></script>
-  <script src="faecher6.js?v=2.98"></script>
-  <script src="faecher7.js?v=2.98"></script>
-  <script src="spiele.js?v=2.98"></script>
-  <script src="geo-world.js?v=2.98"></script>
-  <script src="geo.js?v=2.98"></script>
-  <script src="geo2.js?v=2.98"></script>
-  <script src="mascot.js?v=2.98"></script>
-  <script src="flix2.js?v=2.98"></script>
-  <script src="tages.js?v=2.98"></script>
-  <script src="retention.js?v=2.98"></script>
+  async function umzugscode() {
+    const d = daten();
+    if (konto()) { delete d['schulplaner.auth']; delete d['schulplaner.sync']; } // keine Anmeldedaten in die Zwischenablage
+    let bytes = new TextEncoder().encode(JSON.stringify(d)), art = 'NC0.';
+    if ('CompressionStream' in window) {
+      try {
+        bytes = new Uint8Array(await new Response(new Blob([bytes]).stream().pipeThrough(new CompressionStream('deflate-raw'))).arrayBuffer());
+        art = 'NC1.';
+      } catch (e) { /* unkomprimiert */ }
+    }
+    let s = '';
+    for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+    return art + btoa(s);
+  }
+  // Vorab bauen: iOS erlaubt Kopieren nur direkt beim Tippen
+  let code = '';
+  umzugscode().then((c) => { code = c; });
+  $('kopieren').addEventListener('click', async () => {
+    if (!code) code = await umzugscode();
+    try { await navigator.clipboard.writeText(code); $('kopiert').textContent = 'Kopiert ✓'; }
+    catch (e) {
+      $('code').hidden = false; $('code').value = code; $('code').focus(); $('code').select();
+      $('kopiert').textContent = 'Markiere den ganzen Code und kopiere ihn.';
+    }
+  });
+})();
+</script>
 </body>
 </html>
