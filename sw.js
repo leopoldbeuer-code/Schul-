@@ -67,10 +67,14 @@ self.addEventListener('fetch', (e) => {
   if (req.mode === 'navigate') {
     // no-cache: Browser fragt immer beim Server nach, ob es eine neue Version gibt
     e.respondWith(fetch(req.url, { cache: 'no-cache', credentials: 'same-origin' }).then((res) => {
-      const copy = res.clone();
-      caches.open(CACHE).then((c) => c.put('./index.html', copy));
+      // Nur die App selbst als Startseite merken, nicht andere Seiten wie info/ oder rechtliches.html
+      const base = new URL('./', self.location).pathname;
+      if (res.ok && (url.pathname === base || url.pathname === `${base}index.html`)) {
+        const copy = res.clone();
+        caches.open(CACHE).then((c) => c.put('./index.html', copy));
+      }
       return res;
-    }).catch(() => caches.match('./index.html')));
+    }).catch(() => caches.match(req).then((hit) => hit || caches.match('./index.html'))));
     return;
   }
   // Alles andere (CSS, JS, Bilder, Texterkennung): gespeicherte Version, sonst Netz und merken
