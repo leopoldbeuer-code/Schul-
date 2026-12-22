@@ -14,12 +14,17 @@
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <script>
-    /* Ohne gespeicherte Daten oder nach dem Umzug: sofort zur neuen Adresse */
+    /* Installierte App: läuft hier weiter (siehe sw.js). Im Browser: mit gespeicherten Daten die Umzugsseite zeigen,
+       sonst oder nach dem Umzug sofort zur neuen Adresse */
     const NEU = 'https://nextclassmate.github.io';
-    const rest = location.search + location.hash;
+    const frage = new URLSearchParams(location.search);
+    frage.delete('umzug');
+    const rest = (String(frage) && '?' + frage) + location.hash;
     const lies = (k) => { try { return localStorage.getItem(k); } catch (e) { return null; } };
     const zuTun = !lies('umzug.fertig') && !!(lies('schulplaner.v1') || lies('schulplaner.auth'));
-    if (!zuTun) location.replace(NEU + '/' + rest);
+    const installiert = navigator.standalone === true || matchMedia('(display-mode: standalone)').matches;
+    const weiterHier = installiert && !lies('umzug.fertig') && !new URLSearchParams(location.search).has('umzug');
+    if (!weiterHier && !zuTun) location.replace(NEU + '/' + rest);
   </script>
   <noscript><meta http-equiv="refresh" content="0; url=https://nextclassmate.github.io/"></noscript>
   <style>
@@ -43,25 +48,30 @@
   </style>
 </head>
 <body>
+<main id="laden" hidden>
+  <img src="icons/icon-192.png" alt="" width="64" height="64">
+  <h1>NextClassmate wird aktualisiert</h1>
+  <p role="status">Einen Moment, gleich geht es weiter. Deine Daten bleiben da.</p>
+</main>
 <main id="seite" hidden>
   <img src="icons/icon-192.png" alt="" width="64" height="64">
   <h1 id="titel">NextClassmate ist umgezogen</h1>
 
   <section id="browser" hidden>
-    <p>Die neue Adresse ist <b>nextclassmate.github.io</b>. Nimm deinen Stundenplan, deine Noten und alles andere mit.</p>
+    <p>Die neue Adresse ist <a href="https://nextclassmate.github.io/" target="_blank" rel="noopener"><b>nextclassmate.github.io</b></a>. Nimm deinen Stundenplan, deine Noten und alles andere mit.</p>
     <button class="btn" id="los">Mit meinen Daten umziehen</button>
     <p id="status" class="muted" role="status">Deine Daten gehen direkt von diesem Tab in den neuen, ohne Server.</p>
   </section>
 
   <section id="ios" hidden>
-    <p>Die neue Adresse ist <b>nextclassmate.github.io</b>. Dafür brauchst du ein neues App-Symbol. Lösch das alte erst, wenn in der neuen App alles da ist.</p>
+    <p>Die neue Adresse ist <a href="https://nextclassmate.github.io/" target="_blank" rel="noopener"><b>nextclassmate.github.io</b></a>. Dafür brauchst du ein neues App-Symbol. Lösch das alte erst, wenn in der neuen App alles da ist.</p>
     <ol id="ios-code">
       <li>Tippe unten auf „Daten kopieren“.</li>
-      <li>Öffne in Safari <b>nextclassmate.github.io</b> und wähle „Teilen“, dann „Zum Home-Bildschirm“.</li>
+      <li>Öffne <a href="https://nextclassmate.github.io/" target="_blank" rel="noopener"><b>nextclassmate.github.io</b></a> in Safari und wähle „Teilen“, dann „Zum Home-Bildschirm“.</li>
       <li>Öffne die neue App, tippe auf „Daten von der alten Adresse holen“ und füge den Code ein.</li>
     </ol>
     <ol id="ios-konto" hidden>
-      <li>Öffne in Safari <b>nextclassmate.github.io</b> und wähle „Teilen“, dann „Zum Home-Bildschirm“.</li>
+      <li>Öffne <a href="https://nextclassmate.github.io/" target="_blank" rel="noopener"><b>nextclassmate.github.io</b></a> in Safari und wähle „Teilen“, dann „Zum Home-Bildschirm“.</li>
       <li>Öffne die neue App und melde dich mit deinem Konto an. Deine Daten kommen von dort.</li>
     </ol>
   </section>
@@ -73,7 +83,7 @@
 
   <details id="hand">
     <summary>Klappt nicht? Daten mit Code mitnehmen</summary>
-    <p class="muted">Kopiere den Code und füge ihn auf nextclassmate.github.io/umzug.html ein. Schick ihn niemandem, denn er enthält deine Noten. Mit Konto meldest du dich dort danach neu an.</p>
+    <p class="muted">Kopiere den Code und füge ihn auf <a href="https://nextclassmate.github.io/umzug.html" target="_blank" rel="noopener">nextclassmate.github.io/umzug.html</a> ein. Schick ihn niemandem, denn er enthält deine Noten. Mit Konto meldest du dich dort danach neu an.</p>
     <button class="btn second" id="kopieren">Daten kopieren</button>
     <p id="kopiert" class="muted" role="status"></p>
     <textarea id="code" readonly hidden aria-label="Dein Umzugscode"></textarea>
@@ -81,7 +91,33 @@
   <p class="muted"><a href="https://nextclassmate.github.io/rechtliches.html#impressum">Impressum</a> · <a href="https://nextclassmate.github.io/rechtliches.html#datenschutz">Datenschutz</a></p>
 </main>
 <script>
-if (zuTun) (() => {
+// Installierte App: neuen Service Worker abwarten, dann neu laden. Ab da liefert er die App unter dieser Adresse aus.
+async function hierWeiter() {
+  document.getElementById('laden').hidden = false;
+  const sw = navigator.serviceWorker, pause = (ms) => new Promise((r) => setTimeout(r, ms));
+  const bereit = () => fetch('nc-bereit', { cache: 'no-store' }).then((r) => r.ok, () => false);
+  const reg = await sw.register('sw.js', { updateViaCache: 'none' });
+  await reg.update().catch(() => {});
+  // Nur zuschauen und nichts laden: Anfragen halten den alten Service Worker wach, dann übernimmt der neue nicht
+  const neu = reg.installing || reg.waiting || reg.active;
+  for (let i = 0; i < 100 && neu.state !== 'activated' && neu.state !== 'redundant'; i++) await pause(200);
+  for (let i = 0; i < 5; i++) {
+    if (await bereit()) { location.reload(); return; }
+    await pause(400);
+  }
+  // Der alte lässt nicht los: einmal abmelden und frisch starten. Gespeicherte Daten bleiben davon unberührt
+  if (sessionStorage.getItem('nc.neustart')) throw new Error('Service Worker nicht aktiv');
+  sessionStorage.setItem('nc.neustart', '1');
+  await reg.unregister();
+  location.reload();
+}
+if (weiterHier) hierWeiter().catch(() => {
+  document.getElementById('laden').hidden = true;
+  if (zuTun) umzugZeigen(); else location.replace(NEU + '/' + rest);
+});
+else if (zuTun) umzugZeigen();
+
+function umzugZeigen() {
   const $ = (id) => document.getElementById(id);
   const konto = () => { try { return JSON.parse(localStorage.getItem('schulplaner.auth'))?.mode === 'account'; } catch (e) { return false; } };
   const daten = () => Object.fromEntries(Object.keys(localStorage).filter((k) => k.startsWith('schulplaner.')).map((k) => [k, localStorage.getItem(k)]));
@@ -146,7 +182,7 @@ if (zuTun) (() => {
       $('kopiert').textContent = 'Markiere den ganzen Code und kopiere ihn.';
     }
   });
-})();
+}
 </script>
 </body>
 </html>
