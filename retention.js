@@ -9,18 +9,24 @@ const ncDevice = () => {
   if (!d) { d = (crypto.randomUUID ? crypto.randomUUID() : `${Date.now().toString(36)}${Math.random().toString(36).slice(2)}`).slice(0, 36); localStorage.setItem('schulplaner.device', d); }
   return d;
 };
-// Ab 16 an (abschaltbar), unter 16 nur, wenn man es selbst einschaltet
-const ncStatsOn = () => { const v = localStorage.getItem('schulplaner.noStats'); if (v === '1') return false; if (v === '0') return true; return !(typeof isUnder16 === 'function' && isUnder16()); };
+// Nutzungsstatistik nur mit Einwilligung (§ 25 TDDDG: die Geräte-Nummer wird auf dem Gerät gespeichert).
+// Unter 16 wird nie etwas gesendet (accountsOn() ist dann aus).
+const ncStatsOn = () => localStorage.getItem('schulplaner.noStats') === '0' && !(typeof isUnder16 === 'function' && isUnder16());
+// Ohne Einwilligung: nur Absturzberichte und selbst abgeschicktes Feedback, mit einer Sitzungs-Nummer,
+// die nur im Arbeitsspeicher liegt und beim Schließen der App verschwindet.
+const ncSession = (crypto.randomUUID ? crypto.randomUUID() : `${Date.now().toString(36)}${Math.random().toString(36).slice(2)}`).slice(0, 36);
+// Alte Geräte-Nummern ohne Einwilligung (aus Versionen vor 2.99) entfernen
+if (!ncStatsOn()) localStorage.removeItem('schulplaner.device');
 const ncQ = []; let ncOff = false;
-function ncTrack(k, n) {
-  if (!ncStatsOn()) return;
+function ncTrack(k, n, force) {
+  if (!ncStatsOn() && !force) return;
   ncQ.push({ k, n: n == null ? null : String(n).slice(0, 300), v: NC_VER, w: typeof currentView === 'string' ? currentView : '' });
   clearTimeout(ncTrack.t); ncTrack.t = setTimeout(ncFlush, 5000);
 }
 async function ncFlush() {
   if (!ncQ.length || ncOff || typeof sb !== 'function' || typeof accountsOn !== 'function' || !accountsOn() || !navigator.onLine) return;
   const batch = ncQ.splice(0, 40);
-  try { await sb('/rest/v1/rpc/log_events', { method: 'POST', body: { pdevice: ncDevice(), pevents: batch }, keepalive: true }); }
+  try { await sb('/rest/v1/rpc/log_events', { method: 'POST', body: { pdevice: ncStatsOn() ? ncDevice() : `s-${ncSession}`, pevents: batch }, keepalive: true }); }
   catch (e) { if (e.status === 404 || e.code === 'PGRST202') ncOff = true; else if (ncQ.length < 100) ncQ.unshift(...batch.slice(0, 20)); }
 }
 addEventListener('pagehide', ncFlush);
@@ -32,7 +38,7 @@ function ncCrash(msg, src) {
   let list = []; try { list = JSON.parse(localStorage.getItem('schulplaner.crashes')) || []; } catch (e) { list = []; }
   list.unshift({ at: new Date().toISOString(), msg: String(msg).slice(0, 200), src: String(src || '').slice(0, 120), v: NC_VER, view: typeof currentView === 'string' ? currentView : '' });
   localStorage.setItem('schulplaner.crashes', JSON.stringify(list.slice(0, 20)));
-  ncTrack('crash', `${String(msg).slice(0, 200)} @ ${src || ''}`);
+  ncTrack('crash', `${String(msg).slice(0, 200)} @ ${src || ''}`, true);
   if (!ncCrash.shown && typeof toast === 'function') { ncCrash.shown = true; toast('Hoppla, da hat etwas nicht geklappt 🦊 Deine Daten sind sicher. Wenn etwas hängt, lade die Seite neu.'); }
 }
 addEventListener('error', (e) => { if (!e.message || /ResizeObserver loop/.test(e.message)) return; ncCrash(e.message, `${(e.filename || '').split('/').pop().split('?')[0]}:${e.lineno}`); });
@@ -110,6 +116,22 @@ function ncWin(reason) {
   const wins = Number(localStorage.getItem('schulplaner.wins') || 0) + 1; localStorage.setItem('schulplaner.wins', String(wins));
   const r = localStorage.getItem('schulplaner.rated');
   if (!r || (r === 'later' && wins >= 6 && !localStorage.getItem('schulplaner.rated2'))) setTimeout(ncAskRating, 3200);
+  else if (wins >= 3 && localStorage.getItem('schulplaner.noStats') == null) setTimeout(ncAskStats, 3200);
+}
+// Einmal freundlich fragen, ob man die Nutzungsstatistik teilen möchte (Einwilligung, Standard: aus)
+function ncAskStats() {
+  if (localStorage.getItem('schulplaner.noStats') != null || !ncCanSend()) return;
+  if (ncBusy()) { clearTimeout(ncAskStats.t); ncAskStats.t = setTimeout(ncAskStats, 15000); return; }
+  const dlg = el('dialog', { class: 'nc-sheet' });
+  const answer = (yes) => { localStorage.setItem('schulplaner.noStats', yes ? '0' : '1'); if (yes) toast?.('Danke, das hilft uns sehr 💜'); dlg.close(); };
+  dlg.append(el('div', { class: 'nc-sheet-in' },
+    el('div', { class: 'nc-grab', 'aria-hidden': 'true' }), el('div', { class: 'nc-big' }, '📊'), el('h2', {}, 'Hilfst du uns, die App besser zu machen?'),
+    el('p', { class: 'muted small' }, 'Dann schickt NextClassmate, welche Bereiche und Schritte du nutzt, zusammen mit einer zufälligen Geräte-Nummer an unseren Server in der EU. Ohne Namen, ohne Hausaufgaben, Noten oder andere Inhalte. Das ist freiwillig und lässt sich in den Einstellungen unter „App verbessern“ jederzeit abschalten. ',
+      el('a', { href: 'rechtliches.html#datenschutz', target: '_blank', rel: 'noopener' }, 'Mehr dazu')),
+    el('div', { class: 'row gap' }, el('button', { class: 'btn grow', onclick: () => answer(false) }, 'Nein, danke'), el('button', { class: 'btn grow', onclick: () => answer(true) }, 'Ja, gerne'))));
+  dlg.addEventListener('cancel', (e) => e.preventDefault());
+  dlg.addEventListener('close', () => setTimeout(() => dlg.remove(), 300));
+  document.body.append(dlg); dlg.showModal();
 }
 if (typeof earnTrophy === 'function') { const orig = earnTrophy; earnTrophy = function (n, reason) { const got = orig(n, reason); if (got > 0) ncWin(reason); return got; }; }
 
@@ -134,22 +156,22 @@ function ncAskRating() {
 }
 
 /* ---------- Feedback in der App (anonym), E-Mail bleibt als Alternative ---------- */
+const ncCanSend = () => typeof accountsOn === 'function' && accountsOn();
 function ncFeedbackForm(dlg, mood, onDone) {
   const ta = el('textarea', { rows: 4, maxlength: 280, placeholder: mood === 'bug' ? 'Was ist passiert? Wo hast du getippt?' : 'Was sollen wir besser machen? Was fehlt dir?', class: 'nc-ta' });
   const withCrash = el('input', { type: 'checkbox', checked: true, id: 'nc-crash' });
   dlg.replaceChildren(el('div', { class: 'nc-sheet-in' },
     el('div', { class: 'nc-grab', 'aria-hidden': 'true' }), el('h2', {}, mood === 'bug' ? '🐞 Fehler melden' : '💬 Dein Feedback'),
-    el('p', { class: 'muted small' }, 'Anonym: Wir sehen keinen Namen. Bitte schreib keine persönlichen Daten hinein.'),
+    el('p', { class: 'muted small' }, ncCanSend() ? 'Ohne Namen: Wir sehen nicht, wer es geschickt hat. Bitte schreib keine persönlichen Daten hinein.' : 'Schreib uns einfach eine E-Mail. Dein E-Mail-Programm öffnet sich mit deinem Text.'),
     ta, el('label', { class: 'nc-check' }, withCrash, ' Technische Infos mitschicken (Version, letzte Fehlermeldung)'),
     el('div', { class: 'row gap' },
-      el('button', { class: 'btn primary grow', onclick: () => {
+      ncCanSend() && el('button', { class: 'btn primary grow', onclick: () => {
         const txt = ta.value.trim(); if (!txt) { ta.focus(); toast?.('Schreib kurz, was dir auffällt 🙂'); return; }
         let crash = ''; if (withCrash.checked) { try { const c = (JSON.parse(localStorage.getItem('schulplaner.crashes')) || [])[0]; if (c) crash = ` | Fehler: ${c.msg} @ ${c.src}`; } catch (e) { /* egal */ } }
-        const before = localStorage.getItem('schulplaner.noStats'); localStorage.setItem('schulplaner.noStats', '0');
-        ncTrack('feedback', `${mood}: ${txt}${crash}`.slice(0, 300)); ncFlush(); if (before == null) localStorage.removeItem('schulplaner.noStats'); else localStorage.setItem('schulplaner.noStats', before);
+        ncTrack('feedback', `${mood}: ${txt}${crash}`.slice(0, 300), true); ncFlush();
         toast?.('Danke! Dein Feedback ist angekommen 💜'); onDone();
       } }, 'Abschicken'),
-      el('button', { class: 'btn', onclick: () => { const body = `${ta.value}\n\n---\nVersion: ${NC_VER}\nGerät: ${navigator.userAgent}`; location.href = `mailto:leopold.beuer@icloud.com?subject=${encodeURIComponent('NextClassmate: Feedback')}&body=${encodeURIComponent(body)}`; onDone(); } }, 'Per E-Mail')),
+      el('button', { class: ncCanSend() ? 'btn' : 'btn primary grow', onclick: () => { const body = `${ta.value}\n\n---\nVersion: ${NC_VER}\nGerät: ${navigator.userAgent}`; location.href = `mailto:leopold.beuer@icloud.com?subject=${encodeURIComponent('NextClassmate: Feedback')}&body=${encodeURIComponent(body)}`; onDone(); } }, 'Per E-Mail')),
     el('button', { class: 'btn nc-later', onclick: onDone }, 'Abbrechen')));
   setTimeout(() => ta.focus(), 100);
 }
@@ -166,9 +188,11 @@ function ncOpenFeedback(mood = 'idea') {
   // Statistik abschalten können (Einstellungen)
   const legal = document.getElementById('legal-card');
   if (legal) {
-    const cb = el('input', { type: 'checkbox', checked: ncStatsOn(), onchange: (e) => { if (e.target.checked) localStorage.setItem('schulplaner.noStats', '0'); else localStorage.setItem('schulplaner.noStats', '1'); toast?.(e.target.checked ? 'Danke, das hilft uns, die App besser zu machen 💜' : 'Okay, es wird nichts mehr gesendet.'); } });
+    const young = typeof isUnder16 === 'function' && isUnder16();
+    const cb = el('input', { type: 'checkbox', checked: ncStatsOn(), disabled: young, onchange: (e) => { if (e.target.checked) localStorage.setItem('schulplaner.noStats', '0'); else { localStorage.setItem('schulplaner.noStats', '1'); localStorage.removeItem('schulplaner.device'); } toast?.(e.target.checked ? 'Danke, das hilft uns, die App besser zu machen 💜' : 'Okay, die Nutzungsstatistik ist aus.'); } });
     legal.after(el('div', { class: 'card' }, el('h2', {}, '📊 App verbessern'),
-      el('label', { class: 'nc-check' }, cb, ' Anonym mithelfen: Absturzberichte und welche Schritte genutzt werden. Ohne Namen, ohne Inhalte.'),
+      el('label', { class: 'nc-check' }, cb, young ? ' Unter 16 wird keine Nutzungsstatistik gesendet.' : ' Nutzungsstatistik teilen: welche Bereiche und Schritte genutzt werden, mit einer zufälligen Geräte-Nummer. Ohne Namen, ohne Inhalte. Freiwillig, jederzeit abschaltbar.'),
+      el('p', { class: 'muted small' }, 'Absturzberichte (Fehlermeldung, Datei, App-Version) werden ab 16 ohne Geräte-Nummer gesendet, damit wir Fehler beheben können. ', el('a', { href: 'rechtliches.html#datenschutz', target: '_blank', rel: 'noopener' }, 'Mehr dazu')),
       el('button', { class: 'btn', onclick: () => ncOpenFeedback('bug') }, '🐞 Fehler melden')));
   }
 })();
