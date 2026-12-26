@@ -20,17 +20,29 @@ const WEICHE = `<script>(function () {
 const holen = (url, frisch) => fetch(url, { mode: 'cors', credentials: 'omit', cache: frisch ? 'no-cache' : 'default' });
 const dateien = (html) => [...new Set([...html.matchAll(/(?:src|href)="([\w./-]+\.(?:js|css|png|webmanifest)(?:\?v=[\w.]+)?)"/g)].map((m) => new URL(m[1], NEU).href))];
 
+// Lernzettel, Rechner, Bilder und Schriften stehen nicht in der Startseite, sondern in der Offline-Liste der neuen Adresse
+async function offlineListe() {
+  const r = await holen(`${NEU}sw.js`, true);
+  if (!r.ok) throw new Error(r.status);
+  const m = (await r.text()).match(/const SHELL = \[([\s\S]*?)\];/);
+  if (!m) throw new Error('Offline-Liste fehlt');
+  return [...m[1].matchAll(/'\.\/([^']+)'/g)].map((x) => new URL(x[1], NEU).href).filter((u) => u !== START);
+}
+
 // Startseite merken. Bei einer neuen Version: alte Dateien löschen und die neuen für offline laden
 async function merkeStart(res) {
   const c = await caches.open(CACHE);
   const html = await res.clone().text();
-  const alt = await c.match(START);
-  const liste = dateien(html);
   await c.put(START, res);
-  if (alt && (await alt.text()) === html) return;
-  for (const k of await c.keys()) if (new URL(k.url).search.startsWith('?v=') && !liste.includes(k.url)) await c.delete(k);
+  let mehr = null;
+  try { mehr = await offlineListe(); } catch (x) { /* beim nächsten Start nochmal */ }
+  const liste = [...new Set([...dateien(html), ...(mehr || [])])];
+  // Ohne vollständige Liste nichts löschen, sonst fehlt offline der Rechner
+  if (mehr) for (const k of await c.keys()) if (new URL(k.url).search.startsWith('?v=') && !liste.includes(k.url)) await c.delete(k);
+  // Bei jedem Start nachsehen, ob etwas fehlt: Ein abgebrochener Download wird so nachgeholt
+  const da = new Set((await c.keys()).map((k) => k.url));
   await Promise.allSettled(liste.map(async (u) => {
-    if (await c.match(u)) return;
+    if (da.has(u)) return;
     const r = await holen(u);
     if (r.ok) await c.put(u, r);
   }));
