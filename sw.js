@@ -1,8 +1,8 @@
-// NextClassmate ist nach https://nextclassmate.github.io/ umgezogen.
+// NextClassmate ist nach https://nextclassmate.de/ umgezogen.
 // Schon installierte Apps (Homescreen) laufen unter dieser alten Adresse weiter: Dieser Service Worker holt
 // jede Datei von der neuen Adresse und liefert sie hier aus. So bleiben Symbol und gespeicherte Daten erhalten,
 // und neue Versionen kommen automatisch. Im Browser leitet das eingefügte Skript zur neuen Adresse weiter.
-const NEU = 'https://nextclassmate.github.io/';
+const NEU = 'https://nextclassmate.de/';
 const CACHE = 'nc-alt-1';
 const BASIS = new URL('./', self.location).pathname;
 const START = `${NEU}index.html`;

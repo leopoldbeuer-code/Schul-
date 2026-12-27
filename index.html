@@ -4,11 +4,11 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>NextClassmate ist umgezogen</title>
-  <meta name="description" content="NextClassmate hat eine neue Adresse: nextclassmate.github.io">
+  <meta name="description" content="NextClassmate hat eine neue Adresse: nextclassmate.de">
   <meta property="og:title" content="NextClassmate – Your smartest classmate.">
-  <meta property="og:url" content="https://nextclassmate.github.io/">
-  <meta property="og:image" content="https://nextclassmate.github.io/og2.jpg">
-  <link rel="canonical" href="https://nextclassmate.github.io/">
+  <meta property="og:url" content="https://nextclassmate.de/">
+  <meta property="og:image" content="https://nextclassmate.de/og2.jpg">
+  <link rel="canonical" href="https://nextclassmate.de/">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icons/icon-192.png" type="image/png">
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -16,7 +16,7 @@
   <script>
     /* Installierte App: läuft hier weiter (siehe sw.js). Im Browser: mit gespeicherten Daten die Umzugsseite zeigen,
        sonst oder nach dem Umzug sofort zur neuen Adresse */
-    const NEU = 'https://nextclassmate.github.io';
+    const NEU = 'https://nextclassmate.de';
     const frage = new URLSearchParams(location.search);
     frage.delete('umzug');
     const rest = (String(frage) && '?' + frage) + location.hash;
@@ -26,7 +26,7 @@
     const weiterHier = installiert && !lies('umzug.fertig') && !new URLSearchParams(location.search).has('umzug');
     if (!weiterHier && !zuTun) location.replace(NEU + '/' + rest);
   </script>
-  <noscript><meta http-equiv="refresh" content="0; url=https://nextclassmate.github.io/"></noscript>
+  <noscript><meta http-equiv="refresh" content="0; url=https://nextclassmate.de/"></noscript>
   <style>
     :root { color-scheme: light dark; --bg: #f5f3ff; --card: #fff; --text: #1f1a33; --muted: #5f5876; --line: #ddd6f5; --accent: #6d4ee6; --err: #b3261e; }
     @media (prefers-color-scheme: dark) { :root { --bg: #15121f; --card: #211c30; --text: #f3f0ff; --muted: #b5adcc; --line: #3a3350; --err: #ffb4ab; } }
@@ -58,37 +58,37 @@
   <h1 id="titel">NextClassmate ist umgezogen</h1>
 
   <section id="browser" hidden>
-    <p>Die neue Adresse ist <a href="https://nextclassmate.github.io/" target="_blank" rel="noopener"><b>nextclassmate.github.io</b></a>. Nimm deinen Stundenplan, deine Noten und alles andere mit.</p>
+    <p>Die neue Adresse ist <a href="https://nextclassmate.de/" target="_blank" rel="noopener"><b>nextclassmate.de</b></a>. Nimm deinen Stundenplan, deine Noten und alles andere mit.</p>
     <button class="btn" id="los">Mit meinen Daten umziehen</button>
     <p id="status" class="muted" role="status">Deine Daten gehen direkt von diesem Tab in den neuen, ohne Server.</p>
   </section>
 
   <section id="ios" hidden>
-    <p>Die neue Adresse ist <a href="https://nextclassmate.github.io/" target="_blank" rel="noopener"><b>nextclassmate.github.io</b></a>. Dafür brauchst du ein neues App-Symbol. Lösch das alte erst, wenn in der neuen App alles da ist.</p>
+    <p>Die neue Adresse ist <a href="https://nextclassmate.de/" target="_blank" rel="noopener"><b>nextclassmate.de</b></a>. Dafür brauchst du ein neues App-Symbol. Lösch das alte erst, wenn in der neuen App alles da ist.</p>
     <ol id="ios-code">
       <li>Tippe unten auf „Daten kopieren“.</li>
-      <li>Öffne <a href="https://nextclassmate.github.io/" target="_blank" rel="noopener"><b>nextclassmate.github.io</b></a> in Safari und wähle „Teilen“, dann „Zum Home-Bildschirm“.</li>
+      <li>Öffne <a href="https://nextclassmate.de/" target="_blank" rel="noopener"><b>nextclassmate.de</b></a> in Safari und wähle „Teilen“, dann „Zum Home-Bildschirm“.</li>
       <li>Öffne die neue App, tippe auf „Daten von der alten Adresse holen“ und füge den Code ein.</li>
     </ol>
     <ol id="ios-konto" hidden>
-      <li>Öffne <a href="https://nextclassmate.github.io/" target="_blank" rel="noopener"><b>nextclassmate.github.io</b></a> in Safari und wähle „Teilen“, dann „Zum Home-Bildschirm“.</li>
+      <li>Öffne <a href="https://nextclassmate.de/" target="_blank" rel="noopener"><b>nextclassmate.de</b></a> in Safari und wähle „Teilen“, dann „Zum Home-Bildschirm“.</li>
       <li>Öffne die neue App und melde dich mit deinem Konto an. Deine Daten kommen von dort.</li>
     </ol>
   </section>
 
   <section id="fertig" hidden>
     <p>Deine Daten sind an der neuen Adresse. Du kannst diesen Tab schließen.</p>
-    <a class="btn" id="weiter" href="https://nextclassmate.github.io/">NextClassmate öffnen</a>
+    <a class="btn" id="weiter" href="https://nextclassmate.de/">NextClassmate öffnen</a>
   </section>
 
   <details id="hand">
     <summary>Klappt nicht? Daten mit Code mitnehmen</summary>
-    <p class="muted">Kopiere den Code und füge ihn auf <a href="https://nextclassmate.github.io/umzug.html" target="_blank" rel="noopener">nextclassmate.github.io/umzug.html</a> ein. Schick ihn niemandem, denn er enthält deine Noten. Mit Konto meldest du dich dort danach neu an.</p>
+    <p class="muted">Kopiere den Code und füge ihn auf <a href="https://nextclassmate.de/umzug.html" target="_blank" rel="noopener">nextclassmate.de/umzug.html</a> ein. Schick ihn niemandem, denn er enthält deine Noten. Mit Konto meldest du dich dort danach neu an.</p>
     <button class="btn second" id="kopieren">Daten kopieren</button>
     <p id="kopiert" class="muted" role="status"></p>
     <textarea id="code" readonly hidden aria-label="Dein Umzugscode"></textarea>
   </details>
-  <p class="muted"><a href="https://nextclassmate.github.io/rechtliches.html#impressum">Impressum</a> · <a href="https://nextclassmate.github.io/rechtliches.html#datenschutz">Datenschutz</a></p>
+  <p class="muted"><a href="https://nextclassmate.de/rechtliches.html#impressum">Impressum</a> · <a href="https://nextclassmate.de/rechtliches.html#datenschutz">Datenschutz</a></p>
 </main>
 <script>
 // Installierte App: neuen Service Worker abwarten, dann neu laden. Ab da liefert er die App unter dieser Adresse aus.
