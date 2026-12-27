@@ -1,6 +1,6 @@
 # NextClassmate ist umgezogen
 
-Die App liegt jetzt unter https://nextclassmate.github.io/ (Repo `nextclassmate/nextclassmate.github.io`).
+Die App liegt jetzt unter https://nextclassmate.de/ (Repo `nextclassmate/nextclassmate.de`).
 
 Schon installierte Apps laufen unter der alten Adresse weiter: `sw.js` holt jede Datei von der neuen Adresse. Neue Versionen müssen deshalb nur im neuen Repo veröffentlicht werden.
 
